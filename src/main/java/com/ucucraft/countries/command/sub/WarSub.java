@@ -45,11 +45,30 @@ public final class WarSub implements SubCommand {
             services.messages.send(player, "war-already", "country", target.getName());
             return;
         }
+        if (services.countries.warPending(own, target)) {
+            services.messages.send(player, "war-pending-already", "country", target.getName(),
+                    "time", com.ucucraft.countries.raid.Durations.format(
+                            Math.max(0, own.getPendingWars().get(target.getId()) - System.currentTimeMillis())));
+            return;
+        }
         if (own.isAllied(target.getId())) {
             services.countries.unally(own, target);
         }
         services.diplomacy.take(own.getId(), Kind.PEACE, target.getId());
         services.diplomacy.take(target.getId(), Kind.PEACE, own.getId());
+        double notice = services.paths.registry().warNoticeHours(target);
+        if (notice > 0) {
+            long millis = Math.round(notice * 3_600_000L);
+            services.countries.declareWarWithNotice(own, target, System.currentTimeMillis() + millis);
+            String time = com.ucucraft.countries.raid.Durations.format(millis);
+            if (services.config.announce("war")) {
+                services.messages.broadcast("announce-war-notice", "a", own.getName(), "b", target.getName(), "time", time);
+            } else {
+                services.messages.send(player, "war-declared-notice", "country", target.getName(), "time", time);
+            }
+            Diplo.notifyLeader(services, target, "war-notice-received", "country", own.getName(), "time", time);
+            return;
+        }
         services.countries.declareWar(own, target);
         if (services.config.announce("war")) {
             services.messages.broadcast("announce-war", "a", own.getName(), "b", target.getName());

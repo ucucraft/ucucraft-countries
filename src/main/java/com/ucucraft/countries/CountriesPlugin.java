@@ -109,6 +109,15 @@ public final class CountriesPlugin extends JavaPlugin {
         ratings = new RatingManager(this, messages, RatingSettings.parse(getConfig(), getLogger()));
         ratings.load();
         countries.onTreaty(ratings::treaty);
+        paths.setRatings(ratings);
+        diplomacy.offerSeconds(id -> {
+            com.ucucraft.countries.model.Country c = countries.getById(id);
+            return c != null && c.hasPath() ? pathRegistry.offerSeconds(c) : 0;
+        });
+        ratings.standing(uuid -> {
+            com.ucucraft.countries.model.Country own = countries.getByPlayer(uuid);
+            return own != null && own.hasPath() ? pathRegistry.standingOf(own) : PathRegistry.Standing.NONE;
+        });
         RaidSettings raidSettings = RaidSettings.parse(getConfig(), getLogger());
         AfkTracker afk = new AfkTracker(getLogger(), raidSettings.afkMillis(), raidSettings.afkHooks());
         journal = new RestoreJournal(this);
@@ -117,6 +126,7 @@ public final class CountriesPlugin extends JavaPlugin {
         services.ratings = ratings;
         services.raids = new RaidManager(services, raidSettings, afk, ratings, journal);
         raids = services.raids;
+        paths.setRaidCheck(services.raids::raidActive);
         services.breach = new BreachCharge(services);
         services.breach.registerRecipe();
         breach = services.breach;
@@ -147,6 +157,7 @@ public final class CountriesPlugin extends JavaPlugin {
         if (paths.enabled()) {
             getServer().getPluginManager().registerEvents(new PathCombatListener(paths, countries), this);
             getServer().getPluginManager().registerEvents(new PathDropListener(paths, countries), this);
+            getServer().getPluginManager().registerEvents(new com.ucucraft.countries.path.PathEventListener(paths, countries, pathMessages), this);
             long buffInterval = pathRegistry.effectIntervalTicks();
             getServer().getScheduler().runTaskTimer(this,
                     new PathBuffTask(this, paths, countries), buffInterval, buffInterval);
@@ -167,6 +178,7 @@ public final class CountriesPlugin extends JavaPlugin {
         bind("path", new PathCommand(services));
 
         getServer().getScheduler().runTaskTimer(this, () -> eras.tickActivity(getServer().getOnlinePlayers()), 1200L, 1200L);
+        getServer().getScheduler().runTaskTimer(this, () -> startDueWars(services), 200L, 200L);
 
         long sweep = Math.max(1L, config.inviteSweepSeconds()) * 20L;
         getServer().getScheduler().runTaskTimer(this, () -> {
@@ -197,6 +209,28 @@ public final class CountriesPlugin extends JavaPlugin {
         }
         if (getConfig().getInt("country.name-max-length") == 24) {
             getConfig().set("country.name-max-length", PluginConfig.DEFAULT_NAME_MAX_LENGTH);
+        }
+    }
+
+    /** Wars whose notice ran out start now. */
+    private void startDueWars(Services services) {
+        long now = System.currentTimeMillis();
+        for (com.ucucraft.countries.model.Country a : new java.util.ArrayList<>(services.countries.all())) {
+            for (java.util.Map.Entry<java.util.UUID, Long> pending : new java.util.ArrayList<>(a.getPendingWars().entrySet())) {
+                com.ucucraft.countries.model.Country b = services.countries.getById(pending.getKey());
+                if (b == null) {
+                    a.getPendingWars().remove(pending.getKey());
+                    continue;
+                }
+                if (pending.getValue() > now || a.getId().compareTo(b.getId()) > 0 && b.getPendingWars().containsKey(a.getId())) {
+                    continue;
+                }
+                if (a.isAllied(b.getId())) {
+                    services.countries.unally(a, b);
+                }
+                services.countries.declareWar(a, b);
+                services.messages.broadcast("announce-war-started", "a", a.getName(), "b", b.getName());
+            }
         }
     }
 

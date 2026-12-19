@@ -60,6 +60,15 @@ public record RatingSettings(
         return found;
     }
 
+    /** The tier {@code steps} above the given one, held at the top tier. */
+    public Tier tierAbove(Tier tier, int steps) {
+        int index = tiers.indexOf(tier);
+        if (index < 0 || steps <= 0) {
+            return tier;
+        }
+        return tiers.get(Math.min(tiers.size() - 1, index + steps));
+    }
+
     public Tier tierById(String id) {
         for (Tier tier : tiers) {
             if (tier.id().equalsIgnoreCase(id)) {

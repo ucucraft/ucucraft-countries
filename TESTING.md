@@ -44,6 +44,22 @@ No known bugs. Recent fixes covered menu icons facing the viewer, banners and he
 - [ ] BlockShips ship recipes unlocking by era
 - [ ] Each of the five paths: choose, buffs at Copper, Golden and Netherite, scopes such as own claims, night and sneaking, and `/path use`
 
+### Path branches, war notice and diplomacy terms
+
+**Kind:** Needs testing · **Environment:** live server, two countries with real players
+
+Tried on a local server from the console: `paths.yml` loads with no warnings, and `/country admin setpick` and `pathinfo` show the expected chunks, era costs, war notice, standing and title for Diplomacy and Trade builds. Nothing was tried with a player.
+
+- [ ] `/path pick` and the Branches screen: open, picked and locked nodes, the capstone needing two earlier picks, the confirm, the title message at four picks
+- [ ] `/path respec`: free once per milestone, then 8 diamonds and 24 hours, refused at war or with a war pending
+- [ ] The leader's reminder on login and the milestone message on ascension
+- [ ] New attributes in play: faster swimming, oxygen, step height, block reach, mining efficiency, safe fall
+- [ ] On-kill potions (Bloodrush, Vanish) and per-player cooldowns for Charge, Hunt, Ambush and Riptide Run
+- [ ] War notice: `/country war` on a Neutral country is announced, starts after the notice, and `/country peace` before then calls it off
+- [ ] Neutral Flag: outsiders not at war can't raid; Sanctuary closes the land and is refused during a raid
+- [ ] Herald: smaller losses, the rating floor at 20, named alerts, the tier bonus on shields; Amnesty with `/path use amnesty <player>`
+- [ ] Envoy: chunks and era discounts per ally, allies getting at-peace buffs on your land, longer offers, Summit reaching allies
+
 ### Charter Hall menus · #9
 
 **Kind:** Needs testing · **Environment:** real client with the Countries pack

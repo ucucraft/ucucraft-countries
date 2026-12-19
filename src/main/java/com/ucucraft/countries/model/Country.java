@@ -23,6 +23,10 @@ public final class Country {
     private final Set<UUID> wars = new LinkedHashSet<>();
     private final Set<String> completedCriteria = new LinkedHashSet<>();
     private final Map<String, Long> abilityCooldowns = new LinkedHashMap<>();
+    private final Map<String, String> pathPicks = new LinkedHashMap<>();
+    private final Map<UUID, Long> pendingWars = new LinkedHashMap<>();
+    private int pathRespecFreeUsed = -1;
+    private long pathRespecAt;
     private final Map<UUID, String> ranks = new LinkedHashMap<>();
     private ItemStack flag;
     private int eraIndex;
@@ -203,6 +207,34 @@ public final class Country {
 
     public void setShieldUntil(long shieldUntil) {
         this.shieldUntil = shieldUntil;
+    }
+
+    /** Milestone era id to the branch id the country picked there. */
+    public Map<String, String> getPathPicks() {
+        return pathPicks;
+    }
+
+    /** Era index of the milestone whose free respec was spent; -1 when none was. */
+    public int getPathRespecFreeUsed() {
+        return pathRespecFreeUsed;
+    }
+
+    public void setPathRespecFreeUsed(int eraIndex) {
+        this.pathRespecFreeUsed = eraIndex;
+    }
+
+    /** Epoch millis of the last paid respec; 0 for none. */
+    public long getPathRespecAt() {
+        return pathRespecAt;
+    }
+
+    public void setPathRespecAt(long pathRespecAt) {
+        this.pathRespecAt = pathRespecAt;
+    }
+
+    /** Wars declared on or by this country that start once their notice runs out: other country to start millis. */
+    public Map<UUID, Long> getPendingWars() {
+        return pendingWars;
     }
 
     /** Ability id to the epoch millis it was last used. */

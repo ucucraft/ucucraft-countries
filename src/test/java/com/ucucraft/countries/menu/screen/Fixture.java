@@ -236,6 +236,51 @@ final class Fixture implements MenuData {
         return new PathDetail(card, tiers, leader() ? null : "ui-leader-only", true);
     }
 
+    @Override
+    public PathTree tree(UUID viewer) {
+        Paths paths = paths(viewer);
+        if (paths == null || paths.own() == null) {
+            return null;
+        }
+        String[] eras = {"Copper Age", "Iron Age", "Golden Age", "Diamond Age", "Netherite Age"};
+        String[][] names = {
+                {"Edge", "Tempo", "Spearhead", "Bloodrush", "Charge"},
+                {"Hearth", "Shieldwall", "Rooted", "Bastion", "Hold the Line"},
+                {"Fletching", "Light Feet", "Volley", "Rally", "Hunt"}};
+        String[] branches = {"Vanguard", "Bulwark", "Skirmisher"};
+        int[] picks = {0, 0, 1};
+        List<Component> milestones = new ArrayList<>();
+        for (String era : eras) {
+            milestones.add(Component.text(stress ? era + " of the Long Name" : era));
+        }
+        List<PathBranchRow> rows = new ArrayList<>();
+        for (int b = 0; b < 3; b++) {
+            List<PathNode> nodes = new ArrayList<>();
+            for (int m = 0; m < 5; m++) {
+                NodeState state;
+                if (m < 3) {
+                    state = picks[m] == b ? NodeState.TAKEN : NodeState.PASSED;
+                } else if (m == 3) {
+                    state = NodeState.OPEN;
+                } else {
+                    state = NodeState.LOCKED;
+                }
+                String name = stress ? names[b][m] + " of the Hundred Banners" : names[b][m];
+                nodes.add(new PathNode("era-" + m, Component.text(name),
+                        List.of(Component.text(stress ? "+25% something rather wordy for this node and more" : "+10% " + name)),
+                        state));
+            }
+            int count = 0;
+            for (int p : picks) {
+                count += p == b ? 1 : 0;
+            }
+            rows.add(new PathBranchRow(branches[b].toLowerCase(), Component.text(stress ? branches[b] + " of the Endless Horizon" : branches[b]),
+                    count, nodes));
+        }
+        return new PathTree(paths.own().name(), milestones, rows, null, 2, leader() ? null : "ui-leader-only",
+                true, "8 Diamond", 0, null);
+    }
+
     /** Grass with a river along z = 1 and a sand bank; chunks far east were never generated. */
     @Override
     public int[] terrain(UUID viewer, String world, int x, int z) {

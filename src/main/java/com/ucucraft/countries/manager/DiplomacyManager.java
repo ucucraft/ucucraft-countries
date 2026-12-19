@@ -45,8 +45,21 @@ public final class DiplomacyManager {
     // target country id -> (kind:fromId -> offer)
     private final Map<UUID, Map<String, Offer>> offers = new HashMap<>();
 
+    private java.util.function.ToIntFunction<UUID> offerSeconds = id -> 0;
+
     public DiplomacyManager(PluginConfig config) {
         this.config = config;
+    }
+
+    /** Per-country offer time from its path (0 keeps the configured time). */
+    public void offerSeconds(java.util.function.ToIntFunction<UUID> offerSeconds) {
+        this.offerSeconds = offerSeconds;
+    }
+
+    /** How long an offer between these two countries stays open: the longest either side allows. */
+    public long durationSeconds(UUID target, UUID from) {
+        return Math.max(config.diplomacyDurationSeconds(),
+                Math.max(offerSeconds.applyAsInt(target), offerSeconds.applyAsInt(from)));
     }
 
     private static String slot(Kind kind, UUID from) {
@@ -54,7 +67,7 @@ public final class DiplomacyManager {
     }
 
     public void offer(UUID target, Kind kind, UUID from, String fromName) {
-        long expiresAt = System.currentTimeMillis() + config.diplomacyDurationSeconds() * 1000L;
+        long expiresAt = System.currentTimeMillis() + durationSeconds(target, from) * 1000L;
         offers.computeIfAbsent(target, k -> new HashMap<>())
                 .put(slot(kind, from), new Offer(kind, from, fromName, expiresAt));
     }

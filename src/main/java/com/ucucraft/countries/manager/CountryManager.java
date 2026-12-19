@@ -119,6 +119,7 @@ public final class CountryManager {
         for (Country other : byKey.values()) {
             other.getAllies().remove(id);
             other.getWars().remove(id);
+            other.getPendingWars().remove(id);
         }
         byKey.remove(country.key());
         byId.remove(id);
@@ -151,12 +152,27 @@ public final class CountryManager {
     }
 
     public void declareWar(Country a, Country b) {
+        a.getPendingWars().remove(b.getId());
+        b.getPendingWars().remove(a.getId());
         a.getWars().add(b.getId());
         b.getWars().add(a.getId());
         save();
     }
 
+    /** Announces a war that starts at {@code startsAt}; peace signed before then calls it off. */
+    public void declareWarWithNotice(Country a, Country b, long startsAt) {
+        a.getPendingWars().put(b.getId(), startsAt);
+        b.getPendingWars().put(a.getId(), startsAt);
+        save();
+    }
+
+    public boolean warPending(Country a, Country b) {
+        return a.getPendingWars().containsKey(b.getId());
+    }
+
     public void makePeace(Country a, Country b) {
+        a.getPendingWars().remove(b.getId());
+        b.getPendingWars().remove(a.getId());
         a.getWars().remove(b.getId());
         b.getWars().remove(a.getId());
         save();

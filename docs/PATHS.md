@@ -1,7 +1,8 @@
 # Paths — configuration reference
 
-A country's founder picks one path; the path grants **buffs** in **tiers**, and each tier is
-unlocked by an era from `eras.yml`. Everything below lives in `plugins/Countries/paths.yml`
+A country's founder picks one path. The path's **trunk** grants **buffs** in **tiers**, each
+unlocked by an era from `eras.yml`, and its **branches** offer a node at every **milestone**
+era: the leader picks one node per milestone from any branch (see [Branches](#branches)). Everything below lives in `plugins/Countries/paths.yml`
 and is applied live with `/country admin reload` — adding, moving or retuning a path never
 needs a code change.
 
@@ -33,6 +34,19 @@ paths:
         effects:
           - type: attribute
             ...
+    branches:
+      <branch-id>:          # lowercase id used by /path pick
+        display: "<red>Vanguard</red>"
+        description:
+          - "<gray>One line of pitch."
+        nodes:
+          <era-id>:         # one of settings.milestones
+            display: "<red>Edge</red>"
+            description:
+              - "<gray>What this node gives."
+            effects:
+              - type: attribute
+                ...
 ```
 
 A country with era index ≥ the tier's era index has that tier's buffs. Tiers are sorted by
@@ -48,6 +62,11 @@ era id that does not exist is skipped with a warning in the server log.
 | `allow-change` | `false` | `false` = the first choice is final; `true` = `/path choose` may switch paths any time. |
 | `announce-choice` | `true` | Broadcast the choice server-wide instead of a private confirmation. |
 | `announce-unlock` | `true` | Message every online citizen when an ascension unlocks a tier. |
+| `milestones` | every era a branch has a node for | Eras at which the leader picks a branch node, in era order. The last one is the capstone. |
+| `capstone-requires` | `2` | Earlier picks a branch needs before its capstone can be picked. |
+| `title-picks` | `4` | Picks in one branch that earn its title. |
+| `respec.cost` | `["DIAMOND:8"]` | Items a paid `/path respec` takes from whoever runs it. |
+| `respec.cooldown-hours` | `24` | Wait between paid respecs. |
 | `effect-interval-ticks` | `40` | How often passive attribute/potion buffs are recomputed. Minimum 1; 20 ticks = 1s. |
 | `potion.ambient` | `true` | Passive and ability potions use the "beacon" look. |
 | `potion.particles` | `false` | Swirl particles on buffed players. |
@@ -182,6 +201,76 @@ and a breach charge always does. Delays from several tiers add up; the Thief cla
 Skills plugin adds its own. Respects `scope` at the moment the player steps on the land. The
 shipped Shadows path gives 20, 45 and 90 seconds over its three tiers.
 
+### `on-kill`
+
+```yaml
+- type: on-kill
+  potion: STRENGTH
+  amplifier: 0
+  seconds: 5
+  victims: hostile             # any | players | hostile (monsters and players)
+```
+
+A potion for the killer, given when the kill lands. A stronger effect already running is kept.
+
+### `standing`
+
+```yaml
+- type: standing
+  daily-bonus: 1.0             # rating per day on top of rating.gains.daily
+  loss-multiplier: 0.75        # every rating loss of a citizen
+  treaty-multiplier: 2.0       # the rating a treaty gives the citizens
+  floor: 20                    # losses never take a citizen below this; 0 for none
+  tier-bonus: 1                # the country's tier counts this much higher for grace and shields
+  named-alerts: true           # intrusion alerts on the country's land name the intruder
+  scope: at-peace
+```
+
+Social rating terms for every citizen. Country-wide: the scope may only use `at-war` and
+`at-peace`. A rating already under the floor stays where it is; the floor only stops losses.
+
+### `raid-terms`
+
+```yaml
+- type: raid-terms
+  shield-multiplier: 1.5       # the shield the land gets after a raid
+  enemies-only: true           # only countries at war with this one can raid it
+  war-notice-hours: 24         # a war declared on the country starts this much later
+  raider-loss-multiplier: 2.0  # rating raiders lose on this country's land
+  offer-seconds: 600           # alliance invites and peace offers to or from the country
+```
+
+Country-wide, same scope rule as `standing`. **War notice:** `/country war` against such a
+country announces the war and stores it as pending; it starts when the notice runs out
+(checked every 10 seconds) and peace signed before then calls it off. Pending wars block
+alliances between the two and a respec. The longest notice and offer time win; multipliers
+multiply.
+
+### `alliance`
+
+```yaml
+- type: alliance
+  chunks-per-ally: 2
+  era-cost-per-ally: 0.03      # 3% cheaper per alliance
+  max-allies: 3                # alliances counted; 0 for no limit
+  share-buffs: true
+```
+
+Country-wide. With `share-buffs`, citizens of an allied country standing on this country's land
+get this country's buffs whose scope includes `at-peace` (the allied player still needs a path
+of their own for buffs to be applied at all).
+
+### More on `ability`
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `include-allies` | `false` | `nearby` and `country` also reach online citizens of allied countries. |
+| `shield-hours` | `0` | Closes the country's land for that long, as a raid shield does. Refused while a raid is under way. |
+| `restore-rating` | `0` | Gives that much rating to the citizen named in `/path use <id> <player>`. |
+
+`self` abilities cool down per player, so one citizen's Charge never blocks another's; the rest
+cool down per country.
+
 ## Scopes
 
 Any buff takes `scope`, either one condition or a list — **all** listed conditions must hold:
@@ -204,6 +293,9 @@ scope: [foreign-claims, sneaking]
 | `day` / `night` | World time outside / inside 13000–23000. |
 | `sneaking` | The player is sneaking. |
 | `underground` | Player Y is below `settings.underground-y`. |
+| `in-water` | The player is in water. |
+| `holding-shield` | A shield in either hand. |
+| `holding-sword`, `holding-axe`, `holding-bow`, `holding-crossbow`, `holding-trident` | That weapon in the main hand. |
 
 `claim-limit` and `era-cost` are country-wide and ignore scopes.
 
@@ -221,6 +313,38 @@ Buffs from *all* unlocked tiers apply at once; nothing is replaced by a later ti
 | `era-cost` | Multiplied. |
 | `ability` | Each id is its own ability with its own cooldown. |
 | `intrusion-stealth` | Summed. |
+| `on-kill` | Strongest amplifier wins. |
+| `standing` | Bonuses and tier bonus summed, multipliers multiplied, highest floor wins. |
+| `raid-terms` | Multipliers multiplied, longest notice and offer time win. |
+| `alliance` | Summed per kind. |
+
+Branch nodes the country picked stack with the trunk tiers in exactly the same way.
+
+## Branches
+
+The leader (anyone, with `leader-only: false`) picks one node per milestone with
+`/path pick <era> <branch>` or the Branches screen of the Charter Hall (Paths → your path →
+Branches). A pick needs:
+
+- the country to have reached that milestone era;
+- no pick at that milestone yet (`/path respec` clears all of them);
+- a node for that milestone in the branch;
+- for the last milestone (the capstone), `capstone-requires` earlier picks in the same branch.
+
+With five milestones and a capstone rule of two, every build leaves at least one capstone
+open. A pick at a milestone the country has fallen below (an admin `setera` back) stays stored
+but grants nothing until the era is reached again.
+
+**Respec.** `/path respec` clears every pick. It is free once after each milestone the country
+reaches; otherwise it costs `respec.cost` and waits `respec.cooldown-hours`. Never while the
+country is at war or a war on it is pending. Changing the path (where `allow-change` allows)
+clears the picks and the free respec.
+
+**Title.** `title-picks` picks in one branch show that branch as the country's title in
+`/path`, `/path tree` and when it is earned (a server-wide message).
+
+**Notices.** When an ascension opens a milestone, the leader is told to pick and the citizens
+that a pick is open; a leader who logs in with open picks is reminded.
 
 So a "+4 chunks" tier followed by a "+6 chunks" tier yields +10, and the tier text should say
 "+6 **more** chunks" to stay honest.
@@ -272,7 +396,11 @@ as era displays in `eras.yml`).
 | --- | --- |
 | `/path`, `/path list`, `/path info <path>` | Anyone (`/country path ...` is the same). |
 | `/path choose <path>` | Leader, unless `settings.leader-only: false`. |
-| `/path use <ability>` | Any citizen of the country. |
+| `/path use <ability> [player]` | Any citizen of the country. |
+| `/path pick <era> <branch>`, `/path respec` | Leader, unless `settings.leader-only: false`. |
+| `/path tree [country]` | Anyone. |
+| `/country admin setpick <country> <era> <branch\|none>`, `setpick <country> clear` | `ucucraft.countries.admin.setpath` — sets picks without the rules. |
+| `/country admin pathinfo <country>` | `ucucraft.countries.admin.setpath` — picks, extra chunks, era cost factor, war notice, shield factor, standing, pending wars. |
 | `/country admin setpath <country> <path\|none>` | `ucucraft.countries.admin.setpath` |
 | `/country admin reload` | `ucucraft.countries.admin.reload` — re-reads `eras.yml`, `paths.yml` and all language files. |
 
@@ -286,6 +414,13 @@ countries:
     ...
     path: war
     path-since: 1785938504802
+    path-picks:
+      copper-age: vanguard
+      iron-age: bulwark
+    path-respec-free-used: 4     # era index of the milestone whose free respec was spent
+    path-respec-at: 1785939001233
+    pending-wars:
+      <other-country-uuid>: 1785990000000   # when a war under notice starts
     ability-cooldowns:
       warcry: 1785939001233
 ```

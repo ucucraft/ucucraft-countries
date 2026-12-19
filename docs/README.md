@@ -26,7 +26,10 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/path list` | List every path with a short pitch. |
 | `/path info <path>` | Show all tiers and buffs of a path. |
 | `/path choose <path>` | Pick the country's path (leader only, final by default). |
-| `/path use <ability>` | Fire an unlocked path ability. |
+| `/path pick <era> <branch>` | Pick the country's branch node at a milestone era (leader only). |
+| `/path respec` | Clear every branch pick (free once per milestone, otherwise it costs diamonds). |
+| `/path tree [country]` | Show a country's branch tree and picks. |
+| `/path use <ability> [player]` | Fire an unlocked path ability (Amnesty names a citizen). |
 | `/country claim [x z]` | Claim the chunk you are standing in, or the given chunk within `claim.remote-radius`. |
 | `/country unclaim [x z]` | Release the chunk you are standing in, or the given chunk. |
 | `/country map` | Open the land map. |
@@ -42,7 +45,7 @@ apostrophe (`'`, `’` or `ʼ`) allowed between two letters, as in Подвір'
 (`country.name-pattern` and `country.name-max-length` in `config.yml`). The three apostrophes
 count as one, so Подвір'я and Подвір’я are the same country.
 
-Admin: `/country admin <complete|revoke|setera|setpath|reload|uitest|rating|grace|shield|breach> ...`,
+Admin: `/country admin <complete|revoke|setera|setpath|setpick|pathinfo|reload|uitest|rating|grace|shield|breach> ...`,
 from the console too. `uitest` checks the menus on the live server (see [UI.md](UI.md#testing)).
 
 ## Permissions
@@ -128,10 +131,22 @@ shortens grace and shields and colours names through placeholders. Full referenc
 ### Paths
 
 The founder picks one path for the country (`/path choose <path>`); by default the choice is
-final (`settings.allow-change` in `paths.yml`). A path grants buffs in tiers, and a tier is
-keyed by an era id from `eras.yml` — the shipped cadence is every second era, so buffs land on
-Copper (Foundation), Golden (Growth) and Netherite (Capstone) while Stone, Iron and Diamond
-stay buff-free. Move a milestone by renaming a tier key to another era id.
+final (`settings.allow-change` in `paths.yml`). A path is a **trunk** and **three branches**.
+The trunk's tiers, keyed by era ids from `eras.yml`, go to every country on the path (Copper,
+Golden and Netherite by default). At each **milestone** era (Copper, Iron, Golden, Diamond and
+Netherite) the leader picks one node from any branch with `/path pick` or the Branches menu,
+so two countries on the same path end up with different builds. A branch's Netherite node is
+its capstone and needs two earlier picks in that branch; four picks in one branch earn its
+title. `/path respec` clears the picks: free once after each milestone, otherwise 8 diamonds
+and a 24-hour wait, and never during a war.
+
+| Path | Branches |
+| --- | --- |
+| War | Vanguard (melee), Bulwark (defence), Skirmisher (ranged) |
+| Shadows | Infiltrator (stealth), Cutthroat (ambush), Smuggler (sea) |
+| Industry | Delver (mining), Builder (building), Harvester (farms, wood, fish) |
+| Trade | Settler (land), Merchant (villagers), Navigator (sea) |
+| Diplomacy | Envoy (alliances), Neutral (protection, war notice), Herald (rating) |
 
 New countries have **no path** until the leader picks one; nothing is assigned automatically.
 
@@ -148,14 +163,21 @@ Five paths ship by default: War, Shadows, Industry, Trade and Diplomacy. Adding 
 | `era-cost` | Multiplies the resource requirements of the next era. |
 | `ability` | Activated buff on a cooldown, fired with `/path use <id>`. |
 | `intrusion-stealth` | Delays the intrusion alert the player sets off on foreign land. |
+| `on-kill` | A potion for a few seconds after a kill. |
+| `standing` | Social rating terms: daily bonus, smaller losses, a floor, treaty bonus, tier bonus, named alerts. |
+| `raid-terms` | Longer raid shields, raids only by enemies at war, notice before a war starts, longer offers. |
+| `alliance` | Chunks and era discounts per ally; allies on your land share your at-peace buffs. |
 
 Every effect takes an optional `scope` — one condition or a list that must all hold:
 `always`, `own-claims`, `foreign-claims`, `enemy-claims`, `any-claims`, `wilderness`,
-`at-war`, `at-peace`, `day`, `night`, `sneaking`, `underground`. That is how "+2 hearts on
+`at-war`, `at-peace`, `day`, `night`, `sneaking`, `underground`, `in-water`, `holding-shield`,
+`holding-sword`, `holding-axe`, `holding-bow`, `holding-crossbow`, `holding-trident`. That is how "+2 hearts on
 your own land" or "invisible while sneaking on foreign soil" are expressed without code.
 
-Admins can override a choice with `/country admin setpath <country> <path|none>`;
-`/country admin reload` re-reads `paths.yml` live.
+Admins can override a choice with `/country admin setpath <country> <path|none>`, set or
+clear picks without the rules with `/country admin setpick <country> <era> <branch|none>` (or
+`setpick <country> clear`), and see what a country's path adds up to with
+`/country admin pathinfo <country>`. `/country admin reload` re-reads `paths.yml` live.
 
 **Full configuration reference: [PATHS.md](PATHS.md)** — every setting, every effect field and
 its default, stacking rules, and recipes for adding a path or moving a milestone.

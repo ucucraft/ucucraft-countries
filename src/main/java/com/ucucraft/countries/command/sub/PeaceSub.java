@@ -41,7 +41,7 @@ public final class PeaceSub implements SubCommand {
             services.messages.send(player, "diplo-self");
             return;
         }
-        if (!own.isAtWar(target.getId())) {
+        if (!own.isAtWar(target.getId()) && !services.countries.warPending(own, target)) {
             services.messages.send(player, "peace-not-at-war", "country", target.getName());
             return;
         }
@@ -63,7 +63,7 @@ public final class PeaceSub implements SubCommand {
         }
         services.diplomacy.offer(target.getId(), Kind.PEACE, own.getId(), own.getName());
         services.messages.send(player, "peace-offered", "country", target.getName(),
-                "seconds", String.valueOf(services.config.diplomacyDurationSeconds()));
+                "seconds", String.valueOf(services.diplomacy.durationSeconds(target.getId(), own.getId())));
         Diplo.notifyLeader(services, target, "peace-received", "country", own.getName());
     }
 

@@ -41,6 +41,8 @@ public final class AdminCommand implements TabExecutor {
             case "revoke" -> criteria(sender, args, false);
             case "setera" -> setEra(sender, args);
             case "setpath" -> setPath(sender, args);
+            case "setpick" -> setPick(sender, args);
+            case "pathinfo" -> pathInfo(sender, args);
             case "reload" -> reload(sender);
             case "uitest" -> uiTest(sender, args);
             case "rating" -> rating(sender, args);
@@ -170,6 +172,79 @@ public final class AdminCommand implements TabExecutor {
         services.paths.set(target, path.getId());
         services.pathMessages.send(sender, "admin-path-set",
                 "country", target.getName(), "path", path.getDisplay());
+    }
+
+    /** setpick <country> <era> <branch|none>, or setpick <country> clear: picks without the rules. */
+    private void setPick(CommandSender sender, String[] args) {
+        if (denied(sender, "ucucraft.countries.admin.setpath")) {
+            return;
+        }
+        if (args.length >= 3 && "clear".equalsIgnoreCase(args[args.length - 1])) {
+            Country target = services.countries.getByName(NameArgs.join(args, 1, args.length - 1));
+            if (target != null) {
+                target.getPathPicks().clear();
+                services.countries.save();
+                services.pathMessages.send(sender, "admin-picks-cleared", "country", target.getName());
+                return;
+            }
+        }
+        if (args.length < 4) {
+            services.pathMessages.send(sender, "admin-usage-setpick");
+            return;
+        }
+        Country target = country(sender, NameArgs.join(args, 1, args.length - 2));
+        if (target == null) {
+            return;
+        }
+        Path path = services.paths.pathOf(target);
+        com.ucucraft.countries.path.PathTier milestone = services.paths.registry().milestone(args[args.length - 2]);
+        if (path == null || milestone == null) {
+            services.pathMessages.send(sender, "admin-usage-setpick");
+            return;
+        }
+        String branchId = args[args.length - 1];
+        if ("none".equalsIgnoreCase(branchId)) {
+            target.getPathPicks().remove(milestone.getEraId());
+        } else {
+            com.ucucraft.countries.path.PathBranch branch = path.branch(branchId);
+            if (branch == null || branch.node(milestone.getEraId()) == null) {
+                services.pathMessages.send(sender, "path-pick-unknown-branch", "branch", branchId);
+                return;
+            }
+            target.getPathPicks().put(milestone.getEraId(), branch.id());
+        }
+        services.countries.save();
+        services.pathMessages.send(sender, "admin-pick-set", "country", target.getName(),
+                "era", milestone.getDisplay(), "branch", branchId);
+    }
+
+    /** What a country's path adds up to right now: picks, land, era costs, rating and raid terms. */
+    private void pathInfo(CommandSender sender, String[] args) {
+        if (denied(sender, "ucucraft.countries.admin.setpath")) {
+            return;
+        }
+        if (args.length < 2) {
+            services.pathMessages.send(sender, "admin-usage-setpick");
+            return;
+        }
+        Country target = country(sender, NameArgs.join(args, 1, args.length));
+        if (target == null) {
+            return;
+        }
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
+        com.ucucraft.countries.path.PathRegistry.Standing standing = registry.standingOf(target);
+        services.pathMessages.send(sender, "admin-path-info",
+                "country", target.getName(),
+                "path", String.valueOf(target.getPathId()),
+                "picks", target.getPathPicks().toString(),
+                "open", String.valueOf(registry.openPicks(target).size()),
+                "chunks", String.valueOf(registry.claimBonus(target)),
+                "cost", String.format(java.util.Locale.ROOT, "%.3f", registry.eraCostMultiplier(target)),
+                "notice", String.valueOf(registry.warNoticeHours(target)),
+                "shield", String.valueOf(registry.shieldMultiplier(target)),
+                "standing", standing.toString(),
+                "title", registry.title(target) != null ? registry.title(target).id() : "-",
+                "pending", target.getPendingWars().toString());
     }
 
     private void uiTest(CommandSender sender, String[] args) {
@@ -367,7 +442,7 @@ public final class AdminCommand implements TabExecutor {
                                       @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
             String typed = args[0].toLowerCase();
-            return List.of("complete", "revoke", "setera", "setpath", "reload", "uitest",
+            return List.of("complete", "revoke", "setera", "setpath", "setpick", "pathinfo", "reload", "uitest",
                     "rating", "grace", "shield", "breach").stream().filter(s -> s.startsWith(typed)).toList();
         }
         if (args.length == 2 && ("rating".equalsIgnoreCase(args[0]) || "breach".equalsIgnoreCase(args[0]))) {
@@ -416,6 +491,19 @@ public final class AdminCommand implements TabExecutor {
                 ids.add("none");
                 for (Path path : services.paths.registry().all()) {
                     ids.add(path.getId());
+                }
+            }
+            case "setpick" -> {
+                ids.add("clear");
+                ids.add("none");
+                for (com.ucucraft.countries.path.PathTier milestone : services.paths.registry().milestones()) {
+                    ids.add(milestone.getEraId());
+                }
+                Path path = services.paths.pathOf(target);
+                if (path != null) {
+                    for (com.ucucraft.countries.path.PathBranch branch : path.getBranches()) {
+                        ids.add(branch.id());
+                    }
                 }
             }
             case "grace", "shield" -> ids.add("end");

@@ -159,6 +159,9 @@ public final class RaidManager {
         if (settings.exempt().contains("ally") && owner.isAllied(own.getId())) {
             return true;
         }
+        if (!owner.isAtWar(own.getId()) && services.paths.registry().enemiesOnly(owner)) {
+            return true;
+        }
         return settings.exempt().contains("neutral") && !owner.isAtWar(own.getId());
     }
 
@@ -254,7 +257,8 @@ public final class RaidManager {
         boolean small = RatingMath.smallTarget(owner.getMembers().size(), own != null ? own.getMembers().size() : 1,
                 r.smallTargetRatio());
         double already = cap > 0 ? s.lost.getOrDefault(raider, 0.0) : 0;
-        double amount = RatingMath.loss(base, path, small, r.smallTargetMultiplier(), already, cap);
+        double terms = services.paths.registry().raiderLossMultiplier(owner);
+        double amount = RatingMath.loss(base, path * terms, small, r.smallTargetMultiplier(), already, cap);
         if (amount <= 0) {
             return;
         }
@@ -406,7 +410,8 @@ public final class RaidManager {
             return;
         }
         s.raided = false;
-        long shield = Math.round(settings.shieldMillis() * ratings.multiplier(country));
+        long shield = Math.round(settings.shieldMillis() * ratings.multiplier(country)
+                * services.paths.registry().shieldMultiplier(country));
         if (shield > 0) {
             country.setShieldUntil(now + shield);
             services.countries.save();
@@ -493,7 +498,8 @@ public final class RaidManager {
             return;
         }
         alertCooldowns.put(key, now + settings.alertCooldownMillis());
-        boolean named = ratings.enabled() && ratings.tier(intruder.getUniqueId()).named();
+        boolean named = (ratings.enabled() && ratings.tier(intruder.getUniqueId()).named())
+                || services.paths.registry().standingOf(owner).namedAlerts();
         if (named) {
             alertMembers(owner, "intrusion-alert-named", "country", owner.getName(), "player", intruder.getName());
         } else {

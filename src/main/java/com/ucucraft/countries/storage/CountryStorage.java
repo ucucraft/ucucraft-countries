@@ -94,6 +94,24 @@ public final class CountryStorage {
             country.setFounded(section.getLong("founded", 0));
             country.setGraceEnded(section.getBoolean("grace-ended", false));
             country.setShieldUntil(section.getLong("shield-until", 0));
+            ConfigurationSection picks = section.getConfigurationSection("path-picks");
+            if (picks != null) {
+                for (String milestone : picks.getKeys(false)) {
+                    country.getPathPicks().put(milestone, picks.getString(milestone));
+                }
+            }
+            country.setPathRespecFreeUsed(section.getInt("path-respec-free-used", -1));
+            country.setPathRespecAt(section.getLong("path-respec-at", 0));
+            ConfigurationSection pending = section.getConfigurationSection("pending-wars");
+            if (pending != null) {
+                for (String other : pending.getKeys(false)) {
+                    try {
+                        country.getPendingWars().put(UUID.fromString(other), pending.getLong(other));
+                    } catch (IllegalArgumentException ignored) {
+                        // a hand-edited id; the war simply never starts
+                    }
+                }
+            }
             ConfigurationSection cooldowns = section.getConfigurationSection("ability-cooldowns");
             if (cooldowns != null) {
                 for (String ability : cooldowns.getKeys(false)) {
@@ -131,6 +149,18 @@ public final class CountryStorage {
             yaml.set(path + ".era-since", country.getEraSince());
             yaml.set(path + ".path", country.getPathId());
             yaml.set(path + ".path-since", country.getPathSince());
+            for (Map.Entry<String, String> pick : country.getPathPicks().entrySet()) {
+                yaml.set(path + ".path-picks." + pick.getKey(), pick.getValue());
+            }
+            if (country.getPathRespecFreeUsed() >= 0) {
+                yaml.set(path + ".path-respec-free-used", country.getPathRespecFreeUsed());
+            }
+            if (country.getPathRespecAt() > 0) {
+                yaml.set(path + ".path-respec-at", country.getPathRespecAt());
+            }
+            for (Map.Entry<UUID, Long> pending : country.getPendingWars().entrySet()) {
+                yaml.set(path + ".pending-wars." + pending.getKey(), pending.getValue());
+            }
             yaml.set(path + ".founded", country.getFounded());
             yaml.set(path + ".grace-ended", country.isGraceEnded());
             yaml.set(path + ".shield-until", country.getShieldUntil());

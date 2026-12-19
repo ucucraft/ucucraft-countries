@@ -89,6 +89,8 @@ class ScreensTest {
                 new Named("progress", ProgressScreen::new),
                 new Named("paths", PathsScreen::new),
                 new Named("path", c -> new PathScreen(c, "warlord")),
+                new Named("path-own", c -> new PathScreen(c, "merchant")),
+                new Named("path-tree", PathTreeScreen::new),
                 new Named("era-past", c -> new EraScreen(c, 1)),
                 new Named("era-next", c -> new EraScreen(c, 3)),
                 new Named("era-future", c -> new EraScreen(c, 7)),

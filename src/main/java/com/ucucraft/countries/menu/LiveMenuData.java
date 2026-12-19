@@ -788,6 +788,67 @@ final class LiveMenuData implements MenuData {
         return new PathDetail(pathCard(path, own), tiers, locked, changeable);
     }
 
+    @Override
+    public PathTree tree(UUID viewer) {
+        Country country = services.countries.getByPlayer(viewer);
+        if (country == null || !services.paths.enabled()) {
+            return null;
+        }
+        Path path = services.paths.pathOf(country);
+        if (path == null || path.getBranches().isEmpty()) {
+            return null;
+        }
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
+        List<Component> milestones = new ArrayList<>();
+        for (com.ucucraft.countries.path.PathTier milestone : registry.milestones()) {
+            milestones.add(services.messages.parse(milestone.getDisplay()));
+        }
+        List<PathBranchRow> rows = new ArrayList<>();
+        for (com.ucucraft.countries.path.PathBranch branch : path.getBranches()) {
+            List<PathNode> nodes = new ArrayList<>();
+            for (com.ucucraft.countries.path.PathTier milestone : registry.milestones()) {
+                com.ucucraft.countries.path.PathTier node = branch.node(milestone.getEraId());
+                if (node == null) {
+                    nodes.add(null);
+                    continue;
+                }
+                String picked = country.getPathPicks().get(milestone.getEraId());
+                NodeState state;
+                if (branch.id().equals(picked)) {
+                    state = NodeState.TAKEN;
+                } else if (picked != null) {
+                    state = NodeState.PASSED;
+                } else if (milestone.getEraIndex() > country.getEraIndex()) {
+                    state = NodeState.LOCKED;
+                } else if (services.paths.canPick(country, milestone.getEraId(), branch.id())
+                        == com.ucucraft.countries.path.PathManager.PickResult.CAPSTONE_LOCKED) {
+                    state = NodeState.CAPSTONE_LOCKED;
+                } else {
+                    state = NodeState.OPEN;
+                }
+                List<Component> lines = new ArrayList<>();
+                for (String line : node.getDescription()) {
+                    lines.add(services.messages.parse(line));
+                }
+                nodes.add(new PathNode(milestone.getEraId(), services.messages.parse(node.getDisplay()), lines, state));
+            }
+            rows.add(new PathBranchRow(branch.id(), services.messages.parse(branch.display()),
+                    registry.picksIn(country, branch.id()), nodes));
+        }
+        com.ucucraft.countries.path.PathBranch title = registry.title(country);
+        String locked = registry.leaderOnly() && !country.isLeader(viewer) ? "ui-leader-only" : null;
+        String blocked = null;
+        if (country.getPathPicks().isEmpty()) {
+            blocked = "ui-tree-respec-nothing";
+        } else if (!country.getWars().isEmpty() || !country.getPendingWars().isEmpty()) {
+            blocked = "ui-tree-respec-war";
+        }
+        return new PathTree(services.messages.parse(path.getDisplay()), milestones, rows,
+                title != null ? services.messages.parse(title.display()) : null, registry.capstoneRequires(),
+                locked, services.paths.freeRespec(country), services.paths.costText(),
+                services.paths.respecCooldownLeft(country), blocked);
+    }
+
     private PathCard pathCard(Path path, Path own) {
         List<Component> description = new ArrayList<>();
         for (String line : path.getDescription()) {

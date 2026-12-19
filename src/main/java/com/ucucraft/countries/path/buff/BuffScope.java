@@ -33,6 +33,23 @@ public final class BuffScope {
         return conditions.isEmpty() ? ALWAYS : new BuffScope(conditions);
     }
 
+    public boolean has(Condition condition) {
+        return conditions.contains(condition);
+    }
+
+    /** For country-wide buffs: only at-war and at-peace count, other conditions are ignored. */
+    public boolean testCountry(com.ucucraft.countries.model.Country country) {
+        for (Condition condition : conditions) {
+            if (condition == Condition.AT_WAR && country.getWars().isEmpty()) {
+                return false;
+            }
+            if (condition == Condition.AT_PEACE && !country.getWars().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public boolean test(BuffContext context) {
         for (Condition condition : conditions) {
             if (!condition.test(context)) {
@@ -44,7 +61,8 @@ public final class BuffScope {
 
     public enum Condition {
         ALWAYS, OWN_CLAIMS, FOREIGN_CLAIMS, ENEMY_CLAIMS, ANY_CLAIMS, WILDERNESS,
-        AT_WAR, AT_PEACE, DAY, NIGHT, SNEAKING, UNDERGROUND;
+        AT_WAR, AT_PEACE, DAY, NIGHT, SNEAKING, UNDERGROUND, IN_WATER, HOLDING_SHIELD,
+        HOLDING_SWORD, HOLDING_AXE, HOLDING_BOW, HOLDING_CROSSBOW, HOLDING_TRIDENT;
 
         static Condition parse(String name) {
             try {
@@ -68,7 +86,22 @@ public final class BuffScope {
                 case NIGHT -> context.isNight();
                 case SNEAKING -> context.player().isSneaking();
                 case UNDERGROUND -> context.player().getLocation().getY() < context.undergroundY();
+                case IN_WATER -> context.player().isInWater();
+                case HOLDING_SHIELD -> holds(context, "SHIELD", true);
+                case HOLDING_SWORD -> holds(context, "_SWORD", false);
+                case HOLDING_AXE -> holds(context, "_AXE", false);
+                case HOLDING_BOW -> holds(context, "BOW", false) && !holds(context, "CROSSBOW", false);
+                case HOLDING_CROSSBOW -> holds(context, "CROSSBOW", false);
+                case HOLDING_TRIDENT -> holds(context, "TRIDENT", false);
             };
+        }
+
+        private static boolean holds(BuffContext context, String suffix, boolean eitherHand) {
+            org.bukkit.inventory.PlayerInventory inventory = context.player().getInventory();
+            if (inventory.getItemInMainHand().getType().name().endsWith(suffix)) {
+                return true;
+            }
+            return eitherHand && inventory.getItemInOffHand().getType().name().endsWith(suffix);
         }
     }
 }

@@ -68,7 +68,7 @@ public final class AllianceSub implements SubCommand {
             services.messages.send(player, "ally-already", "country", target.getName());
             return;
         }
-        if (own.isAtWar(target.getId())) {
+        if (own.isAtWar(target.getId()) || services.countries.warPending(own, target)) {
             services.messages.send(player, "ally-at-war", "country", target.getName());
             return;
         }
@@ -78,7 +78,7 @@ public final class AllianceSub implements SubCommand {
         }
         services.diplomacy.offer(target.getId(), Kind.ALLY, own.getId(), own.getName());
         services.messages.send(player, "ally-invite-sent", "country", target.getName(),
-                "seconds", String.valueOf(services.config.diplomacyDurationSeconds()));
+                "seconds", String.valueOf(services.diplomacy.durationSeconds(target.getId(), own.getId())));
         Diplo.notifyLeader(services, target, "ally-invite-received", "country", own.getName());
     }
 

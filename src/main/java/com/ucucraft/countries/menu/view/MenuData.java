@@ -127,6 +127,31 @@ public interface MenuData {
     record PathDetail(PathCard card, List<PathTier> tiers, String lockedKey, boolean changeable) {
     }
 
+    /** How a branch node stands for the viewer's country. */
+    enum NodeState { TAKEN, OPEN, PASSED, LOCKED, CAPSTONE_LOCKED }
+
+    /** One node of the tree; era is the milestone era id used by /path pick. */
+    record PathNode(String era, Component name, List<Component> lines, NodeState state) {
+    }
+
+    record PathBranchRow(String id, Component name, int picks, List<PathNode> nodes) {
+    }
+
+    /**
+     * The viewer's country's branch tree.
+     *
+     * @param title       the branch title the country holds, or null
+     * @param lockedKey   lang key explaining why the viewer can't pick or respec; null when they can
+     * @param respecFree  the next respec is free
+     * @param respecCost  what a paid respec costs, as text
+     * @param respecWait  seconds until a paid respec is possible
+     * @param respecBlockedKey lang key explaining why no respec is possible now (war, nothing picked); null when it is
+     */
+    record PathTree(Component path, List<Component> milestones, List<PathBranchRow> branches, Component title,
+                    int capstoneRequires, String lockedKey, boolean respecFree, String respecCost, long respecWait,
+                    String respecBlockedKey) {
+    }
+
     record Ability(String id, Component name, long cooldownSeconds) {
     }
 
@@ -220,6 +245,9 @@ public interface MenuData {
     Paths paths(UUID viewer);
 
     PathDetail path(UUID viewer, String id);
+
+    /** The viewer's country's branch tree; null without a country, a path, or branches. */
+    PathTree tree(UUID viewer);
 
     /** A page (from 1) of the viewer's country's vault; null without a country. */
     Treasury treasury(UUID viewer, int page);

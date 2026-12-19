@@ -1,11 +1,14 @@
 # Country paths. Full reference: docs/PATHS.md
 #
-# The founder picks one path with /country path choose <id>. A path grants buffs in
-# 'tiers'; a tier is keyed by an era id from eras.yml, so the milestone cadence is fully
-# yours - the defaults unlock on copper, golden and netherite only (every second era).
+# The founder picks one path with /path choose <id>. A path has a trunk ('tiers') that every
+# country on it gets, and three 'branches'. At each milestone era (settings.milestones) the
+# leader picks one node from any branch with /path pick <era> <branch>; the node's buffs go to
+# every citizen, or to the country (chunks, era costs, diplomacy). A branch's node at the last
+# milestone is its capstone and needs settings.capstone-requires earlier picks in that branch.
+# Tiers and nodes are keyed by era ids from eras.yml.
 #
-# Adding a path: copy any block under 'paths', give it a new id, display and tiers.
-# Moving a milestone: rename a tier key to another era id from eras.yml.
+# Adding a path: copy any block under 'paths', give it a new id, display, tiers and branches.
+# Moving a milestone: change settings.milestones and rename the node keys to match.
 # Retuning a buff: edit its numbers. /country admin reload applies everything live.
 #
 # Effect types:
@@ -13,30 +16,48 @@
 #   potion       potion: <PotionEffectType>, amplifier: N
 #   damage       direction: dealt|taken, multiplier: N, causes: [<DamageCause>, ...] (empty = every cause)
 #   drops        multiplier: N, materials: [<MATERIAL>, ...] (the BROKEN block; empty = every block)
+#   on-kill      potion: <PotionEffectType>, amplifier: N, seconds: N, victims: any|players|hostile
 #   claim-limit  flat: N, per-member: N            (added to the era chunk allowance)
 #   era-cost     multiplier: N                     (resource requirements; 0.9 = 10% cheaper)
 #   intrusion-stealth  delay-seconds: N         (delays the alert you set off on foreign land; adds up)
+#   standing     daily-bonus, loss-multiplier, treaty-multiplier, floor, tier-bonus, named-alerts
+#   raid-terms   shield-multiplier, enemies-only, war-notice-hours, raider-loss-multiplier, offer-seconds
+#   alliance     chunks-per-ally, era-cost-per-ally, max-allies, share-buffs
 #   ability      id, display, target: self|nearby|country, radius, cooldown-seconds, broadcast,
+#                include-allies, shield-hours, restore-rating,
 #                effects: [{ potion: <type>, amplifier: N, seconds: N }, ...]
-#                Activated with /country path use <id>.
+#                Activated with /path use <id>. Self abilities cool down per player, the rest per country.
 #
-# Effects of the same kind add up across tiers (potions keep the strongest amplifier,
-# damage and era-cost multipliers multiply).
+# Effects of the same kind add up across tiers and nodes (potions keep the strongest amplifier,
+# damage, drops and era-cost multipliers multiply).
 #
 # Every effect takes an optional 'scope' - one condition or a list, all of which must hold:
 #   always, own-claims, foreign-claims, enemy-claims, any-claims, wilderness,
-#   at-war, at-peace, day, night, sneaking, underground
+#   at-war, at-peace, day, night, sneaking, underground, in-water, holding-shield,
+#   holding-sword, holding-axe, holding-bow, holding-crossbow, holding-trident
+# standing and raid-terms are country-wide: their scope may only use at-war and at-peace.
 
 settings:
   enabled: true
-  # Only the country leader (the founder) may pick the path.
+  # Only the country leader (the founder) may pick the path and its branch nodes.
   leader-only: true
-  # Allow swapping to another path once one was chosen.
+  # Allow swapping to another path once one was chosen. Swapping clears the branch picks.
   allow-change: false
   # Announce the choice to the whole server.
   announce-choice: true
-  # Tell every member when an ascension unlocks a new tier.
+  # Tell every member when an ascension unlocks a new tier or pick.
   announce-unlock: true
+  # Eras at which the country picks a branch node. The last one is the capstone.
+  milestones: [copper-age, iron-age, gold-age, diamond-age, netherite-age]
+  # Earlier picks a branch needs before its capstone can be picked.
+  capstone-requires: 2
+  # Picks in one branch that earn its title next to the country's name.
+  title-picks: 4
+  # /path respec clears every branch pick: free once after each milestone the country reaches,
+  # otherwise it costs these items and waits cooldown-hours. Never while at war.
+  respec:
+    cost: ["DIAMOND:8"]
+    cooldown-hours: 24
   # How often passive buffs (attributes, potions) are refreshed, in ticks.
   effect-interval-ticks: 40
   potion:
@@ -55,22 +76,8 @@ paths:
       copper-age:
         display: "<gold>Foundation</gold>"
         description:
-          - "<gray>+1 attack damage and faster weapon recovery"
-          - "<gray>+2 hearts and +2 armor on your own land"
+          - "<gray>+2 armor on your own land"
         effects:
-          - type: attribute
-            attribute: ATTACK_DAMAGE
-            amount: 1.0
-            operation: add_number
-          - type: attribute
-            attribute: ATTACK_SPEED
-            amount: 0.4
-            operation: add_number
-          - type: attribute
-            attribute: MAX_HEALTH
-            amount: 4.0
-            operation: add_number
-            scope: own-claims
           - type: attribute
             attribute: ARMOR
             amount: 2.0
@@ -79,46 +86,18 @@ paths:
       gold-age:
         display: "<yellow>Growth</yellow>"
         description:
-          - "<gray>-15% damage taken on your own land, -50% from explosions (siege resistance)"
-          - "<gray>Rally: buffs nearby citizens while at war"
+          - "<gray>-50% explosion damage on your own land (siege resistance)"
         effects:
-          - type: damage
-            direction: taken
-            multiplier: 0.85
-            scope: own-claims
           - type: damage
             direction: taken
             multiplier: 0.5
             causes: [ENTITY_EXPLOSION, BLOCK_EXPLOSION]
             scope: own-claims
-          - type: ability
-            id: rally
-            display: "<red>Rally</red>"
-            target: nearby
-            radius: 24
-            cooldown-seconds: 300
-            scope: at-war
-            effects:
-              - potion: STRENGTH
-                amplifier: 0
-                seconds: 60
-              - potion: RESISTANCE
-                amplifier: 0
-                seconds: 60
-              - potion: SPEED
-                amplifier: 0
-                seconds: 60
       netherite-age:
         display: "<dark_red>Capstone</dark_red>"
         description:
-          - "<gray>+20% knockback resistance while at war"
           - "<gray>Warcry: buffs every online citizen while at war"
         effects:
-          - type: attribute
-            attribute: KNOCKBACK_RESISTANCE
-            amount: 0.2
-            operation: add_number
-            scope: at-war
           - type: ability
             id: warcry
             display: "<dark_red>Warcry</dark_red>"
@@ -139,6 +118,193 @@ paths:
               - potion: REGENERATION
                 amplifier: 0
                 seconds: 60
+    branches:
+      vanguard:
+        display: "<red>Vanguard</red>"
+        description:
+          - "<gray>Melee: hit first, hit hardest."
+        nodes:
+          copper-age:
+            display: "<red>Edge</red>"
+            description:
+              - "<gray>+1 attack damage"
+            effects:
+              - type: attribute
+                attribute: ATTACK_DAMAGE
+                amount: 1.0
+                operation: add_number
+          iron-age:
+            display: "<red>Tempo</red>"
+            description:
+              - "<gray>+0.4 attack speed"
+            effects:
+              - type: attribute
+                attribute: ATTACK_SPEED
+                amount: 0.4
+                operation: add_number
+          gold-age:
+            display: "<red>Spearhead</red>"
+            description:
+              - "<gray>+10% melee damage on enemy land"
+            effects:
+              - type: damage
+                direction: dealt
+                multiplier: 1.10
+                causes: [ENTITY_ATTACK, ENTITY_SWEEP_ATTACK]
+                scope: enemy-claims
+          diamond-age:
+            display: "<red>Bloodrush</red>"
+            description:
+              - "<gray>Strength I for 5 seconds after killing a monster or player"
+            effects:
+              - type: on-kill
+                potion: STRENGTH
+                amplifier: 0
+                seconds: 5
+                victims: hostile
+          netherite-age:
+            display: "<dark_red>Charge</dark_red>"
+            description:
+              - "<gray>Charge: Speed II and Strength I for 15 seconds (each citizen, every 4 minutes)"
+            effects:
+              - type: ability
+                id: charge
+                display: "<dark_red>Charge</dark_red>"
+                target: self
+                cooldown-seconds: 240
+                effects:
+                  - potion: SPEED
+                    amplifier: 1
+                    seconds: 15
+                  - potion: STRENGTH
+                    amplifier: 0
+                    seconds: 15
+      bulwark:
+        display: "<gold>Bulwark</gold>"
+        description:
+          - "<gray>Defence: the wall the others stand behind."
+        nodes:
+          copper-age:
+            display: "<gold>Hearth</gold>"
+            description:
+              - "<gray>+2 hearts on your own land"
+            effects:
+              - type: attribute
+                attribute: MAX_HEALTH
+                amount: 4.0
+                operation: add_number
+                scope: own-claims
+          iron-age:
+            display: "<gold>Shieldwall</gold>"
+            description:
+              - "<gray>-10% damage taken while holding a shield"
+            effects:
+              - type: damage
+                direction: taken
+                multiplier: 0.9
+                scope: holding-shield
+          gold-age:
+            display: "<gold>Rooted</gold>"
+            description:
+              - "<gray>+20% knockback resistance"
+            effects:
+              - type: attribute
+                attribute: KNOCKBACK_RESISTANCE
+                amount: 0.2
+                operation: add_number
+          diamond-age:
+            display: "<gold>Bastion</gold>"
+            description:
+              - "<gray>-15% damage taken on your own land"
+            effects:
+              - type: damage
+                direction: taken
+                multiplier: 0.85
+                scope: own-claims
+          netherite-age:
+            display: "<gold>Hold the Line</gold>"
+            description:
+              - "<gray>Hold the Line: Resistance II to citizens within 12 blocks for 15 seconds (every 10 minutes)"
+            effects:
+              - type: ability
+                id: hold-the-line
+                display: "<gold>Hold the Line</gold>"
+                target: nearby
+                radius: 12
+                cooldown-seconds: 600
+                effects:
+                  - potion: RESISTANCE
+                    amplifier: 1
+                    seconds: 15
+      skirmisher:
+        display: "<yellow>Skirmisher</yellow>"
+        description:
+          - "<gray>Range and pace: bows, crossbows and the officers who rally them."
+        nodes:
+          copper-age:
+            display: "<yellow>Fletching</yellow>"
+            description:
+              - "<gray>+10% projectile damage"
+            effects:
+              - type: damage
+                direction: dealt
+                multiplier: 1.10
+                causes: [PROJECTILE]
+          iron-age:
+            display: "<yellow>Light Feet</yellow>"
+            description:
+              - "<gray>10% faster on foot"
+            effects:
+              - type: attribute
+                attribute: MOVEMENT_SPEED
+                amount: 0.01
+                operation: add_number
+          gold-age:
+            display: "<yellow>Volley</yellow>"
+            description:
+              - "<gray>+15% projectile damage while at war"
+            effects:
+              - type: damage
+                direction: dealt
+                multiplier: 1.15
+                causes: [PROJECTILE]
+                scope: at-war
+          diamond-age:
+            display: "<yellow>Rally</yellow>"
+            description:
+              - "<gray>Rally: Strength I and Speed I to citizens within 24 blocks for 60 seconds, at war (every 5 minutes)"
+            effects:
+              - type: ability
+                id: rally
+                display: "<red>Rally</red>"
+                target: nearby
+                radius: 24
+                cooldown-seconds: 300
+                scope: at-war
+                effects:
+                  - potion: STRENGTH
+                    amplifier: 0
+                    seconds: 60
+                  - potion: SPEED
+                    amplifier: 0
+                    seconds: 60
+          netherite-age:
+            display: "<yellow>Hunt</yellow>"
+            description:
+              - "<gray>Hunt: Speed II and Jump Boost I for 20 seconds (each citizen, every 3 minutes)"
+            effects:
+              - type: ability
+                id: hunt
+                display: "<yellow>Hunt</yellow>"
+                target: self
+                cooldown-seconds: 180
+                effects:
+                  - potion: SPEED
+                    amplifier: 1
+                    seconds: 20
+                  - potion: JUMP_BOOST
+                    amplifier: 0
+                    seconds: 20
 
   shadows:
     display: "<dark_purple>Path of Shadows</dark_purple>"
@@ -148,55 +314,24 @@ paths:
       copper-age:
         display: "<gold>Foundation</gold>"
         description:
-          - "<gray>Move at near-walking speed while sneaking"
-          - "<gray>Faster at night"
           - "<gray>Intrusion alerts about you wait 20 seconds"
         effects:
           - type: intrusion-stealth
             delay-seconds: 20
-          - type: attribute
-            attribute: SNEAKING_SPEED
-            amount: 0.3
-            operation: add_number
-          - type: attribute
-            attribute: MOVEMENT_SPEED
-            amount: 0.01
-            operation: add_number
-            scope: night
       gold-age:
         display: "<yellow>Growth</yellow>"
         description:
           - "<gray>Night vision after dark"
-          - "<gray>+15% damage dealt on enemy land"
-          - "<gray>Intrusion alerts wait 25 seconds longer"
         effects:
-          - type: intrusion-stealth
-            delay-seconds: 25
           - type: potion
             potion: NIGHT_VISION
             amplifier: 0
             scope: night
-          - type: damage
-            direction: dealt
-            multiplier: 1.15
-            scope: enemy-claims
       netherite-age:
         display: "<dark_purple>Capstone</dark_purple>"
         description:
-          - "<gray>Turn invisible while sneaking on foreign land"
           - "<gray>Veil: hides nearby citizens for five minutes"
-          - "<gray>Intrusion alerts wait 45 seconds longer"
         effects:
-          - type: intrusion-stealth
-            delay-seconds: 45
-          - type: potion
-            potion: INVISIBILITY
-            amplifier: 0
-            scope: [foreign-claims, sneaking]
-          - type: damage
-            direction: taken
-            multiplier: 0.85
-            scope: night
           - type: ability
             id: veil
             display: "<dark_purple>Veil</dark_purple>"
@@ -210,6 +345,170 @@ paths:
               - potion: SPEED
                 amplifier: 1
                 seconds: 300
+    branches:
+      infiltrator:
+        display: "<dark_purple>Infiltrator</dark_purple>"
+        description:
+          - "<gray>Stealth: in and out before anyone knows."
+        nodes:
+          copper-age:
+            display: "<dark_purple>Soft Steps</dark_purple>"
+            description:
+              - "<gray>Move at near-walking speed while sneaking"
+            effects:
+              - type: attribute
+                attribute: SNEAKING_SPEED
+                amount: 0.3
+                operation: add_number
+          iron-age:
+            display: "<dark_purple>Quiet Border</dark_purple>"
+            description:
+              - "<gray>Intrusion alerts wait 25 seconds longer"
+            effects:
+              - type: intrusion-stealth
+                delay-seconds: 25
+          gold-age:
+            display: "<dark_purple>Catfall</dark_purple>"
+            description:
+              - "<gray>Fall 3 blocks further without damage"
+            effects:
+              - type: attribute
+                attribute: SAFE_FALL_DISTANCE
+                amount: 3.0
+                operation: add_number
+          diamond-age:
+            display: "<dark_purple>Long Silence</dark_purple>"
+            description:
+              - "<gray>Intrusion alerts wait 30 seconds longer"
+            effects:
+              - type: intrusion-stealth
+                delay-seconds: 30
+          netherite-age:
+            display: "<dark_purple>Ghost</dark_purple>"
+            description:
+              - "<gray>Invisible while sneaking on foreign land"
+            effects:
+              - type: potion
+                potion: INVISIBILITY
+                amplifier: 0
+                scope: [foreign-claims, sneaking]
+      cutthroat:
+        display: "<dark_red>Cutthroat</dark_red>"
+        description:
+          - "<gray>Ambush: strike from the dark and vanish."
+        nodes:
+          copper-age:
+            display: "<dark_red>Night Blade</dark_red>"
+            description:
+              - "<gray>+10% damage dealt at night"
+            effects:
+              - type: damage
+                direction: dealt
+                multiplier: 1.10
+                scope: night
+          iron-age:
+            display: "<dark_red>Raider</dark_red>"
+            description:
+              - "<gray>+15% damage dealt on enemy land"
+            effects:
+              - type: damage
+                direction: dealt
+                multiplier: 1.15
+                scope: enemy-claims
+          gold-age:
+            display: "<dark_red>Quick Knife</dark_red>"
+            description:
+              - "<gray>+0.4 attack speed while sneaking"
+            effects:
+              - type: attribute
+                attribute: ATTACK_SPEED
+                amount: 0.4
+                operation: add_number
+                scope: sneaking
+          diamond-age:
+            display: "<dark_red>Vanish</dark_red>"
+            description:
+              - "<gray>Invisible for 3 seconds after a kill"
+            effects:
+              - type: on-kill
+                potion: INVISIBILITY
+                amplifier: 0
+                seconds: 3
+                victims: any
+          netherite-age:
+            display: "<dark_red>Ambush</dark_red>"
+            description:
+              - "<gray>Ambush: Strength II for 6 seconds (each citizen, every 2 minutes)"
+            effects:
+              - type: ability
+                id: ambush
+                display: "<dark_red>Ambush</dark_red>"
+                target: self
+                cooldown-seconds: 120
+                effects:
+                  - potion: STRENGTH
+                    amplifier: 1
+                    seconds: 6
+      smuggler:
+        display: "<dark_aqua>Smuggler</dark_aqua>"
+        description:
+          - "<gray>The sea at night: coves, currents and cargo nobody declared."
+        nodes:
+          copper-age:
+            display: "<dark_aqua>Night Swim</dark_aqua>"
+            description:
+              - "<gray>Swim faster at night"
+            effects:
+              - type: attribute
+                attribute: WATER_MOVEMENT_EFFICIENCY
+                amount: 0.33
+                operation: add_number
+                scope: night
+          iron-age:
+            display: "<dark_aqua>Deep Lungs</dark_aqua>"
+            description:
+              - "<gray>Hold your breath longer underwater"
+            effects:
+              - type: attribute
+                attribute: OXYGEN_BONUS
+                amount: 2.0
+                operation: add_number
+          gold-age:
+            display: "<dark_aqua>Current Rider</dark_aqua>"
+            description:
+              - "<gray>Dolphin's Grace in water"
+            effects:
+              - type: potion
+                potion: DOLPHINS_GRACE
+                amplifier: 0
+                scope: in-water
+          diamond-age:
+            display: "<dark_aqua>Contraband</dark_aqua>"
+            description:
+              - "<gray>+1 luck on foreign land"
+            effects:
+              - type: attribute
+                attribute: LUCK
+                amount: 1.0
+                operation: add_number
+                scope: foreign-claims
+          netherite-age:
+            display: "<dark_aqua>Riptide Run</dark_aqua>"
+            description:
+              - "<gray>Riptide Run: Dolphin's Grace and invisibility for 60 seconds (each citizen, every 10 minutes)"
+            effects:
+              - type: ability
+                id: riptide-run
+                display: "<dark_aqua>Riptide Run</dark_aqua>"
+                target: self
+                cooldown-seconds: 600
+                effects:
+                  - potion: DOLPHINS_GRACE
+                    amplifier: 0
+                    seconds: 60
+                  - potion: INVISIBILITY
+                    amplifier: 0
+                    seconds: 60
 
   industry:
     display: "<gold>Path of Industry</gold>"
@@ -220,55 +519,23 @@ paths:
         display: "<gold>Foundation</gold>"
         description:
           - "<gray>Haste on your own land"
-          - "<gray>+25% ore yield"
         effects:
           - type: potion
             potion: HASTE
             amplifier: 0
             scope: own-claims
-          - type: drops
-            multiplier: 1.25
-            materials:
-              - COAL_ORE
-              - DEEPSLATE_COAL_ORE
-              - COPPER_ORE
-              - DEEPSLATE_COPPER_ORE
-              - IRON_ORE
-              - DEEPSLATE_IRON_ORE
-              - GOLD_ORE
-              - DEEPSLATE_GOLD_ORE
-              - REDSTONE_ORE
-              - DEEPSLATE_REDSTONE_ORE
-              - LAPIS_ORE
-              - DEEPSLATE_LAPIS_ORE
-              - DIAMOND_ORE
-              - DEEPSLATE_DIAMOND_ORE
-              - EMERALD_ORE
-              - DEEPSLATE_EMERALD_ORE
-              - NETHER_GOLD_ORE
-              - NETHER_QUARTZ_ORE
       gold-age:
         display: "<yellow>Growth</yellow>"
         description:
           - "<gray>Era resource requirements cost 10% less"
-          - "<gray>+25% yield from every block, haste II underground"
         effects:
           - type: era-cost
             multiplier: 0.9
-          - type: drops
-            multiplier: 1.25
-          - type: potion
-            potion: HASTE
-            amplifier: 1
-            scope: underground
       netherite-age:
         display: "<gold>Capstone</gold>"
         description:
-          - "<gray>Era resource requirements cost a further 15% less"
           - "<gray>Foundry: haste III and speed for every online citizen"
         effects:
-          - type: era-cost
-            multiplier: 0.85
           - type: ability
             id: foundry
             display: "<gold>Foundry</gold>"
@@ -281,6 +548,187 @@ paths:
               - potion: SPEED
                 amplifier: 0
                 seconds: 300
+    branches:
+      delver:
+        display: "<gray>Delver</gray>"
+        description:
+          - "<gray>Mining: deeper shafts, richer veins."
+        nodes:
+          copper-age:
+            display: "<gray>Prospecting</gray>"
+            description:
+              - "<gray>+25% ore yield"
+            effects:
+              - type: drops
+                multiplier: 1.25
+                materials: &ores
+                  - COAL_ORE
+                  - DEEPSLATE_COAL_ORE
+                  - COPPER_ORE
+                  - DEEPSLATE_COPPER_ORE
+                  - IRON_ORE
+                  - DEEPSLATE_IRON_ORE
+                  - GOLD_ORE
+                  - DEEPSLATE_GOLD_ORE
+                  - REDSTONE_ORE
+                  - DEEPSLATE_REDSTONE_ORE
+                  - LAPIS_ORE
+                  - DEEPSLATE_LAPIS_ORE
+                  - DIAMOND_ORE
+                  - DEEPSLATE_DIAMOND_ORE
+                  - EMERALD_ORE
+                  - DEEPSLATE_EMERALD_ORE
+                  - NETHER_GOLD_ORE
+                  - NETHER_QUARTZ_ORE
+          iron-age:
+            display: "<gray>Shaft Work</gray>"
+            description:
+              - "<gray>Haste II underground"
+            effects:
+              - type: potion
+                potion: HASTE
+                amplifier: 1
+                scope: underground
+          gold-age:
+            display: "<gray>Tempered Picks</gray>"
+            description:
+              - "<gray>Mine as if your tools had one more level of Efficiency"
+            effects:
+              - type: attribute
+                attribute: MINING_EFFICIENCY
+                amount: 2.0
+                operation: add_number
+          diamond-age:
+            display: "<gray>Lamplight</gray>"
+            description:
+              - "<gray>Night vision underground"
+            effects:
+              - type: potion
+                potion: NIGHT_VISION
+                amplifier: 0
+                scope: underground
+          netherite-age:
+            display: "<gray>Deep Vein</gray>"
+            description:
+              - "<gray>+25% more ore yield and Haste III underground"
+            effects:
+              - type: drops
+                multiplier: 1.25
+                materials: *ores
+              - type: potion
+                potion: HASTE
+                amplifier: 2
+                scope: underground
+      builder:
+        display: "<white>Builder</white>"
+        description:
+          - "<gray>Building: reach further, climb easier, raise walls faster."
+        nodes:
+          copper-age:
+            display: "<white>Long Arm</white>"
+            description:
+              - "<gray>+1 block reach"
+            effects:
+              - type: attribute
+                attribute: BLOCK_INTERACTION_RANGE
+                amount: 1.0
+                operation: add_number
+          iron-age:
+            display: "<white>Scaffold Legs</white>"
+            description:
+              - "<gray>Step up half a block without jumping"
+            effects:
+              - type: attribute
+                attribute: STEP_HEIGHT
+                amount: 0.5
+                operation: add_number
+          gold-age:
+            display: "<white>Masonry</white>"
+            description:
+              - "<gray>Break blocks 25% faster on your own land"
+            effects:
+              - type: attribute
+                attribute: BLOCK_BREAK_SPEED
+                amount: 0.25
+                operation: add_number
+                scope: own-claims
+          diamond-age:
+            display: "<white>Steeplejack</white>"
+            description:
+              - "<gray>Fall 3 blocks further without damage"
+            effects:
+              - type: attribute
+                attribute: SAFE_FALL_DISTANCE
+                amount: 3.0
+                operation: add_number
+          netherite-age:
+            display: "<white>Master Builder</white>"
+            description:
+              - "<gray>+2 more block reach and Haste II on your own land"
+            effects:
+              - type: attribute
+                attribute: BLOCK_INTERACTION_RANGE
+                amount: 2.0
+                operation: add_number
+              - type: potion
+                potion: HASTE
+                amplifier: 1
+                scope: own-claims
+      harvester:
+        display: "<green>Harvester</green>"
+        description:
+          - "<gray>Farms, forests and nets: the food and timber an era runs on."
+        nodes:
+          copper-age:
+            display: "<green>Good Soil</green>"
+            description:
+              - "<gray>+25% crop yield"
+            effects:
+              - type: drops
+                multiplier: 1.25
+                materials: [WHEAT, CARROTS, POTATOES, BEETROOTS, MELON, PUMPKIN, NETHER_WART, COCOA, SWEET_BERRY_BUSH, SUGAR_CANE]
+          iron-age:
+            display: "<green>Timber</green>"
+            description:
+              - "<gray>+25% log yield"
+            effects:
+              - type: drops
+                multiplier: 1.25
+                materials: [OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, CRIMSON_STEM, WARPED_STEM]
+          gold-age:
+            display: "<green>Full Nets</green>"
+            description:
+              - "<gray>+1 luck (better fishing and chest loot)"
+            effects:
+              - type: attribute
+                attribute: LUCK
+                amount: 1.0
+                operation: add_number
+          diamond-age:
+            display: "<green>Granaries</green>"
+            description:
+              - "<gray>Era resource requirements cost 10% less"
+            effects:
+              - type: era-cost
+                multiplier: 0.9
+          netherite-age:
+            display: "<green>Feast</green>"
+            description:
+              - "<gray>Feast: saturation and regeneration to citizens within 16 blocks for 30 seconds (every 15 minutes)"
+            effects:
+              - type: ability
+                id: feast
+                display: "<green>Feast</green>"
+                target: nearby
+                radius: 16
+                cooldown-seconds: 900
+                effects:
+                  - potion: SATURATION
+                    amplifier: 0
+                    seconds: 30
+                  - potion: REGENERATION
+                    amplifier: 0
+                    seconds: 30
 
   trade:
     display: "<green>Path of Trade</green>"
@@ -291,35 +739,22 @@ paths:
         display: "<gold>Foundation</gold>"
         description:
           - "<gray>+4 chunks, +1 chunk per member"
-          - "<gray>Better loot luck"
         effects:
           - type: claim-limit
             flat: 4
             per-member: 1
-          - type: attribute
-            attribute: LUCK
-            amount: 1.0
-            operation: add_number
       gold-age:
         display: "<yellow>Growth</yellow>"
         description:
-          - "<gray>+6 more chunks, +1 more chunk per member"
           - "<gray>Era resource requirements cost 10% less"
         effects:
-          - type: claim-limit
-            flat: 6
-            per-member: 1
           - type: era-cost
             multiplier: 0.9
       netherite-age:
         display: "<green>Capstone</green>"
         description:
-          - "<gray>+12 more chunks, +2 more chunks per member"
           - "<gray>Caravan: speed, haste and saturation for every online citizen"
         effects:
-          - type: claim-limit
-            flat: 12
-            per-member: 2
           - type: ability
             id: caravan
             display: "<green>Caravan</green>"
@@ -335,55 +770,208 @@ paths:
               - potion: SATURATION
                 amplifier: 0
                 seconds: 60
+    branches:
+      settler:
+        display: "<green>Settler</green>"
+        description:
+          - "<gray>Land: wider borders and people at home in the wilds."
+        nodes:
+          copper-age:
+            display: "<green>Charter Lands</green>"
+            description:
+              - "<gray>+4 more chunks, +1 more per member"
+            effects:
+              - type: claim-limit
+                flat: 4
+                per-member: 1
+          iron-age:
+            display: "<green>Frontier Folk</green>"
+            description:
+              - "<gray>+2 hearts in the wilderness"
+            effects:
+              - type: attribute
+                attribute: MAX_HEALTH
+                amount: 4.0
+                operation: add_number
+                scope: wilderness
+          gold-age:
+            display: "<green>Homesteads</green>"
+            description:
+              - "<gray>+6 more chunks, +1 more per member"
+            effects:
+              - type: claim-limit
+                flat: 6
+                per-member: 1
+          diamond-age:
+            display: "<green>Trailblazers</green>"
+            description:
+              - "<gray>20% faster in the wilderness"
+            effects:
+              - type: attribute
+                attribute: MOVEMENT_SPEED
+                amount: 0.02
+                operation: add_number
+                scope: wilderness
+          netherite-age:
+            display: "<green>Royal Charter</green>"
+            description:
+              - "<gray>+12 more chunks, +2 more per member"
+            effects:
+              - type: claim-limit
+                flat: 12
+                per-member: 2
+      merchant:
+        display: "<yellow>Merchant</yellow>"
+        description:
+          - "<gray>Villagers: better prices and a reputation that travels."
+        nodes:
+          copper-age:
+            display: "<yellow>Lucky Ledger</yellow>"
+            description:
+              - "<gray>+1 luck"
+            effects:
+              - type: attribute
+                attribute: LUCK
+                amount: 1.0
+                operation: add_number
+          iron-age:
+            display: "<yellow>Market Square</yellow>"
+            description:
+              - "<gray>Hero of the Village I on your own land (villager discounts)"
+            effects:
+              - type: potion
+                potion: HERO_OF_THE_VILLAGE
+                amplifier: 0
+                scope: own-claims
+          gold-age:
+            display: "<yellow>Guild Dues</yellow>"
+            description:
+              - "<gray>Era resource requirements cost 10% less"
+            effects:
+              - type: era-cost
+                multiplier: 0.9
+          diamond-age:
+            display: "<yellow>Known Name</yellow>"
+            description:
+              - "<gray>Hero of the Village II everywhere"
+            effects:
+              - type: potion
+                potion: HERO_OF_THE_VILLAGE
+                amplifier: 1
+          netherite-age:
+            display: "<yellow>Market Day</yellow>"
+            description:
+              - "<gray>Market Day: Hero of the Village III to citizens within 24 blocks for 10 minutes (every 30 minutes)"
+            effects:
+              - type: ability
+                id: market-day
+                display: "<yellow>Market Day</yellow>"
+                target: nearby
+                radius: 24
+                cooldown-seconds: 1800
+                effects:
+                  - potion: HERO_OF_THE_VILLAGE
+                    amplifier: 2
+                    seconds: 600
+      navigator:
+        display: "<aqua>Navigator</aqua>"
+        description:
+          - "<gray>The sea: an archipelago belongs to whoever crosses it fastest."
+        nodes:
+          copper-age:
+            display: "<aqua>Strong Stroke</aqua>"
+            description:
+              - "<gray>Swim faster"
+            effects:
+              - type: attribute
+                attribute: WATER_MOVEMENT_EFFICIENCY
+                amount: 0.33
+                operation: add_number
+          iron-age:
+            display: "<aqua>Pearl Diver</aqua>"
+            description:
+              - "<gray>Hold your breath much longer underwater"
+            effects:
+              - type: attribute
+                attribute: OXYGEN_BONUS
+                amount: 3.0
+                operation: add_number
+          gold-age:
+            display: "<aqua>Dolphin Friend</aqua>"
+            description:
+              - "<gray>Dolphin's Grace in water"
+            effects:
+              - type: potion
+                potion: DOLPHINS_GRACE
+                amplifier: 0
+                scope: in-water
+          diamond-age:
+            display: "<aqua>Tidecaller</aqua>"
+            description:
+              - "<gray>Conduit Power in water"
+            effects:
+              - type: potion
+                potion: CONDUIT_POWER
+                amplifier: 0
+                scope: in-water
+          netherite-age:
+            display: "<aqua>Fair Winds</aqua>"
+            description:
+              - "<gray>Fair Winds: Dolphin's Grace and Speed II for every online citizen for 5 minutes (every 30 minutes)"
+            effects:
+              - type: ability
+                id: fair-winds
+                display: "<aqua>Fair Winds</aqua>"
+                target: country
+                cooldown-seconds: 1800
+                effects:
+                  - potion: DOLPHINS_GRACE
+                    amplifier: 0
+                    seconds: 300
+                  - potion: SPEED
+                    amplifier: 1
+                    seconds: 300
 
   diplomacy:
     display: "<aqua>Path of Diplomacy</aqua>"
     description:
-      - "<gray>Peacekeepers: a nation that is hard to hurt for as long as it stays at peace."
+      - "<gray>A nation that wins by being hard to fight and easy to befriend."
     tiers:
       copper-age:
         display: "<gold>Foundation</gold>"
         description:
-          - "<gray>+1 heart"
-          - "<gray>-5% damage taken while at peace"
+          - "<gray>Citizens gain +1 rating a day and +1 heart while at peace"
         effects:
+          - type: standing
+            daily-bonus: 1.0
+            scope: at-peace
           - type: attribute
             attribute: MAX_HEALTH
             amount: 2.0
             operation: add_number
-          - type: damage
-            direction: taken
-            multiplier: 0.95
             scope: at-peace
       gold-age:
         display: "<yellow>Growth</yellow>"
         description:
-          - "<gray>-15% damage taken while at peace, +4 chunks"
-          - "<gray>Era resource requirements cost 5% less"
+          - "<gray>Treaties give double rating"
+          - "<gray>Hero of the Village I on your own land while at peace"
         effects:
-          - type: damage
-            direction: taken
-            multiplier: 0.85
-            scope: at-peace
-          - type: claim-limit
-            flat: 4
-          - type: era-cost
-            multiplier: 0.95
+          - type: standing
+            treaty-multiplier: 2.0
+          - type: potion
+            potion: HERO_OF_THE_VILLAGE
+            amplifier: 0
+            scope: [own-claims, at-peace]
       netherite-age:
         display: "<aqua>Capstone</aqua>"
         description:
-          - "<gray>+2 more hearts while at peace"
-          - "<gray>Concord: regeneration and resistance for every online citizen"
+          - "<gray>Concord: regeneration and resistance for your citizens and your allies', at peace"
         effects:
-          - type: attribute
-            attribute: MAX_HEALTH
-            amount: 4.0
-            operation: add_number
-            scope: at-peace
           - type: ability
             id: concord
             display: "<aqua>Concord</aqua>"
             target: country
+            include-allies: true
             cooldown-seconds: 1800
             scope: at-peace
             effects:
@@ -393,3 +981,149 @@ paths:
               - potion: RESISTANCE
                 amplifier: 0
                 seconds: 300
+    branches:
+      envoy:
+        display: "<aqua>Envoy</aqua>"
+        description:
+          - "<gray>Alliances: every friend makes the country bigger."
+        nodes:
+          copper-age:
+            display: "<aqua>Embassies</aqua>"
+            description:
+              - "<gray>+2 chunks per alliance (up to 3 alliances)"
+            effects:
+              - type: alliance
+                chunks-per-ally: 2
+                max-allies: 3
+          iron-age:
+            display: "<aqua>Open Door</aqua>"
+            description:
+              - "<gray>Alliance invites and peace offers stay open for 10 minutes"
+            effects:
+              - type: raid-terms
+                offer-seconds: 600
+          gold-age:
+            display: "<aqua>Hospitality</aqua>"
+            description:
+              - "<gray>Allied citizens on your land get your at-peace buffs"
+            effects:
+              - type: alliance
+                share-buffs: true
+          diamond-age:
+            display: "<aqua>Common Market</aqua>"
+            description:
+              - "<gray>Era costs 3% cheaper per alliance (up to 3 alliances)"
+            effects:
+              - type: alliance
+                era-cost-per-ally: 0.03
+                max-allies: 3
+          netherite-age:
+            display: "<aqua>Summit</aqua>"
+            description:
+              - "<gray>Summit: regeneration and Hero of the Village for your citizens and your allies' for 5 minutes (every 30 minutes)"
+            effects:
+              - type: ability
+                id: summit
+                display: "<aqua>Summit</aqua>"
+                target: country
+                include-allies: true
+                broadcast: true
+                cooldown-seconds: 1800
+                effects:
+                  - potion: REGENERATION
+                    amplifier: 0
+                    seconds: 300
+                  - potion: HERO_OF_THE_VILLAGE
+                    amplifier: 0
+                    seconds: 300
+      neutral:
+        display: "<white>Neutral</white>"
+        description:
+          - "<gray>Protection: a country nobody can surprise."
+        nodes:
+          copper-age:
+            display: "<white>Watchful</white>"
+            description:
+              - "<gray>Raid shields on your land last 50% longer"
+            effects:
+              - type: raid-terms
+                shield-multiplier: 1.5
+          iron-age:
+            display: "<white>Formal Notice</white>"
+            description:
+              - "<gray>A war declared on you starts after 12 hours"
+            effects:
+              - type: raid-terms
+                war-notice-hours: 12
+          gold-age:
+            display: "<white>Neutral Flag</white>"
+            description:
+              - "<gray>Only countries at war with you can raid your land"
+            effects:
+              - type: raid-terms
+                enemies-only: true
+          diamond-age:
+            display: "<white>Long Notice</white>"
+            description:
+              - "<gray>Wars on you start after 24 hours; raiding you costs double rating"
+            effects:
+              - type: raid-terms
+                war-notice-hours: 24
+                raider-loss-multiplier: 2.0
+          netherite-age:
+            display: "<white>Sanctuary</white>"
+            description:
+              - "<gray>Sanctuary: close your land for 2 hours, even with citizens online, at peace (every 3 days)"
+            effects:
+              - type: ability
+                id: sanctuary
+                display: "<white>Sanctuary</white>"
+                target: country
+                shield-hours: 2
+                broadcast: true
+                cooldown-seconds: 259200
+                scope: at-peace
+      herald:
+        display: "<gold>Herald</gold>"
+        description:
+          - "<gray>Reputation: a good name that is hard to lose."
+        nodes:
+          copper-age:
+            display: "<gold>Good Name</gold>"
+            description:
+              - "<gray>Citizens lose 25% less rating"
+            effects:
+              - type: standing
+                loss-multiplier: 0.75
+          iron-age:
+            display: "<gold>Watchmen</gold>"
+            description:
+              - "<gray>Intrusion alerts on your land name the intruder"
+            effects:
+              - type: standing
+                named-alerts: true
+          gold-age:
+            display: "<gold>Benefit of the Doubt</gold>"
+            description:
+              - "<gray>Citizens' rating never drops below Suspicious (20)"
+            effects:
+              - type: standing
+                floor: 20
+          diamond-age:
+            display: "<gold>Renown</gold>"
+            description:
+              - "<gray>Your rating tier counts one higher for grace and raid shields"
+            effects:
+              - type: standing
+                tier-bonus: 1
+          netherite-age:
+            display: "<gold>Amnesty</gold>"
+            description:
+              - "<gray>Amnesty: restore 15 rating to one citizen (/path use amnesty <player>, every 7 days)"
+            effects:
+              - type: ability
+                id: amnesty
+                display: "<gold>Amnesty</gold>"
+                target: country
+                restore-rating: 15
+                cooldown-seconds: 604800

@@ -58,7 +58,11 @@ public final class PathScreen extends Screen {
                     .id("t" + i).padding(4).gap(3).background(kit.c(tier.unlocked() ? "surface-active" : "surface")));
         }
         Node<?> choose;
-        if (detail.card().mine()) {
+        if (detail.card().mine() && c.data.tree(c.viewer) != null) {
+            choose = Box.row(kit.chip(c.t("ui-path-yours"), kit.c("success")).id("yours"),
+                    kit.primary("tree", c.t("ui-path-tree"), c.t("ui-path-tree-tip"),
+                            () -> ui.push(new PathTreeScreen(c))).width(140)).gap(6).id("own");
+        } else if (detail.card().mine()) {
             choose = kit.chip(c.t("ui-path-yours"), kit.c("success")).id("yours");
         } else if (detail.lockedKey() != null) {
             choose = kit.button("choose", c.t("ui-path-choose"), c.t(detail.lockedKey()), null).width(140);

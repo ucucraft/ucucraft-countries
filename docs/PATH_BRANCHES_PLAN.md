@@ -1,6 +1,6 @@
 # Path branches: plan
 
-Status: design agreed 2026-12-19, nothing built. Today's reference is [PATHS.md](PATHS.md); this
+Status: built 2026-12-19 (the reference is now [PATHS.md](PATHS.md#branches)). Today's reference is [PATHS.md](PATHS.md); this
 page keeps the reasoning for turning paths from a line into a tree.
 
 ## The problem

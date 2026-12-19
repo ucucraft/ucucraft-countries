@@ -41,6 +41,19 @@ public final class BuffFactory {
             case "era-cost" -> new EraCostBuff(section.getDouble("multiplier", 1.0));
             case "ability" -> ability(section, scope);
             case "intrusion-stealth" -> new StealthBuff(Math.max(0, section.getInt("delay-seconds", 0)), scope);
+            case "on-kill" -> onKill(section, scope);
+            case "standing" -> new StandingBuff(section.getDouble("daily-bonus", 0),
+                    Math.max(0, section.getDouble("loss-multiplier", 1.0)),
+                    Math.max(0, section.getDouble("treaty-multiplier", 1.0)),
+                    Math.max(0, section.getDouble("floor", 0)), Math.max(0, section.getInt("tier-bonus", 0)),
+                    section.getBoolean("named-alerts", false), scope);
+            case "raid-terms" -> new RaidTermsBuff(Math.max(0, section.getDouble("shield-multiplier", 1.0)),
+                    section.getBoolean("enemies-only", false), Math.max(0, section.getDouble("war-notice-hours", 0)),
+                    Math.max(0, section.getDouble("raider-loss-multiplier", 1.0)),
+                    Math.max(0, section.getInt("offer-seconds", 0)), scope);
+            case "alliance" -> new AllianceBuff(section.getInt("chunks-per-ally", 0),
+                    section.getDouble("era-cost-per-ally", 0), Math.max(0, section.getInt("max-allies", 0)),
+                    section.getBoolean("share-buffs", false));
             default -> {
                 logger.warning("Unknown buff type '" + type + "' in paths.yml");
                 yield null;
@@ -98,6 +111,22 @@ public final class BuffFactory {
         return new DropBuff(section.getDouble("multiplier", 1.0), materials, scope);
     }
 
+    private PathBuff onKill(ConfigurationSection section, BuffScope scope) {
+        PotionEffectType type = potionType(section.getString("potion", ""));
+        if (type == null) {
+            return null;
+        }
+        OnKillBuff.Victims victims;
+        try {
+            victims = OnKillBuff.Victims.valueOf(section.getString("victims", "hostile").toUpperCase());
+        } catch (IllegalArgumentException e) {
+            logger.warning("Unknown on-kill victims '" + section.getString("victims") + "' in paths.yml");
+            return null;
+        }
+        return new OnKillBuff(type, section.getInt("amplifier", 0), Math.max(1, section.getInt("seconds", 5)),
+                victims, scope);
+    }
+
     private PathBuff ability(ConfigurationSection section, BuffScope scope) {
         String id = section.getString("id");
         if (id == null) {
@@ -122,7 +151,9 @@ public final class BuffFactory {
         }
         return new AbilityBuff(id.toLowerCase(), ConfigText.display("ability." + id.toLowerCase(), section.getString("display", id)), target,
                 section.getDouble("radius", 16), section.getLong("cooldown-seconds", 0),
-                section.getBoolean("broadcast", false), effects, scope);
+                section.getBoolean("broadcast", false), effects, scope,
+                section.getBoolean("include-allies", false), Math.max(0, section.getDouble("shield-hours", 0)),
+                Math.max(0, section.getDouble("restore-rating", 0)));
     }
 
     private PotionEffectType potionType(String name) {

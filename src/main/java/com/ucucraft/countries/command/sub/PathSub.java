@@ -46,6 +46,9 @@ public final class PathSub implements SubCommand {
             case "info" -> info(player, args);
             case "choose" -> choose(player, args);
             case "use" -> use(player, args);
+            case "pick" -> pick(player, args);
+            case "respec" -> respec(player);
+            case "tree" -> tree(player, args);
             default -> lang().send(player, "usage-path");
         }
     }
@@ -80,6 +83,7 @@ public final class PathSub implements SubCommand {
                 }
             }
         }
+        branches(player, country, path);
         PathTier next = services.paths.registry().next(country);
         if (next != null) {
             lang().sendRaw(player, "path-next-unlock", "tier", next.getDisplay(), "era", eraDisplay(next));
@@ -89,6 +93,142 @@ public final class PathSub implements SubCommand {
         abilities(player, country);
     }
 
+    /** The branch tree in chat: each milestone with the pick made there, or what is open. */
+    private void branches(Player player, Country country, Path path) {
+        if (path.getBranches().isEmpty()) {
+            return;
+        }
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
+        com.ucucraft.countries.path.PathBranch title = registry.title(country);
+        if (title != null) {
+            lang().sendRaw(player, "path-branches-header-title", "title", title.display());
+        } else {
+            lang().sendRaw(player, "path-branches-header");
+        }
+        for (PathTier milestone : registry.milestones()) {
+            String picked = country.getPathPicks().get(milestone.getEraId());
+            com.ucucraft.countries.path.PathBranch branch = picked != null ? path.branch(picked) : null;
+            if (branch != null) {
+                PathTier node = branch.node(milestone.getEraId());
+                lang().sendRaw(player, "path-pick-made", "era", milestone.getDisplay(),
+                        "branch", branch.display(), "node", node != null ? node.getDisplay() : "");
+                if (node != null) {
+                    for (String line : node.getDescription()) {
+                        lang().sendRaw(player, "path-tier-line", "text", line);
+                    }
+                }
+            } else if (milestone.getEraIndex() <= country.getEraIndex()) {
+                lang().sendRaw(player, "path-pick-waiting", "era", milestone.getDisplay(),
+                        "id", milestone.getEraId());
+            } else {
+                lang().sendRaw(player, "path-pick-locked", "era", milestone.getDisplay());
+            }
+        }
+    }
+
+    private void tree(Player player, String[] args) {
+        Country country;
+        if (args.length > 1) {
+            country = services.countries.getByName(Names.join(args, 1));
+            if (country == null) {
+                services.messages.send(player, "country-not-found", "country", Names.join(args, 1));
+                return;
+            }
+        } else {
+            country = requireCountry(player);
+            if (country == null) {
+                return;
+            }
+        }
+        Path path = services.paths.pathOf(country);
+        if (path == null) {
+            lang().send(player, "path-tree-none", "country", country.getName());
+            return;
+        }
+        lang().sendRaw(player, "path-tree-header", "country", country.getName(), "path", path.getDisplay());
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
+        for (com.ucucraft.countries.path.PathBranch branch : path.getBranches()) {
+            lang().sendRaw(player, "path-tree-branch", "branch", branch.display(),
+                    "count", String.valueOf(registry.picksIn(country, branch.id())));
+            for (PathTier node : branch.nodes()) {
+                boolean taken = branch.id().equals(country.getPathPicks().get(node.getEraId()));
+                PathTier milestone = registry.milestone(node.getEraId());
+                lang().sendRaw(player, taken ? "path-tree-node-taken" : "path-tree-node",
+                        "node", node.getDisplay(), "era", milestone != null ? milestone.getDisplay() : node.getEraId(),
+                        "text", node.getDescription().isEmpty() ? "" : String.join(" ", node.getDescription()));
+            }
+        }
+    }
+
+    private void pick(Player player, String[] args) {
+        Country country = requireCountry(player);
+        if (country == null) {
+            return;
+        }
+        if (args.length < 3) {
+            lang().send(player, "usage-path-pick");
+            return;
+        }
+        if (services.paths.registry().leaderOnly() && !country.isLeader(player.getUniqueId())) {
+            lang().send(player, "path-pick-not-leader");
+            return;
+        }
+        String era = args[1];
+        String branchId = args[2];
+        com.ucucraft.countries.path.PathManager.PickResult result = services.paths.pick(country, era, branchId);
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
+        PathTier milestone = registry.milestone(era);
+        String eraName = milestone != null ? milestone.getDisplay() : era;
+        switch (result) {
+            case DISABLED -> lang().send(player, "path-disabled");
+            case NO_PATH -> lang().send(player, "path-current-none");
+            case NO_BRANCHES -> lang().send(player, "path-no-branches");
+            case NOT_MILESTONE -> lang().send(player, "path-pick-not-milestone", "era", era);
+            case NOT_REACHED -> lang().send(player, "path-pick-not-reached", "era", eraName);
+            case ALREADY_PICKED -> lang().send(player, "path-pick-already", "era", eraName);
+            case UNKNOWN_BRANCH, NO_NODE -> lang().send(player, "path-pick-unknown-branch", "branch", branchId);
+            case CAPSTONE_LOCKED -> lang().send(player, "path-pick-capstone-locked",
+                    "count", String.valueOf(registry.capstoneRequires()));
+            case OK -> {
+                Path path = services.paths.pathOf(country);
+                com.ucucraft.countries.path.PathBranch branch = path.branch(branchId);
+                PathTier node = branch.node(milestone.getEraId());
+                for (Player member : services.paths.online(country)) {
+                    lang().send(member, "path-picked", "player", player.getName(), "node", node.getDisplay(),
+                            "branch", branch.display(), "era", eraName);
+                }
+                com.ucucraft.countries.path.PathBranch title = registry.title(country);
+                if (title != null && registry.picksIn(country, title.id()) == registry.titlePicks()
+                        && title.id().equals(branch.id())) {
+                    lang().broadcast("path-title-earned", "country", country.getName(), "title", title.display());
+                }
+            }
+        }
+    }
+
+    private void respec(Player player) {
+        Country country = requireCountry(player);
+        if (country == null) {
+            return;
+        }
+        if (services.paths.registry().leaderOnly() && !country.isLeader(player.getUniqueId())) {
+            lang().send(player, "path-pick-not-leader");
+            return;
+        }
+        switch (services.paths.respec(player, country)) {
+            case NOTHING -> lang().send(player, "path-respec-nothing");
+            case AT_WAR -> lang().send(player, "path-respec-war");
+            case COOLDOWN -> lang().send(player, "path-respec-cooldown",
+                    "time", time(services.paths.respecCooldownLeft(country)));
+            case COST -> lang().send(player, "path-respec-cost", "cost", services.paths.costText());
+            case FREE, PAID -> {
+                for (Player member : services.paths.online(country)) {
+                    lang().send(member, "path-respec-done", "player", player.getName());
+                }
+            }
+        }
+    }
+
     private void abilities(Player player, Country country) {
         List<AbilityBuff> abilities = services.paths.abilities(country);
         if (abilities.isEmpty()) {
@@ -96,7 +236,7 @@ public final class PathSub implements SubCommand {
         }
         lang().sendRaw(player, "path-abilities-header");
         for (AbilityBuff ability : abilities) {
-            long left = services.paths.cooldownLeft(country, ability);
+            long left = services.paths.cooldownLeft(country, ability, player);
             if (left <= 0) {
                 lang().sendRaw(player, "path-ability-ready",
                         "ability", ability.display(), "id", ability.id());
@@ -192,11 +332,13 @@ public final class PathSub implements SubCommand {
         }
         String id = args[1];
         AbilityBuff ability = services.paths.ability(country, id);
-        AbilityResult result = services.paths.use(player, country, id);
+        AbilityResult result = services.paths.use(player, country, id, args.length > 2 ? args[2] : null);
         switch (result) {
             case UNKNOWN -> lang().send(player, "ability-unknown", "ability", id);
             case ON_COOLDOWN -> lang().send(player, "ability-cooldown", "ability", ability.display(),
-                    "time", time(services.paths.cooldownLeft(country, ability)));
+                    "time", time(services.paths.cooldownLeft(country, ability, player)));
+            case NEEDS_PLAYER -> lang().send(player, "ability-needs-player", "ability", ability.display(), "id", ability.id());
+            case NOT_CITIZEN -> lang().send(player, "ability-not-citizen", "player", args[2]);
             case UNAVAILABLE -> lang().send(player, "ability-unavailable", "ability", ability.display());
             case OK -> {
             }
@@ -216,7 +358,7 @@ public final class PathSub implements SubCommand {
     @Override
     public List<String> complete(Player player, String[] args) {
         if (args.length == 1) {
-            return Diplo.filter(List.of("list", "info", "choose", "use"), args[0]);
+            return Diplo.filter(List.of("list", "info", "choose", "use", "pick", "respec", "tree"), args[0]);
         }
         if (args.length == 2) {
             if ("use".equalsIgnoreCase(args[0])) {
@@ -229,6 +371,21 @@ public final class PathSub implements SubCommand {
                 }
                 return Diplo.filter(ids, args[1]);
             }
+            if ("pick".equalsIgnoreCase(args[0])) {
+                Country country = services.countries.getByPlayer(player.getUniqueId());
+                List<String> ids = new ArrayList<>();
+                if (country != null) {
+                    for (PathTier milestone : services.paths.registry().openPicks(country)) {
+                        ids.add(milestone.getEraId());
+                    }
+                }
+                return Diplo.filter(ids, args[1]);
+            }
+            if ("tree".equalsIgnoreCase(args[0])) {
+                Country own = services.countries.getByPlayer(player.getUniqueId());
+                return Diplo.filter(own != null ? Diplo.otherCountryNames(services, own)
+                        : new ArrayList<>(services.countries.all().stream().map(Country::getName).toList()), args[1]);
+            }
             if ("info".equalsIgnoreCase(args[0]) || "choose".equalsIgnoreCase(args[0])) {
                 List<String> ids = new ArrayList<>();
                 for (Path path : services.paths.registry().all()) {
@@ -236,6 +393,20 @@ public final class PathSub implements SubCommand {
                 }
                 return Diplo.filter(ids, args[1]);
             }
+        }
+        if (args.length == 3 && "pick".equalsIgnoreCase(args[0])) {
+            Country country = services.countries.getByPlayer(player.getUniqueId());
+            Path path = country != null ? services.paths.pathOf(country) : null;
+            List<String> ids = new ArrayList<>();
+            if (path != null) {
+                for (com.ucucraft.countries.path.PathBranch branch : path.getBranches()) {
+                    if (services.paths.canPick(country, args[1], branch.id())
+                            == com.ucucraft.countries.path.PathManager.PickResult.OK) {
+                        ids.add(branch.id());
+                    }
+                }
+            }
+            return Diplo.filter(ids, args[2]);
         }
         return List.of();
     }

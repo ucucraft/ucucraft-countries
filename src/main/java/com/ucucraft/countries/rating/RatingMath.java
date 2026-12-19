@@ -45,6 +45,15 @@ public final class RatingMath {
         return ratio > 0 && attackerMembers > 1 && targetMembers < attackerMembers * ratio;
     }
 
+    /** The rating after a loss that may not take it below {@code floor}; a rating already under it stays put. */
+    public static double lossWithFloor(double value, double amount, double floor) {
+        double after = value - Math.max(0, amount);
+        if (floor <= 0) {
+            return after;
+        }
+        return value <= floor ? value : Math.max(floor, after);
+    }
+
     public static double clamp(double value, double max) {
         return Math.max(0, Math.min(max, value));
     }

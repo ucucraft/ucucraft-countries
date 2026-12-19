@@ -20,7 +20,14 @@ public final class PathManager {
 
     public enum ChoiceResult { OK, DISABLED, UNKNOWN, LOCKED }
 
-    public enum AbilityResult { OK, UNKNOWN, ON_COOLDOWN, UNAVAILABLE }
+    public enum AbilityResult { OK, UNKNOWN, ON_COOLDOWN, UNAVAILABLE, NEEDS_PLAYER, NOT_CITIZEN }
+
+    public enum PickResult { OK, DISABLED, NO_PATH, NO_BRANCHES, NOT_MILESTONE, NOT_REACHED, ALREADY_PICKED,
+        UNKNOWN_BRANCH, NO_NODE, CAPSTONE_LOCKED }
+
+    public enum RespecResult { FREE, PAID, NOTHING, AT_WAR, COOLDOWN, COST }
+
+    private com.ucucraft.countries.rating.RatingManager ratings;
 
     private final PathRegistry registry;
     private final CountryManager countries;
@@ -32,6 +39,18 @@ public final class PathManager {
         this.countries = countries;
         this.claims = claims;
         this.lang = lang;
+    }
+
+    private java.util.function.Predicate<Country> raidUnderWay = country -> false;
+
+    /** A land-closing ability can't end a raid that is under way. */
+    public void setRaidCheck(java.util.function.Predicate<Country> raidUnderWay) {
+        this.raidUnderWay = raidUnderWay;
+    }
+
+    /** Set once at startup, after the rating manager exists. */
+    public void setRatings(com.ucucraft.countries.rating.RatingManager ratings) {
+        this.ratings = ratings;
     }
 
     public PathRegistry registry() {
@@ -66,7 +85,132 @@ public final class PathManager {
         country.setPathId(pathId);
         country.setPathSince(System.currentTimeMillis());
         country.getAbilityCooldowns().clear();
+        country.getPathPicks().clear();
+        country.setPathRespecFreeUsed(-1);
+        country.setPathRespecAt(0);
         countries.save();
+    }
+
+    // ---- branches ----
+
+    /** Why the country may not pick that branch at that milestone, or OK. Changes nothing. */
+    public PickResult canPick(Country country, String eraId, String branchId) {
+        if (!enabled()) {
+            return PickResult.DISABLED;
+        }
+        Path path = pathOf(country);
+        if (path == null) {
+            return PickResult.NO_PATH;
+        }
+        if (path.getBranches().isEmpty()) {
+            return PickResult.NO_BRANCHES;
+        }
+        PathTier milestone = registry.milestone(eraId);
+        if (milestone == null) {
+            return PickResult.NOT_MILESTONE;
+        }
+        if (milestone.getEraIndex() > country.getEraIndex()) {
+            return PickResult.NOT_REACHED;
+        }
+        if (country.getPathPicks().containsKey(milestone.getEraId())) {
+            return PickResult.ALREADY_PICKED;
+        }
+        PathBranch branch = path.branch(branchId);
+        if (branch == null) {
+            return PickResult.UNKNOWN_BRANCH;
+        }
+        if (branch.node(milestone.getEraId()) == null) {
+            return PickResult.NO_NODE;
+        }
+        PathTier capstone = registry.capstoneMilestone();
+        if (capstone != null && capstone.getEraId().equals(milestone.getEraId())
+                && registry.picksIn(country, branch.id()) < registry.capstoneRequires()) {
+            return PickResult.CAPSTONE_LOCKED;
+        }
+        return PickResult.OK;
+    }
+
+    public PickResult pick(Country country, String eraId, String branchId) {
+        PickResult result = canPick(country, eraId, branchId);
+        if (result == PickResult.OK) {
+            PathTier milestone = registry.milestone(eraId);
+            country.getPathPicks().put(milestone.getEraId(), pathOf(country).branch(branchId).id());
+            countries.save();
+        }
+        return result;
+    }
+
+    /** A free respec is waiting: the country reached a milestone after it last used one. */
+    public boolean freeRespec(Country country) {
+        int latest = registry.latestMilestone(country);
+        return latest >= 0 && latest > country.getPathRespecFreeUsed();
+    }
+
+    public long respecCooldownLeft(Country country) {
+        long left = country.getPathRespecAt() + registry.respecCooldownMillis() - System.currentTimeMillis();
+        return Math.max(0, left / 1000L);
+    }
+
+    /** Clears every branch pick. Free once per milestone, otherwise it costs items and has a cooldown. */
+    public RespecResult respec(Player player, Country country) {
+        if (country.getPathPicks().isEmpty()) {
+            return RespecResult.NOTHING;
+        }
+        if (!country.getWars().isEmpty() || !country.getPendingWars().isEmpty()) {
+            return RespecResult.AT_WAR;
+        }
+        if (freeRespec(country)) {
+            country.setPathRespecFreeUsed(registry.latestMilestone(country));
+            country.getPathPicks().clear();
+            countries.save();
+            return RespecResult.FREE;
+        }
+        if (respecCooldownLeft(country) > 0) {
+            return RespecResult.COOLDOWN;
+        }
+        List<org.bukkit.inventory.ItemStack> cost = cost();
+        for (org.bukkit.inventory.ItemStack stack : cost) {
+            if (!player.getInventory().containsAtLeast(stack, stack.getAmount())) {
+                return RespecResult.COST;
+            }
+        }
+        for (org.bukkit.inventory.ItemStack stack : cost) {
+            player.getInventory().removeItem(stack.clone());
+        }
+        country.setPathRespecAt(System.currentTimeMillis());
+        country.getPathPicks().clear();
+        countries.save();
+        return RespecResult.PAID;
+    }
+
+    public List<org.bukkit.inventory.ItemStack> cost() {
+        List<org.bukkit.inventory.ItemStack> stacks = new ArrayList<>();
+        for (String entry : registry.respecCost()) {
+            String[] parts = entry.split(":");
+            org.bukkit.Material material = org.bukkit.Material.matchMaterial(parts[0].trim());
+            int amount = 1;
+            if (parts.length > 1) {
+                try {
+                    amount = Math.max(1, Integer.parseInt(parts[1].trim()));
+                } catch (NumberFormatException ignored) {
+                    // keep 1
+                }
+            }
+            if (material != null && material.isItem()) {
+                stacks.add(new org.bukkit.inventory.ItemStack(material, amount));
+            }
+        }
+        return stacks;
+    }
+
+    /** "8 Diamond" style text of the paid respec cost. */
+    public String costText() {
+        List<String> parts = new ArrayList<>();
+        for (org.bukkit.inventory.ItemStack stack : cost()) {
+            String name = stack.getType().name().toLowerCase().replace('_', ' ');
+            parts.add(stack.getAmount() + " " + Character.toUpperCase(name.charAt(0)) + name.substring(1));
+        }
+        return String.join(", ", parts);
     }
 
     public BuffContext context(Player player, Country country) {
@@ -75,10 +219,10 @@ public final class PathManager {
 
     /** Buffs of the given kind whose scope currently holds for that player. */
     public <T extends PathBuff> List<T> active(Player player, Country country, Class<T> type) {
-        List<T> all = registry.buffs(country, type);
-        if (all.isEmpty() || !enabled()) {
+        if (!enabled()) {
             return List.of();
         }
+        List<T> all = registry.buffs(country, type);
         BuffContext context = context(player, country);
         List<T> result = new ArrayList<>();
         for (T buff : all) {
@@ -86,7 +230,29 @@ public final class PathManager {
                 result.add(buff);
             }
         }
+        shared(player, country, type, context, result);
         return result;
+    }
+
+    /** An ally that shares its buffs lends its at-peace ones to this player while on its land. */
+    private <T extends PathBuff> void shared(Player player, Country country, Class<T> type,
+                                             BuffContext context, List<T> result) {
+        java.util.UUID owner = context.owner();
+        if (owner == null || owner.equals(country.getId()) || !country.isAllied(owner)
+                || AbilityBuff.class.isAssignableFrom(type)) {
+            return;
+        }
+        Country host = countries.getById(owner);
+        if (host == null || !host.hasPath() || !registry.sharesBuffs(host)) {
+            return;
+        }
+        BuffContext hostContext = context(player, host);
+        for (T buff : registry.buffs(host, type)) {
+            if (buff.scope().has(com.ucucraft.countries.path.buff.BuffScope.Condition.AT_PEACE)
+                    && buff.scope().test(hostContext)) {
+                result.add(buff);
+            }
+        }
     }
 
     public List<AbilityBuff> abilities(Country country) {
@@ -104,7 +270,15 @@ public final class PathManager {
 
     /** Seconds left before the ability can be used again; 0 when it is ready. */
     public long cooldownLeft(Country country, AbilityBuff ability) {
-        Long used = country.getAbilityCooldowns().get(ability.id());
+        return cooldownLeft(country, ability, null);
+    }
+
+    private static String cooldownKey(AbilityBuff ability, Player player) {
+        return ability.perPlayer() && player != null ? ability.id() + "@" + player.getUniqueId() : ability.id();
+    }
+
+    public long cooldownLeft(Country country, AbilityBuff ability, Player player) {
+        Long used = country.getAbilityCooldowns().get(cooldownKey(ability, player));
         if (used == null) {
             return 0;
         }
@@ -113,15 +287,39 @@ public final class PathManager {
     }
 
     public AbilityResult use(Player player, Country country, String id) {
+        return use(player, country, id, null);
+    }
+
+    /** {@code citizen} names who an ability such as Amnesty is for; ignored by the others. */
+    public AbilityResult use(Player player, Country country, String id, String citizen) {
         AbilityBuff ability = ability(country, id);
         if (ability == null) {
             return AbilityResult.UNKNOWN;
         }
-        if (cooldownLeft(country, ability) > 0) {
+        if (cooldownLeft(country, ability, player) > 0) {
             return AbilityResult.ON_COOLDOWN;
         }
-        if (!ability.scope().test(context(player, country))) {
+        if (!ability.scope().test(context(player, country))
+                || (ability.shieldHours() > 0 && raidUnderWay.test(country))) {
             return AbilityResult.UNAVAILABLE;
+        }
+        java.util.UUID chosen = null;
+        if (ability.needsPlayer()) {
+            if (citizen == null || citizen.isBlank()) {
+                return AbilityResult.NEEDS_PLAYER;
+            }
+            org.bukkit.OfflinePlayer named = Bukkit.getOfflinePlayerIfCached(citizen);
+            if (named == null || !country.isMember(named.getUniqueId())) {
+                return AbilityResult.NOT_CITIZEN;
+            }
+            chosen = named.getUniqueId();
+        }
+        if (ability.shieldHours() > 0) {
+            long until = System.currentTimeMillis() + Math.round(ability.shieldHours() * 3_600_000L);
+            country.setShieldUntil(Math.max(country.getShieldUntil(), until));
+        }
+        if (chosen != null && ratings != null) {
+            ratings.gain(chosen, ability.restoreRating());
         }
         List<Player> targets = targets(player, country, ability);
         for (Player target : targets) {
@@ -135,7 +333,7 @@ public final class PathManager {
                         "ability", ability.display());
             }
         }
-        country.getAbilityCooldowns().put(ability.id(), System.currentTimeMillis());
+        country.getAbilityCooldowns().put(cooldownKey(ability, player), System.currentTimeMillis());
         countries.save();
         lang.send(player, "ability-used", "ability", ability.display(),
                 "targets", String.valueOf(targets.size()));
@@ -147,13 +345,22 @@ public final class PathManager {
     }
 
     private List<Player> targets(Player player, Country country, AbilityBuff ability) {
+        List<Player> pool = online(country);
+        if (ability.includeAllies()) {
+            for (java.util.UUID ally : country.getAllies()) {
+                Country other = countries.getById(ally);
+                if (other != null) {
+                    pool.addAll(online(other));
+                }
+            }
+        }
         return switch (ability.target()) {
             case SELF -> List.of(player);
-            case COUNTRY -> online(country);
+            case COUNTRY -> pool;
             case NEARBY -> {
                 List<Player> nearby = new ArrayList<>();
                 double radiusSquared = ability.radius() * ability.radius();
-                for (Player member : online(country)) {
+                for (Player member : pool) {
                     if (member.equals(player) || (member.getWorld().equals(player.getWorld())
                             && member.getLocation().distanceSquared(player.getLocation()) <= radiusSquared)) {
                         nearby.add(member);
@@ -181,8 +388,23 @@ public final class PathManager {
             return;
         }
         Path path = pathOf(country);
+        if (path == null) {
+            return;
+        }
+        PathTier milestone = null;
+        for (PathTier m : registry.milestones()) {
+            if (m.getEraIndex() == country.getEraIndex()) {
+                milestone = m;
+            }
+        }
+        if (milestone != null && !path.getBranches().isEmpty()) {
+            for (Player member : online(country)) {
+                lang.send(member, country.isLeader(member.getUniqueId()) || !registry.leaderOnly()
+                        ? "path-pick-open-leader" : "path-pick-open", "era", milestone.getDisplay());
+            }
+        }
         List<PathTier> tiers = registry.tiersAt(country, country.getEraIndex());
-        if (path == null || tiers.isEmpty()) {
+        if (tiers.isEmpty()) {
             return;
         }
         for (Player member : online(country)) {

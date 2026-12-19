@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
-/** Every raid, rating and breach message the code sends exists in the bundled language file. */
+/** Every raid, rating and breach message the code sends exists in the bundled language file (buff type names aside). */
 class MessagesCoverTest {
 
     private static final Pattern KEY = Pattern.compile(
@@ -30,7 +30,7 @@ class MessagesCoverTest {
                 Matcher m = KEY.matcher(Files.readString(file));
                 while (m.find()) {
                     String key = m.group(1);
-                    if (key.endsWith("-") || key.equals("intrusion-stealth")) {
+                    if (key.endsWith("-") || key.equals("intrusion-stealth") || key.equals("raid-terms")) {
                         continue;
                     }
                     if (!en.contains(key)) {

@@ -26,6 +26,18 @@ public final class RatingManager {
     private final Map<String, Long> treaties = new HashMap<>();
     private RatingSettings settings;
     private boolean dirty;
+    private java.util.function.Function<UUID, com.ucucraft.countries.path.PathRegistry.Standing> standing =
+            uuid -> com.ucucraft.countries.path.PathRegistry.Standing.NONE;
+
+    /** Where a player's path standing (daily bonus, loss scale, floor, ...) comes from. */
+    public void standing(java.util.function.Function<UUID, com.ucucraft.countries.path.PathRegistry.Standing> standing) {
+        this.standing = standing;
+    }
+
+    public com.ucucraft.countries.path.PathRegistry.Standing standingOf(UUID player) {
+        com.ucucraft.countries.path.PathRegistry.Standing s = standing.apply(player);
+        return s != null ? s : com.ucucraft.countries.path.PathRegistry.Standing.NONE;
+    }
 
     public RatingManager(Plugin plugin, Messages messages, RatingSettings settings) {
         this.plugin = plugin;
@@ -97,7 +109,8 @@ public final class RatingManager {
             dirty = true;
             return new double[]{settings.start(), now};
         });
-        RatingMath.Value grown = RatingMath.passive(v[0], (long) v[1], now, settings.dailyGain(), settings.max());
+        double daily = settings.dailyGain() + standingOf(player).dailyBonus();
+        RatingMath.Value grown = RatingMath.passive(v[0], (long) v[1], now, daily, settings.max());
         if (grown.anchor() != (long) v[1]) {
             v[0] = grown.value();
             v[1] = grown.anchor();
@@ -131,7 +144,11 @@ public final class RatingManager {
 
     /** Grace and shield factor of the country's tier; 1 when ratings are off. */
     public double multiplier(Country country) {
-        return enabled() ? countryTier(country).multiplier() : 1.0;
+        if (!enabled()) {
+            return 1.0;
+        }
+        int bonus = country.getMembers().isEmpty() ? 0 : standingOf(country.getLeader()).tierBonus();
+        return settings.tierAbove(countryTier(country), bonus).multiplier();
     }
 
     public void lose(UUID player, double amount) {
@@ -139,7 +156,9 @@ public final class RatingManager {
             return;
         }
         double[] v = entry(player);
-        change(player, v, RatingMath.clamp(v[0] - amount, settings.max()));
+        com.ucucraft.countries.path.PathRegistry.Standing terms = standingOf(player);
+        double after = RatingMath.lossWithFloor(v[0], amount * terms.lossMultiplier(), terms.floor());
+        change(player, v, RatingMath.clamp(after, settings.max()));
         v[1] = System.currentTimeMillis();
     }
 
@@ -186,7 +205,7 @@ public final class RatingManager {
         dirty = true;
         for (Country c : new Country[]{a, b}) {
             for (UUID member : c.getMembers()) {
-                gain(member, settings.treatyGain());
+                gain(member, settings.treatyGain() * standingOf(member).treatyMultiplier());
             }
         }
     }
