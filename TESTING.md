@@ -44,7 +44,7 @@ No known bugs. Recent fixes covered menu icons facing the viewer, banners and he
 - [ ] BlockShips ship recipes unlocking by era
 - [ ] Each of the five paths: choose, buffs at Copper, Golden and Netherite, scopes such as own claims, night and sneaking, and `/path use`
 
-### Path branches, war notice and diplomacy terms
+### Path branches, war notice and diplomacy terms · #12
 
 **Kind:** Needs testing · **Environment:** live server, two countries with real players
 
