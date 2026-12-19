@@ -549,7 +549,7 @@ path:
           netherite-age:
             display: "<gold>Амністія</gold>"
             description:
-              - "<gray>Амністія: повернути 15 рейтингу одному громадянину (/path use amnesty <гравець>, раз на 7 днів)"
+              - "<gray>Амністія: повернути 15 рейтингу одному громадянину, названому в /path use amnesty (раз на 7 днів)"
 
 # --- Назви здібностей з paths.yml (за id) ---
 ability:

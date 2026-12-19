@@ -1119,7 +1119,7 @@ paths:
           netherite-age:
             display: "<gold>Amnesty</gold>"
             description:
-              - "<gray>Amnesty: restore 15 rating to one citizen (/path use amnesty <player>, every 7 days)"
+              - "<gray>Amnesty: restore 15 rating to one citizen, named in /path use amnesty (every 7 days)"
             effects:
               - type: ability
                 id: amnesty
