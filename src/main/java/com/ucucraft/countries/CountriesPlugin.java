@@ -96,6 +96,11 @@ public final class CountriesPlugin extends JavaPlugin {
         claims = new ClaimManager(config, new ClaimStorage(this), registry, pathRegistry);
         claims.load();
 
+        com.ucucraft.countries.relic.RelicManager relics = new com.ucucraft.countries.relic.RelicManager(this, claims);
+        relics.load(registry);
+        pathRegistry.setExtra(relics::buffs);
+        pathRegistry.setAdded(relics::fromRelic);
+
         RankRegistry ranks = new RankRegistry();
         ranks.load(getConfig(), getLogger());
 
@@ -124,6 +129,7 @@ public final class CountriesPlugin extends JavaPlugin {
         journal.load();
         journal.scheduleAll(System.currentTimeMillis() + raidSettings.restoreDelayMillis());
         services.ratings = ratings;
+        services.relics = relics;
         services.raids = new RaidManager(services, raidSettings, afk, ratings, journal);
         raids = services.raids;
         paths.setRaidCheck(services.raids::raidActive);

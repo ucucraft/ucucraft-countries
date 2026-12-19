@@ -113,6 +113,33 @@ public final class CountriesAPIImpl implements CountriesAPI {
     }
 
     @Override
+    public double temper(org.bukkit.entity.Player player) {
+        Country country = services.countries.getByPlayer(player.getUniqueId());
+        if (country == null || !country.hasRelics()) {
+            return 0;
+        }
+        double degrees = 0;
+        for (var buff : services.paths.active(player, country, com.ucucraft.countries.path.buff.TemperBuff.class)) {
+            degrees += buff.degrees();
+        }
+        return degrees;
+    }
+
+    @Override
+    public double kindredGrowth(org.bukkit.Location location) {
+        UUID owner = services.claims.ownerOf(ChunkPos.of(location));
+        Country country = owner == null ? null : services.countries.getById(owner);
+        if (country == null || !country.hasRelics()) {
+            return 0;
+        }
+        double chance = 0;
+        for (var buff : services.paths.registry().buffs(country, com.ucucraft.countries.path.buff.GrowthBuff.class)) {
+            chance = Math.max(chance, buff.kindredChance());
+        }
+        return chance;
+    }
+
+    @Override
     public String getRaidState(UUID countryId) {
         Country country = services.countries.getById(countryId);
         return country != null ? services.raids.state(country).id() : "closed";

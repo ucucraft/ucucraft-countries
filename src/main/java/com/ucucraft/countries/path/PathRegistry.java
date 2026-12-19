@@ -224,9 +224,16 @@ public final class PathRegistry {
         return tiers;
     }
 
-    /** Trunk tiers the country has reached plus the branch nodes it picked. */
+    private java.util.function.Function<Country, List<PathBuff>> extra = country -> List.of();
+
+    /** Effects from outside the path, such as the shrine's relics, counted like path effects. */
+    public void setExtra(java.util.function.Function<Country, List<PathBuff>> extra) {
+        this.extra = extra;
+    }
+
+    /** Trunk tiers the country has reached, the branch nodes it picked, and the extra effects (relics). */
     public List<PathBuff> buffs(Country country) {
-        List<PathBuff> buffs = new ArrayList<>();
+        List<PathBuff> buffs = new ArrayList<>(extra.apply(country));
         for (PathTier tier : unlocked(country)) {
             buffs.addAll(tier.getBuffs());
         }
@@ -353,13 +360,25 @@ public final class PathRegistry {
         return countryBuffs(country, AllianceBuff.class);
     }
 
-    /** Hours of notice a war declared on the country waits; the largest buff wins. */
+    private java.util.function.Predicate<PathBuff> added = buff -> false;
+
+    /** Marks effects that add to the path's instead of competing with it (relics). */
+    public void setAdded(java.util.function.Predicate<PathBuff> added) {
+        this.added = added;
+    }
+
+    /** Hours of notice a war declared on the country waits: the largest path buff, plus any relic's. */
     public double warNoticeHours(Country country) {
         double hours = 0;
+        double extraHours = 0;
         for (RaidTermsBuff terms : raidTerms(country)) {
-            hours = Math.max(hours, terms.warNoticeHours());
+            if (added.test(terms)) {
+                extraHours += terms.warNoticeHours();
+            } else {
+                hours = Math.max(hours, terms.warNoticeHours());
+            }
         }
-        return hours;
+        return hours + extraHours;
     }
 
     public double shieldMultiplier(Country country) {

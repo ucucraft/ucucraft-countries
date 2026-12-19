@@ -33,6 +33,12 @@ public final class DisbandSub implements SubCommand {
         String name = country.getName();
         services.diplomacy.removeAllInvolving(country.getId());
         services.vaults.remove(country);
+        // The shrine's relics go back to whoever disbands, so a country never loses one it found.
+        for (org.bukkit.inventory.ItemStack relic : country.getRelics().values()) {
+            player.getInventory().addItem(relic).values()
+                    .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+        }
+        country.getRelics().clear();
         services.vaults.save();
         services.claims.releaseAll(country);
         if (services.raids != null) {

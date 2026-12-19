@@ -426,6 +426,7 @@ public final class AdminCommand implements TabExecutor {
         });
         services.countries.save();
         services.paths.registry().load(services.eras.registry());
+        services.relics.load(services.eras.registry());
         services.ratings.settings(com.ucucraft.countries.rating.RatingSettings.parse(
                 services.plugin.getConfig(), services.plugin.getLogger()));
         services.raids.settings(com.ucucraft.countries.raid.RaidSettings.parse(

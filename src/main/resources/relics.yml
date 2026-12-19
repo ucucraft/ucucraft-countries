@@ -1,0 +1,66 @@
+# Country relics: trophies mobs drop in poor regions (ucucraft-mobs docs/RELICS.md).
+# A relic does nothing in an inventory. The leader, or a citizen who may take from the vault, sets it in the
+# country's shrine from /country -> Relics (or /country relic), and the whole country gets its effects.
+# Effects use the same types and scopes as paths.yml, plus two more:
+#   temper   degrees: N        the weather feels N degrees C closer to mild (read by UCUCraft Weather)
+#   growth   kindred-chance: P plants from kindred climates grow with chance P in the claims (Natural Resources)
+# Each relic lists its effects at full strength and at half strength. Full strength applies when most of the
+# country's claimed chunks lie in one of the poor regions below; anywhere else the relic works at half.
+
+settings:
+  enabled: true
+  # Hours a shrine slot waits after it was emptied before it takes a new relic.
+  swap-wait-hours: 24
+  # Shrine slots from each era on (era ids from eras.yml). Earlier eras have none listed, so the first entry counts from the start.
+  slots:
+    stone-age: 1
+    iron-age: 2
+    gunpowder-age: 3
+  # Natural Resources regions where relics work at full strength: the poor and barren bands of RELICS.md.
+  poor-regions: [floes, glacier, mooshroom, coralmere, wreckers, deepeye, skerry, breezespire, dunesea, marblehold,
+                 blackmere, shiverfjord, mirewood, palehollow, pyre, snowpine, westwood]
+
+relics:
+  relic_hearth_ember:
+    full:
+      - {type: temper, degrees: 6, scope: own-claims}
+    half:
+      - {type: temper, degrees: 3, scope: own-claims}
+  relic_sun_urn:
+    full:
+      - {type: temper, degrees: 6, scope: own-claims}
+    half:
+      - {type: temper, degrees: 3, scope: own-claims}
+  relic_seed_reliquary:
+    full:
+      - {type: growth, kindred-chance: 0.5}
+    half:
+      - {type: growth, kindred-chance: 0.375}
+  relic_prospectors_idol:
+    full:
+      - &idol {type: drops, multiplier: 1.25, scope: own-claims, materials: [COAL_ORE, DEEPSLATE_COAL_ORE, IRON_ORE,
+          DEEPSLATE_IRON_ORE, COPPER_ORE, DEEPSLATE_COPPER_ORE, GOLD_ORE, DEEPSLATE_GOLD_ORE]}
+    half:
+      - {<<: *idol, multiplier: 1.12}
+  relic_drowned_bell:
+    full:
+      - {type: potion, potion: LUCK, amplifier: 0, scope: own-claims}
+      - {type: potion, potion: WATER_BREATHING, amplifier: 0, scope: [own-claims, in-water]}
+    half:
+      - {type: potion, potion: LUCK, amplifier: 0, scope: own-claims}
+      - {type: potion, potion: WATER_BREATHING, amplifier: 0, scope: [own-claims, in-water]}
+  relic_bog_lantern:
+    full:
+      - {type: claim-limit, flat: 6, per-member: 1}
+    half:
+      - {type: claim-limit, flat: 3, per-member: 0}
+  relic_pale_censer:
+    full:
+      - {type: raid-terms, war-notice-hours: 6}
+    half:
+      - {type: raid-terms, war-notice-hours: 3}
+  relic_grove_antler:
+    full:
+      - {type: era-cost, multiplier: 0.92}
+    half:
+      - {type: era-cost, multiplier: 0.96}

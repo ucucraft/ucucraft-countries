@@ -39,6 +39,8 @@ public final class BuffFactory {
             case "drops" -> drops(section, scope);
             case "claim-limit" -> new ClaimBuff(section.getInt("flat", 0), section.getInt("per-member", 0));
             case "era-cost" -> new EraCostBuff(section.getDouble("multiplier", 1.0));
+            case "temper" -> new TemperBuff(Math.max(0, section.getDouble("degrees", 0)), scope);
+            case "growth" -> new GrowthBuff(Math.max(0, Math.min(1, section.getDouble("kindred-chance", 0))));
             case "ability" -> ability(section, scope);
             case "intrusion-stealth" -> new StealthBuff(Math.max(0, section.getInt("delay-seconds", 0)), scope);
             case "on-kill" -> onKill(section, scope);
@@ -55,7 +57,7 @@ public final class BuffFactory {
                     section.getDouble("era-cost-per-ally", 0), Math.max(0, section.getInt("max-allies", 0)),
                     section.getBoolean("share-buffs", false));
             default -> {
-                logger.warning("Unknown buff type '" + type + "' in paths.yml");
+                logger.warning("Unknown buff type '" + type + "' in paths.yml or relics.yml");
                 yield null;
             }
         };
@@ -66,14 +68,14 @@ public final class BuffFactory {
         NamespacedKey key = key(name);
         Attribute attribute = key != null ? Registry.ATTRIBUTE.get(key) : null;
         if (attribute == null) {
-            logger.warning("Unknown attribute '" + name + "' in paths.yml");
+            logger.warning("Unknown attribute '" + name + "' in paths.yml or relics.yml");
             return null;
         }
         Operation operation;
         try {
             operation = Operation.valueOf(section.getString("operation", "add_number").toUpperCase());
         } catch (IllegalArgumentException e) {
-            logger.warning("Unknown attribute operation '" + section.getString("operation") + "' in paths.yml");
+            logger.warning("Unknown attribute operation '" + section.getString("operation") + "' in paths.yml or relics.yml");
             return null;
         }
         return new AttributeBuff(attribute, section.getDouble("amount", 0), operation, scope);
@@ -92,7 +94,7 @@ public final class BuffFactory {
             try {
                 causes.add(DamageCause.valueOf(name.trim().toUpperCase()));
             } catch (IllegalArgumentException e) {
-                logger.warning("Unknown damage cause '" + name + "' in paths.yml");
+                logger.warning("Unknown damage cause '" + name + "' in paths.yml or relics.yml");
             }
         }
         return new DamageBuff(direction, section.getDouble("multiplier", 1.0), causes, scope);
@@ -103,7 +105,7 @@ public final class BuffFactory {
         for (String name : section.getStringList("materials")) {
             Material material = Material.matchMaterial(name);
             if (material == null) {
-                logger.warning("Unknown material '" + name + "' in paths.yml");
+                logger.warning("Unknown material '" + name + "' in paths.yml or relics.yml");
                 continue;
             }
             materials.add(material);
@@ -120,7 +122,7 @@ public final class BuffFactory {
         try {
             victims = OnKillBuff.Victims.valueOf(section.getString("victims", "hostile").toUpperCase());
         } catch (IllegalArgumentException e) {
-            logger.warning("Unknown on-kill victims '" + section.getString("victims") + "' in paths.yml");
+            logger.warning("Unknown on-kill victims '" + section.getString("victims") + "' in paths.yml or relics.yml");
             return null;
         }
         return new OnKillBuff(type, section.getInt("amplifier", 0), Math.max(1, section.getInt("seconds", 5)),
@@ -130,14 +132,14 @@ public final class BuffFactory {
     private PathBuff ability(ConfigurationSection section, BuffScope scope) {
         String id = section.getString("id");
         if (id == null) {
-            logger.warning("Ability without an 'id' in paths.yml");
+            logger.warning("Ability without an 'id' in paths.yml or relics.yml");
             return null;
         }
         AbilityBuff.Target target;
         try {
             target = AbilityBuff.Target.valueOf(section.getString("target", "self").toUpperCase());
         } catch (IllegalArgumentException e) {
-            logger.warning("Unknown ability target '" + section.getString("target") + "' in paths.yml");
+            logger.warning("Unknown ability target '" + section.getString("target") + "' in paths.yml or relics.yml");
             return null;
         }
         List<AbilityBuff.TimedPotion> effects = new ArrayList<>();
@@ -160,7 +162,7 @@ public final class BuffFactory {
         NamespacedKey key = key(name);
         PotionEffectType type = key != null ? Registry.POTION_EFFECT_TYPE.get(key) : null;
         if (type == null) {
-            logger.warning("Unknown potion effect '" + name + "' in paths.yml");
+            logger.warning("Unknown potion effect '" + name + "' in paths.yml or relics.yml");
         }
         return type;
     }

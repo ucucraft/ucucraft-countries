@@ -51,7 +51,7 @@ public final class PathCombatListener implements Listener {
 
     private void apply(EntityDamageEvent event, Player player, DamageBuff.Direction direction) {
         Country country = countries.getByPlayer(player.getUniqueId());
-        if (country == null || !country.hasPath()) {
+        if (country == null || !country.hasPath() && !country.hasRelics()) {
             return;
         }
         double multiplier = 1.0;

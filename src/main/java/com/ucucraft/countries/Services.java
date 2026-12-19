@@ -34,6 +34,7 @@ public final class Services {
     /** Raid rules, ratings and the breach charge; set during enable, before listeners register. */
     public com.ucucraft.countries.raid.RaidManager raids;
     public com.ucucraft.countries.rating.RatingManager ratings;
+    public com.ucucraft.countries.relic.RelicManager relics;
     public com.ucucraft.countries.raid.BreachCharge breach;
 
     public Services(Plugin plugin, PluginConfig config, Messages messages, Messages eraMessages,

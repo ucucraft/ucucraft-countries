@@ -84,4 +84,22 @@ public interface CountriesAPI {
 
     /** Whether Countries counts this player as away from the keyboard. */
     boolean isAfk(Player player);
+
+    /**
+     * Degrees Celsius the weather this player feels moves towards mild, from their country's
+     * shrine relics (Hearth Ember, Sun Urn) where their scope holds, usually in the country's own
+     * claims. 0 for none, and in builds before relics.
+     */
+    default double temper(Player player) {
+        return 0;
+    }
+
+    /**
+     * The chance a plant from a kindred climate grows at this spot, set by the shrine of the
+     * country that owns the chunk (Seed Reliquary); 0 when no relic sets it, so the caller keeps
+     * its own chance.
+     */
+    default double kindredGrowth(Location location) {
+        return 0;
+    }
 }

@@ -100,6 +100,27 @@ public final class CountryStorage {
                     country.getPathPicks().put(milestone, picks.getString(milestone));
                 }
             }
+            ConfigurationSection relics = section.getConfigurationSection("relics");
+            if (relics != null) {
+                for (String slot : relics.getKeys(false)) {
+                    try {
+                        country.getRelics().put(Integer.parseInt(slot),
+                                ItemStack.deserializeBytes(Base64.getDecoder().decode(relics.getString(slot, ""))));
+                    } catch (RuntimeException e) {
+                        plugin.getLogger().warning("Dropping an unreadable relic of " + name + " in slot " + slot);
+                    }
+                }
+            }
+            ConfigurationSection emptied = section.getConfigurationSection("relic-emptied");
+            if (emptied != null) {
+                for (String slot : emptied.getKeys(false)) {
+                    try {
+                        country.getRelicEmptied().put(Integer.parseInt(slot), emptied.getLong(slot));
+                    } catch (NumberFormatException ignored) {
+                        // a hand-edited key; the slot is simply free
+                    }
+                }
+            }
             country.setPathRespecFreeUsed(section.getInt("path-respec-free-used", -1));
             country.setPathRespecAt(section.getLong("path-respec-at", 0));
             ConfigurationSection pending = section.getConfigurationSection("pending-wars");
@@ -151,6 +172,12 @@ public final class CountryStorage {
             yaml.set(path + ".path-since", country.getPathSince());
             for (Map.Entry<String, String> pick : country.getPathPicks().entrySet()) {
                 yaml.set(path + ".path-picks." + pick.getKey(), pick.getValue());
+            }
+            for (Map.Entry<Integer, ItemStack> relic : country.getRelics().entrySet()) {
+                yaml.set(path + ".relics." + relic.getKey(), Base64.getEncoder().encodeToString(relic.getValue().serializeAsBytes()));
+            }
+            for (Map.Entry<Integer, Long> emptied : country.getRelicEmptied().entrySet()) {
+                yaml.set(path + ".relic-emptied." + emptied.getKey(), emptied.getValue());
             }
             if (country.getPathRespecFreeUsed() >= 0) {
                 yaml.set(path + ".path-respec-free-used", country.getPathRespecFreeUsed());

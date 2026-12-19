@@ -172,6 +172,14 @@ public interface MenuData {
                     List<Component> caps, boolean canWithdraw, boolean leader, List<CarriedStack> carried) {
     }
 
+    /** A shrine slot: the relic in it (null for none), its effect text, and millis before an empty slot takes one. */
+    record ShrineSlot(int slot, IconRef icon, Component name, List<Component> effect, long waitMillis, boolean closed) {
+    }
+
+    record Shrine(String country, List<ShrineSlot> slots, boolean full, boolean canManage, List<CarriedStack> relics,
+                  int nextSlots, String nextEra) {
+    }
+
     /** A citizen and whether they may take from the vault (byRank: their rank allows it anyway). */
     record Steward(UUID id, String name, IconRef head, String rank, boolean allowed, boolean byRank) {
     }
@@ -251,6 +259,17 @@ public interface MenuData {
 
     /** A page (from 1) of the viewer's country's vault; null without a country. */
     Treasury treasury(UUID viewer, int page);
+
+    /**
+     * The viewer's country's shrine; null without a country or with relics off.
+     *
+     * @param slots  open slots, in order; a slot past the era's count shows as closed when it still holds a relic
+     * @param full   true when the relics work at full strength (most of the land lies in a poor region)
+     * @param relics relics in the viewer's own inventory that could be placed
+     */
+    default Shrine shrine(UUID viewer) {
+        return null;
+    }
 
     /** Citizens other than the ruler, for granting vault access. */
     List<Steward> stewards(UUID viewer);

@@ -24,6 +24,8 @@ public final class Country {
     private final Set<String> completedCriteria = new LinkedHashSet<>();
     private final Map<String, Long> abilityCooldowns = new LinkedHashMap<>();
     private final Map<String, String> pathPicks = new LinkedHashMap<>();
+    private final Map<Integer, ItemStack> relics = new java.util.TreeMap<>();
+    private final Map<Integer, Long> relicEmptied = new java.util.TreeMap<>();
     private final Map<UUID, Long> pendingWars = new LinkedHashMap<>();
     private int pathRespecFreeUsed = -1;
     private long pathRespecAt;
@@ -235,6 +237,20 @@ public final class Country {
     /** Wars declared on or by this country that start once their notice runs out: other country to start millis. */
     public Map<UUID, Long> getPendingWars() {
         return pendingWars;
+    }
+
+    /** Shrine slot (0-based) to the relic set in it, as the item that was placed. */
+    public Map<Integer, ItemStack> getRelics() {
+        return relics;
+    }
+
+    /** Shrine slot to the epoch millis it was last emptied; a slot waits before it takes a new relic. */
+    public Map<Integer, Long> getRelicEmptied() {
+        return relicEmptied;
+    }
+
+    public boolean hasRelics() {
+        return !relics.isEmpty();
     }
 
     /** Ability id to the epoch millis it was last used. */

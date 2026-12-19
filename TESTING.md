@@ -94,3 +94,16 @@ Tried on a local server with a real client: in the Stone Age redstone dust was r
 - [ ] Era pages show families once ("Copper Lantern or similar") and custom items with their own icon and recipe
 - [ ] Payments are reachable in every ore province: one option of each choice can be gathered locally
 
+
+### Country shrine and relics
+
+**Kind:** Needs testing · **Environment:** real client on the Sundered Sea world with Natural Resources, Items and Mobs
+
+`/country relic place`, `take` and `list` ran with a bot on the local test server: one slot in the Stone Age, no two relics of one kind, the 24-hour wait after taking one out, relics back on disband, and half-strength effects (Bog Lantern +3 chunks, Grove Antler era cost ×0.96). The screen and full strength have not been tried.
+
+- [ ] `/country` → Shrine shows the slots, the relics you carry, the strength line and the next era that opens a slot; clicking places and takes relics
+- [ ] A country whose land lies mostly in a poor region gets full strength (Bog Lantern +6 chunks and +1 per citizen)
+- [ ] Iron Age opens a second slot and Gunpowder Age a third
+- [ ] Prospector's Idol raises ore drops and Drowned Bell gives luck and water breathing in own claims, also for a country without a path
+- [ ] Pale Censer's war notice adds to a path's notice
+- [ ] Raids never touch the shrine

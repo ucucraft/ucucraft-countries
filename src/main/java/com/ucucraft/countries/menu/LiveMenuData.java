@@ -652,6 +652,51 @@ final class LiveMenuData implements MenuData {
     }
 
     @Override
+    public Shrine shrine(UUID viewer) {
+        Country country = services.countries.getByPlayer(viewer);
+        var relics = services.relics;
+        if (country == null || relics == null || !relics.enabled()) {
+            return null;
+        }
+        boolean full = relics.fullStrength(country);
+        int open = relics.slots(country);
+        int shown = open;
+        for (int slot : country.getRelics().keySet()) {
+            shown = Math.max(shown, slot + 1);
+        }
+        List<ShrineSlot> slots = new ArrayList<>();
+        for (int slot = 0; slot < shown; slot++) {
+            ItemStack stack = country.getRelics().get(slot);
+            String id = stack == null ? null : relics.relicId(stack);
+            List<Component> effect = new ArrayList<>();
+            if (id != null) {
+                String key = "ui-relic-effect-" + id.replace("relic_", "").replace('_', '-') + (full ? "-full" : "-half");
+                if (services.messages.has(key)) {
+                    effect.add(services.messages.component(key));
+                }
+            }
+            slots.add(new ShrineSlot(slot, stack == null ? null : stackIcon(stack),
+                    stack == null ? null : stack.effectiveName(), effect,
+                    stack == null ? relics.waitLeft(country, slot) : 0, slot >= open));
+        }
+        List<CarriedStack> carried = new ArrayList<>();
+        Player player = Bukkit.getPlayer(viewer);
+        if (player != null) {
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack stack = player.getInventory().getItem(slot);
+                if (stack != null && relics.relicId(stack) != null) {
+                    carried.add(new CarriedStack(slot, stackIcon(stack), stack.effectiveName(), stack.getAmount()));
+                }
+            }
+        }
+        var next = relics.nextStep(country);
+        Era nextEra = next == null ? null : services.eras.registry().byIndex(next.getKey());
+        return new Shrine(country.getName(), slots, full,
+                services.ranks.can(country, viewer, RankPermission.WITHDRAW), carried,
+                next == null ? 0 : next.getValue(), nextEra == null ? "" : plain(services.messages.parse(nextEra.getDisplay())));
+    }
+
+    @Override
     public List<Steward> stewards(UUID viewer) {
         Country country = services.countries.getByPlayer(viewer);
         if (country == null) {

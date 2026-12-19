@@ -45,7 +45,7 @@ public final class PathBuffTask implements Runnable {
         potions.keySet().removeIf(uuid -> Bukkit.getPlayer(uuid) == null);
         for (Player player : Bukkit.getOnlinePlayers()) {
             Country country = countries.getByPlayer(player.getUniqueId());
-            if (country != null && !country.hasPath()) {
+            if (country != null && !country.hasPath() && !country.hasRelics()) {
                 country = null;
             }
             applyAttributes(player, country);

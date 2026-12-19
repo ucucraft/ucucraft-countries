@@ -110,6 +110,10 @@ public final class Menus implements Listener, MenuHost {
         open(player, LandScreen::new);
     }
 
+    public void shrine(Player player) {
+        open(player, com.ucucraft.countries.menu.screen.ShrineScreen::new);
+    }
+
     public void treasury(Player player) {
         ledger(player, 1);
     }

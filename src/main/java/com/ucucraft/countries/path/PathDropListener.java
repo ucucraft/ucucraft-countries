@@ -29,7 +29,7 @@ public final class PathDropListener implements Listener {
     public void onDrop(BlockDropItemEvent event) {
         Player player = event.getPlayer();
         Country country = countries.getByPlayer(player.getUniqueId());
-        if (country == null || !country.hasPath()) {
+        if (country == null || !country.hasPath() && !country.hasRelics()) {
             return;
         }
         Material broken = event.getBlockState().getType();
