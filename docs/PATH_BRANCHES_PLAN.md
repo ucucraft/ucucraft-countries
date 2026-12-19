@@ -99,15 +99,19 @@ Trunk: Copper +4 chunks, +1 per member · Golden era costs −10% · Netherite *
 | **Merchant** (villagers) | +1 luck | Hero of the Village I on own land | Era costs −10% | Hero of the Village II everywhere | **Market day**: Hero of the Village III to citizens within 24 blocks, 10 min (30 min) |
 | **Navigator** (sea) | Faster swimming | +3 oxygen | Dolphin's Grace in water | Conduit Power in water | **Fair winds**: Dolphin's Grace + Speed II for every online citizen, 5 min (30 min) |
 
-### Diplomacy — "hard to hurt for as long as it stays at peace"
+### Diplomacy — "a nation that wins by being hard to fight and easy to befriend"
 
-Trunk: Copper +1 heart · Golden +4 chunks · Netherite **Concord** (country, at peace).
+Diplomacy works on other countries, not on bodies: social rating, alliances, raid shields and wars.
+None of today's buff types reach those (they all change a player's body), so this tree needs the
+new `standing`, `raid-terms` and `alliance` types below.
+
+Trunk: Copper +1 rating per day at peace · Golden treaties give double rating · Netherite **Concord** (country and allies, at peace).
 
 | Branch | Copper | Iron | Golden | Diamond | Netherite |
 |---|---|---|---|---|---|
-| **Peacekeeper** (tank) | −5% damage taken at peace | +2 hearts at peace | −10% damage taken at peace | +20% knockback resistance at peace | **Truce**: Resistance II to citizens within 12 blocks, 20 s (10 min, at peace) |
-| **Healer** (support) | Regeneration I on own land at peace | +1 heart | **Mend**: Regeneration II to citizens within 8 blocks, 10 s (5 min) | Saturation on own land | **Sanctuary**: Regeneration II + Absorption II for every online citizen, 30 s (20 min) |
-| **Envoy** (travel) | +0.02 speed on foreign land | −15% damage taken on foreign land at peace | Era costs −5%, +4 chunks | Speed I on any claimed land at peace | **Safe conduct**: Speed II + Resistance I to citizens within 16 blocks, 2 min (15 min) |
+| **Envoy** (alliances) | +2 chunks per alliance (up to 3) | Alliance invites and peace offers last 10 min instead of 60 s | Allied citizens on your land get your at-peace buffs | Each alliance makes era costs −3% (up to 3) | **Summit**: Regeneration I + Hero of the Village I for every online citizen of yours and of your allies, 5 min (30 min) |
+| **Neutral** (protection) | Raid shields last 50% longer | A war declared on you starts after 12 h notice | While at peace, only countries at war with you can raid you | War notice 24 h, and rating losses for raiding you double | **Sanctuary**: close your land for 2 h, even with citizens online (3 days, at peace) |
+| **Herald** (reputation) | Your citizens lose 25% less rating | Intrusion alerts on your land name the intruder | Your citizens' rating never drops below Suspicious (20) | Your rating tier counts one higher for grace and shields | **Amnesty**: restore 15 rating to one citizen (7 days) |
 
 ## What the engine needs
 
@@ -128,11 +132,16 @@ intrusion-stealth, ability). Newer vanilla attributes already work through `attr
    citizen block everyone else's; `nearby` and `country` abilities keep the country cooldown.
 4. **`on-kill`** effect: `potion`, `amplifier`, `seconds`, `victims: any|players|hostile`.
 5. **New scopes:** `in-water`, `holding-shield`, `holding: [sword, axe, bow, crossbow, trident]`.
-6. **Menu and commands:** `/path` opens the tree (a six-row chest: trunk on top, one row per
+6. **Diplomacy types**, all country-wide:
+   - `standing`: `daily-bonus`, `loss-multiplier`, `treaty-multiplier`, `floor`, `tier-bonus`, `named-alerts` (hooks `rating`).
+   - `raid-terms`: `shield-multiplier`, `exempt: [neutral]`, `war-notice-hours`, `raider-loss-multiplier`, `offer-seconds` (hooks `raid` and `diplomacy`; war notice is new: a declared war is pending until the notice runs out, and peace can still be signed meanwhile).
+   - `alliance`: `chunks-per-ally`, `era-cost-per-ally`, `max-allies-counted`, `share-buffs: at-peace` (allied citizens on your land get your buffs with that scope).
+   - Ability actions beyond potions: `shield-hours` (close the land) and `restore-rating` (one citizen, chosen by name), and `include-allies: true` for potion abilities.
+7. **Menu and commands:** `/path` opens the tree (a six-row chest: trunk on top, one row per
    branch, a column per milestone; picked nodes glint, open ones are coloured, locked ones grey,
    a capstone the country can't take says what it needs). `/path pick <era> <branch>` with a
    confirm click, `/path respec`, `/path tree [country]` to look at another country's build.
-7. **Titles:** the branch title in `/country info`, on the Dynmap label and as a
+8. **Titles:** the branch title in `/country info`, on the Dynmap label and as a
    `%countries_path_title%` placeholder for the tab list.
 
 ## Migration
