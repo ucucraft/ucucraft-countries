@@ -95,7 +95,7 @@ Tried on a local server with a real client: in the Stone Age redstone dust was r
 - [ ] Payments are reachable in every ore province: one option of each choice can be gathered locally
 
 
-### Country shrine and relics
+### Country shrine and relics · #13
 
 **Kind:** Needs testing · **Environment:** real client on the Sundered Sea world with Natural Resources, Items and Mobs
 
