@@ -296,6 +296,13 @@ eras:
       - HOPPER_MINECART
       - CROSSBOW
       - COMPASS
+      # UcucraftItems wings, worn like an elytra: glide only, and the Tempest Wings flap briefly.
+      - item:hang_glider
+      - item:wasp_wings
+      - item:dusk_wings
+      - item:ember_wings
+      - item:rime_wings
+      - item:tempest_wings
     requirements:
       - type: active_minutes
         minutes: 360
