@@ -1,5 +1,6 @@
 package com.ucucraft.countries.path;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,7 +18,10 @@ import org.junit.jupiter.api.Test;
 import com.ucucraft.countries.path.buff.BuffScope;
 import com.ucucraft.countries.rating.RatingMath;
 
-/** The shipped paths.yml is a full tree: three branches per path, a node at every milestone, nothing unknown. */
+/**
+ * The shipped paths.yml is a set of skill trees: three branches per path, each a root that forks into two
+ * routes and joins at a capstone, every link between neighbouring rows, every node translated, nothing unknown.
+ */
 class PathTreeTest {
 
     private static final YamlConfiguration PATHS = YamlConfiguration.loadConfiguration(new File("src/main/resources/paths.yml"));
@@ -26,40 +30,61 @@ class PathTreeTest {
             "era-cost", "intrusion-stealth", "standing", "raid-terms", "alliance", "ability");
     private static final Set<String> COUNTRY_WIDE = Set.of("standing", "raid-terms");
 
-    private static List<String> milestones() {
-        return PATHS.getStringList("settings.milestones");
-    }
+    private static final YamlConfiguration UK = YamlConfiguration.loadConfiguration(new File("src/main/resources/lang/paths/uk.yml"));
+    private static final List<String> ROWS = List.of("copper-age", "iron-age", "gold-age", "diamond-age", "netherite-age");
 
-    @Test
-    void milestonesAreRealErasInOrder() {
+    private static List<String> eraOrder() {
         List<String> order = new ArrayList<>();
         for (Map<?, ?> era : ERAS.getMapList("eras")) {
             order.add(String.valueOf(era.get("id")));
         }
-        List<String> milestones = milestones();
-        assertEquals(5, milestones.size());
-        int last = -1;
-        for (String id : milestones) {
-            int index = order.indexOf(id);
-            assertTrue(index > last, id + " is a real era after the one before it");
-            last = index;
-        }
+        return order;
+    }
+
+    /** Copper to Netherite gives ten points; a branch has eight nodes, so one branch fills and another starts. */
+    @Test
+    void pointsCoverOneBranchAndAPart() {
+        List<String> order = eraOrder();
+        int from = order.indexOf(PATHS.getString("settings.points-from"));
+        assertTrue(from >= 0, "points-from is a real era");
+        assertEquals(10, order.indexOf("netherite-age") - from + 1);
+        assertEquals(5, PATHS.getInt("settings.title-picks"));
     }
 
     @Test
-    void everyPathHasThreeFullBranches() {
+    void everyBranchIsARootTwoRoutesAndACapstone() {
         ConfigurationSection paths = PATHS.getConfigurationSection("paths");
         assertEquals(Set.of("war", "shadows", "industry", "trade", "diplomacy"), paths.getKeys(false));
         for (String id : paths.getKeys(false)) {
             ConfigurationSection branches = paths.getConfigurationSection(id + ".branches");
             assertEquals(3, branches.getKeys(false).size(), id);
+            Set<String> pathNodes = new HashSet<>();
             for (String branch : branches.getKeys(false)) {
                 ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
-                assertEquals(new HashSet<>(milestones()), nodes.getKeys(false), id + "/" + branch);
-                for (String era : nodes.getKeys(false)) {
-                    assertTrue(!nodes.getStringList(era + ".description").isEmpty(), id + "/" + branch + "/" + era);
-                    assertTrue(!nodes.getMapList(era + ".effects").isEmpty(), id + "/" + branch + "/" + era);
+                String where = id + "/" + branch;
+                assertEquals(8, nodes.getKeys(false).size(), where);
+                int[] perRow = new int[ROWS.size()];
+                for (String node : nodes.getKeys(false)) {
+                    String at = where + "/" + node;
+                    assertTrue(pathNodes.add(node), "node id used twice in " + id + ": " + node);
+                    int row = ROWS.indexOf(nodes.getString(node + ".era"));
+                    assertTrue(row >= 0, at + " sits at a tree row");
+                    perRow[row]++;
+                    List<String> requires = nodes.getStringList(node + ".requires");
+                    assertEquals(row == 0, requires.isEmpty(), at + ": only the Copper node is a root");
+                    for (String parent : requires) {
+                        assertTrue(nodes.contains(parent), at + " requires a node of its own branch: " + parent);
+                        assertEquals(row - 1, ROWS.indexOf(nodes.getString(parent + ".era")),
+                                at + " requires a node in the row before: " + parent);
+                    }
+                    assertEquals(row == 4 ? 2 : row == 0 ? 0 : 1, requires.size(), at + " parents");
+                    assertTrue(!nodes.getStringList(node + ".description").isEmpty(), at);
+                    assertTrue(!nodes.getMapList(node + ".effects").isEmpty(), at);
+                    String uk = "path." + id + ".branches." + branch + ".nodes." + node;
+                    assertTrue(UK.isString(uk + ".display") && !UK.getStringList(uk + ".description").isEmpty(),
+                            at + " has a Ukrainian name and description");
                 }
+                assertArrayEquals(new int[] {1, 2, 2, 2, 1}, perRow, where);
             }
         }
     }
@@ -94,20 +119,6 @@ class PathTreeTest {
         assertEquals(List.of(), problems);
     }
 
-    /** With two picks needed, four earlier picks always leave a branch whose capstone is open. */
-    @Test
-    void someCapstoneIsAlwaysReachable() {
-        int need = PATHS.getInt("settings.capstone-requires");
-        int earlier = milestones().size() - 1;
-        for (int build = 0; build < Math.pow(3, earlier); build++) {
-            int[] counts = new int[3];
-            for (int i = 0, b = build; i < earlier; i++, b /= 3) {
-                counts[b % 3]++;
-            }
-            assertTrue(Math.max(counts[0], Math.max(counts[1], counts[2])) >= need, "build " + build);
-        }
-    }
-
     @Test
     void ratingFloorStopsLossesButNeverRaises() {
         assertEquals(20, RatingMath.lossWithFloor(25, 10, 20));
@@ -127,8 +138,8 @@ class PathTreeTest {
             ConfigurationSection branches = paths.getConfigurationSection(id + ".branches");
             for (String branch : branches.getKeys(false)) {
                 ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
-                for (String era : nodes.getKeys(false)) {
-                    effects.addAll(nodes.getMapList(era + ".effects"));
+                for (String node : nodes.getKeys(false)) {
+                    effects.addAll(nodes.getMapList(node + ".effects"));
                 }
             }
         }

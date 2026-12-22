@@ -1,6 +1,6 @@
 # Path branches: plan
 
-Status: built 2026-12-19 (the reference is now [PATHS.md](PATHS.md#branches)). Today's reference is [PATHS.md](PATHS.md); this
+Status: built 2026-12-19, then redesigned on 2026-12-22. Each branch is now a skill tree (a root, two routes and a capstone), with a path point for every era from Copper to Netherite; see [PATHS.md](PATHS.md#branches). The grid and the capstone rule below are history. Today's reference is [PATHS.md](PATHS.md); this
 page keeps the reasoning for turning paths from a line into a tree.
 
 ## The problem

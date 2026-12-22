@@ -22,8 +22,8 @@ public final class PathManager {
 
     public enum AbilityResult { OK, UNKNOWN, ON_COOLDOWN, UNAVAILABLE, NEEDS_PLAYER, NOT_CITIZEN }
 
-    public enum PickResult { OK, DISABLED, NO_PATH, NO_BRANCHES, NOT_MILESTONE, NOT_REACHED, ALREADY_PICKED,
-        UNKNOWN_BRANCH, NO_NODE, CAPSTONE_LOCKED }
+    public enum PickResult { OK, DISABLED, NO_PATH, NO_BRANCHES, UNKNOWN_NODE, ALREADY_PICKED, NOT_REACHED,
+        NEEDS_PARENT, NO_POINTS }
 
     public enum RespecResult { FREE, PAID, NOTHING, AT_WAR, COOLDOWN, COST }
 
@@ -85,7 +85,7 @@ public final class PathManager {
         country.setPathId(pathId);
         country.setPathSince(System.currentTimeMillis());
         country.getAbilityCooldowns().clear();
-        country.getPathPicks().clear();
+        country.getPathNodes().clear();
         country.setPathRespecFreeUsed(-1);
         country.setPathRespecAt(0);
         countries.save();
@@ -93,8 +93,8 @@ public final class PathManager {
 
     // ---- branches ----
 
-    /** Why the country may not pick that branch at that milestone, or OK. Changes nothing. */
-    public PickResult canPick(Country country, String eraId, String branchId) {
+    /** Why the country may not take that node, or OK. Changes nothing. */
+    public PickResult canPick(Country country, String nodeId) {
         if (!enabled()) {
             return PickResult.DISABLED;
         }
@@ -105,39 +105,79 @@ public final class PathManager {
         if (path.getBranches().isEmpty()) {
             return PickResult.NO_BRANCHES;
         }
-        PathTier milestone = registry.milestone(eraId);
-        if (milestone == null) {
-            return PickResult.NOT_MILESTONE;
+        PathTier node = path.node(nodeId);
+        if (node == null) {
+            return PickResult.UNKNOWN_NODE;
         }
-        if (milestone.getEraIndex() > country.getEraIndex()) {
-            return PickResult.NOT_REACHED;
-        }
-        if (country.getPathPicks().containsKey(milestone.getEraId())) {
+        if (country.getPathNodes().contains(node.getId())) {
             return PickResult.ALREADY_PICKED;
         }
-        PathBranch branch = path.branch(branchId);
-        if (branch == null) {
-            return PickResult.UNKNOWN_BRANCH;
+        if (node.getEraIndex() > country.getEraIndex()) {
+            return PickResult.NOT_REACHED;
         }
-        if (branch.node(milestone.getEraId()) == null) {
-            return PickResult.NO_NODE;
+        if (!registry.reachable(country, node)) {
+            return PickResult.NEEDS_PARENT;
         }
-        PathTier capstone = registry.capstoneMilestone();
-        if (capstone != null && capstone.getEraId().equals(milestone.getEraId())
-                && registry.picksIn(country, branch.id()) < registry.capstoneRequires()) {
-            return PickResult.CAPSTONE_LOCKED;
+        if (registry.pointsLeft(country) <= 0) {
+            return PickResult.NO_POINTS;
         }
         return PickResult.OK;
     }
 
-    public PickResult pick(Country country, String eraId, String branchId) {
-        PickResult result = canPick(country, eraId, branchId);
+    public PickResult pick(Country country, String nodeId) {
+        PickResult result = canPick(country, nodeId);
         if (result == PickResult.OK) {
-            PathTier milestone = registry.milestone(eraId);
-            country.getPathPicks().put(milestone.getEraId(), pathOf(country).branch(branchId).id());
+            country.getPathNodes().add(pathOf(country).node(nodeId).getId());
             countries.save();
         }
         return result;
+    }
+
+    /**
+     * Turns picks saved before the tree (one branch per milestone) into nodes: the branch's node at
+     * that era, root and first route first. A pick whose parent wasn't picked is dropped, and then the
+     * country gets its free respec back. Returns how many countries had old picks.
+     */
+    public int migrateLegacyPicks() {
+        int moved = 0;
+        for (Country country : countries.all()) {
+            if (country.getLegacyPathPicks().isEmpty()) {
+                continue;
+            }
+            moved++;
+            Path path = pathOf(country);
+            boolean dropped = false;
+            List<PathTier> order = new ArrayList<>(registry.milestones());
+            for (PathTier milestone : order) {
+                String branchId = country.getLegacyPathPicks().get(milestone.getEraId());
+                PathBranch branch = path != null && branchId != null ? path.branch(branchId) : null;
+                if (branchId == null) {
+                    continue;
+                }
+                PathTier chosen = null;
+                if (branch != null) {
+                    for (PathTier node : branch.nodes()) {
+                        if (node.getEraId().equals(milestone.getEraId()) && registry.reachable(country, node)) {
+                            chosen = node;
+                            break;
+                        }
+                    }
+                }
+                if (chosen != null && registry.pointsLeft(country) > 0) {
+                    country.getPathNodes().add(chosen.getId());
+                } else {
+                    dropped = true;
+                }
+            }
+            if (dropped) {
+                country.setPathRespecFreeUsed(-1);
+            }
+            country.getLegacyPathPicks().clear();
+        }
+        if (moved > 0) {
+            countries.save();
+        }
+        return moved;
     }
 
     /** A free respec is waiting: the country reached a milestone after it last used one. */
@@ -153,7 +193,7 @@ public final class PathManager {
 
     /** Clears every branch pick. Free once per milestone, otherwise it costs items and has a cooldown. */
     public RespecResult respec(Player player, Country country) {
-        if (country.getPathPicks().isEmpty()) {
+        if (country.getPathNodes().isEmpty()) {
             return RespecResult.NOTHING;
         }
         if (!country.getWars().isEmpty() || !country.getPendingWars().isEmpty()) {
@@ -161,7 +201,7 @@ public final class PathManager {
         }
         if (freeRespec(country)) {
             country.setPathRespecFreeUsed(registry.latestMilestone(country));
-            country.getPathPicks().clear();
+            country.getPathNodes().clear();
             countries.save();
             return RespecResult.FREE;
         }
@@ -178,7 +218,7 @@ public final class PathManager {
             player.getInventory().removeItem(stack.clone());
         }
         country.setPathRespecAt(System.currentTimeMillis());
-        country.getPathPicks().clear();
+        country.getPathNodes().clear();
         countries.save();
         return RespecResult.PAID;
     }
@@ -391,16 +431,11 @@ public final class PathManager {
         if (path == null) {
             return;
         }
-        PathTier milestone = null;
-        for (PathTier m : registry.milestones()) {
-            if (m.getEraIndex() == country.getEraIndex()) {
-                milestone = m;
-            }
-        }
-        if (milestone != null && !path.getBranches().isEmpty()) {
+        int left = registry.openPicks(country);
+        if (left > 0 && registry.pointsAt(country.getEraIndex()) > registry.pointsAt(country.getEraIndex() - 1)) {
             for (Player member : online(country)) {
                 lang.send(member, country.isLeader(member.getUniqueId()) || !registry.leaderOnly()
-                        ? "path-pick-open-leader" : "path-pick-open", "era", milestone.getDisplay());
+                        ? "path-point-earned-leader" : "path-point-earned", "count", String.valueOf(left));
             }
         }
         List<PathTier> tiers = registry.tiersAt(country, country.getEraIndex());

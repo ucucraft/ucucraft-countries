@@ -48,11 +48,14 @@ No known bugs. Recent fixes covered menu icons facing the viewer, banners and he
 
 **Kind:** Needs testing · **Environment:** live server, two countries with real players
 
-Tried on a local server from the console: `paths.yml` loads with no warnings, and `/country admin setpick` and `pathinfo` show the expected chunks, era costs, war notice, standing and title for Diplomacy and Trade builds. Nothing was tried with a player.
+Tried on a local server from the console: `paths.yml` loads with no warnings, and `/country admin setpick` and `pathinfo` show the expected chunks, era costs, war notice, standing and title for Diplomacy and Trade builds.
 
-- [ ] `/path pick` and the Branches screen: open, picked and locked nodes, the capstone needing two earlier picks, the confirm, the title message at four picks
-- [ ] `/path respec`: free once per milestone, then 8 diamonds and 24 hours, refused at war or with a war pending
-- [ ] The leader's reminder on login and the milestone message on ascension
+The branches became skill trees on 2026-12-22. Tried on a local server with a bot player: 5 points at the Golden Age; `/path pick` refuses a node without its parent, above the era, or with no points left; the title message at five nodes in Vanguard; the capstone reached through one route; `/path tree`; a free respec; Edge raising attack damage by 1; and old picks (Vanguard, Vanguard, Bulwark) becoming Edge and Tempo with the orphaned Bulwark pick dropped. The menu was checked only in the offline renderer.
+
+- [ ] The Branches screen as a tree: lines from each root to its two routes and from either route to the capstone, the colours of taken, open, out-of-points and locked nodes, the confirm, the points line
+- [ ] `/path respec`: free once per tree row reached, then 8 diamonds and 24 hours, refused at war or with a war pending
+- [ ] The point message on a real ascension (not `setera`), and the leader's reminder on login
+- [ ] A live country that had picks before the tree: its picks moved onto the tree on the first start, and the free respec back if one was dropped
 - [ ] New attributes in play: faster swimming, oxygen, step height, block reach, mining efficiency, safe fall
 - [ ] On-kill potions (Bloodrush, Vanish) and per-player cooldowns for Charge, Hunt, Ambush and Riptide Run
 - [ ] War notice: `/country war` on a Neutral country is announced, starts after the notice, and `/country peace` before then calls it off

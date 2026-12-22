@@ -94,10 +94,13 @@ public final class CountryStorage {
             country.setFounded(section.getLong("founded", 0));
             country.setGraceEnded(section.getBoolean("grace-ended", false));
             country.setShieldUntil(section.getLong("shield-until", 0));
+            for (String node : section.getStringList("path-nodes")) {
+                country.getPathNodes().add(node.toLowerCase());
+            }
             ConfigurationSection picks = section.getConfigurationSection("path-picks");
             if (picks != null) {
                 for (String milestone : picks.getKeys(false)) {
-                    country.getPathPicks().put(milestone, picks.getString(milestone));
+                    country.getLegacyPathPicks().put(milestone, picks.getString(milestone));
                 }
             }
             ConfigurationSection relics = section.getConfigurationSection("relics");
@@ -170,7 +173,10 @@ public final class CountryStorage {
             yaml.set(path + ".era-since", country.getEraSince());
             yaml.set(path + ".path", country.getPathId());
             yaml.set(path + ".path-since", country.getPathSince());
-            for (Map.Entry<String, String> pick : country.getPathPicks().entrySet()) {
+            if (!country.getPathNodes().isEmpty()) {
+                yaml.set(path + ".path-nodes", new java.util.ArrayList<>(country.getPathNodes()));
+            }
+            for (Map.Entry<String, String> pick : country.getLegacyPathPicks().entrySet()) {
                 yaml.set(path + ".path-picks." + pick.getKey(), pick.getValue());
             }
             for (Map.Entry<Integer, ItemStack> relic : country.getRelics().entrySet()) {

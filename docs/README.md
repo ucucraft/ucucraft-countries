@@ -26,8 +26,8 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/path list` | List every path with a short pitch. |
 | `/path info <path>` | Show all tiers and buffs of a path. |
 | `/path choose <path>` | Pick the country's path (leader only, final by default). |
-| `/path pick <era> <branch>` | Pick the country's branch node at a milestone era (leader only). |
-| `/path respec` | Clear every branch pick (free once per milestone, otherwise it costs diamonds). |
+| `/path pick <node>` | Spend a path point on a node of the branch trees (leader only). |
+| `/path respec` | Clear every branch node (free once per tree row reached, otherwise it costs diamonds). |
 | `/path tree [country]` | Show a country's branch tree and picks. |
 | `/path use <ability> [player]` | Fire an unlocked path ability (Amnesty names a citizen). |
 | `/country claim [x z]` | Claim the chunk you are standing in, or the given chunk within `claim.remote-radius`. |
@@ -131,14 +131,17 @@ shortens grace and shields and colours names through placeholders. Full referenc
 ### Paths
 
 The founder picks one path for the country (`/path choose <path>`); by default the choice is
-final (`settings.allow-change` in `paths.yml`). A path is a **trunk** and **three branches**.
-The trunk's tiers, keyed by era ids from `eras.yml`, go to every country on the path (Copper,
-Golden and Netherite by default). At each **milestone** era (Copper, Iron, Golden, Diamond and
-Netherite) the leader picks one node from any branch with `/path pick` or the Branches menu,
-so two countries on the same path end up with different builds. A branch's Netherite node is
-its capstone and needs two earlier picks in that branch; four picks in one branch earn its
-title. `/path respec` clears the picks: free once after each milestone, otherwise 8 diamonds
-and a 24-hour wait, and never during a war.
+final (`settings.allow-change` in `paths.yml`). A path is a **trunk** and **three branches**,
+each a small skill tree. The trunk's tiers, keyed by era ids from `eras.yml`, go to every country on
+the path (Copper, Golden and Netherite by default). A branch starts with a root at the Copper Age,
+forks into two routes of three nodes (Iron, Golden, Diamond), and joins again at a Netherite
+capstone that either route reaches. The country earns a **path point** at every era from Copper
+to Netherite, ten in all, and the leader spends one per node with `/path pick <node>` or the
+Branches menu. A node needs its era, a point, and the node before it, so two countries on the same
+path end up with different builds: one full branch and two more nodes, or a route in each of two
+branches. Five nodes in one branch earn its title. `/path respec` clears every node: free once
+after each tree row the country reaches, otherwise 8 diamonds and a 24-hour wait, and never during
+a war.
 
 | Path | Branches |
 | --- | --- |
@@ -175,12 +178,12 @@ Every effect takes an optional `scope` — one condition or a list that must all
 your own land" or "invisible while sneaking on foreign soil" are expressed without code.
 
 Admins can override a choice with `/country admin setpath <country> <path|none>`, set or
-clear picks without the rules with `/country admin setpick <country> <era> <branch|none>` (or
+remove nodes without the rules with `/country admin setpick <country> <node> [off]` (or
 `setpick <country> clear`), and see what a country's path adds up to with
 `/country admin pathinfo <country>`. `/country admin reload` re-reads `paths.yml` live.
 
 **Full configuration reference: [PATHS.md](PATHS.md)** — every setting, every effect field and
-its default, stacking rules, and recipes for adding a path or moving a milestone.
+its default, stacking rules, and recipes for adding a path or moving a node.
 
 ### Location titles
 

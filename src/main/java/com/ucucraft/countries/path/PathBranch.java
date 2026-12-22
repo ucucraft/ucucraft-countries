@@ -3,15 +3,15 @@ package com.ucucraft.countries.path;
 import java.util.List;
 
 /**
- * One direction of a path. It has a node per milestone era; at each milestone the country picks a
- * node from one of the path's branches. The node at the last milestone is the capstone.
+ * One branch of a path's tree. Its nodes each sit at an era (the tree's row) and need one of the
+ * nodes they list in requires; a node with none is the branch's root.
  */
 public record PathBranch(String id, String display, List<String> description, List<PathTier> nodes) {
 
-    /** The node at that milestone era, or null when this branch has none there. */
-    public PathTier node(String eraId) {
+    /** The node with that id, or null. */
+    public PathTier node(String id) {
         for (PathTier node : nodes) {
-            if (node.getEraId().equalsIgnoreCase(eraId)) {
+            if (node.getId().equalsIgnoreCase(id)) {
                 return node;
             }
         }

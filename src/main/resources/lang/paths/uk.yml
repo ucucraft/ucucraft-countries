@@ -39,26 +39,26 @@ ability-used: "<green>Ви застосували {ability}<green> до гром
 ability-received: "<green><yellow>{player}</yellow> застосовує {ability}<green>."
 ability-broadcast: "<yellow>{country}</yellow> <gray>застосовує</gray> {ability}<gray>!"
 
-usage-path: "<yellow>Використання: /path [list|info <шлях>|choose <шлях>|pick <епоха> <гілка>|respec|tree [країна]|use <здібність>] <gray>(або /country path ...)"
+usage-paths: "<yellow>Використання: /path [list|info <шлях>|choose <шлях>|pick <вузол>|respec|tree [країна]|use <здібність>] <gray>(або /country path ...)"
 
 # --- гілки ---
 path-branches-header: "<gray>Гілки:"
 path-branches-header-title: "<gray>Гілки <dark_gray>-</dark_gray> звання: {title}"
-path-pick-made: "<green>[x]</green> <white>{era}</white><gray>: {node} <gray>({branch}<gray>)"
-path-pick-waiting: "<yellow>[!]</yellow> <white>{era}</white><gray>: можна обрати — <yellow>/path pick {id} <гілка></yellow>"
-path-pick-locked: "<red>[ ]</red> <white>{era}</white><gray>: ще не досягнуто"
-path-pick-open: "<gray>Ваша країна досягла епохи {era}<gray>: очільник може обрати новий вузол гілки."
-path-pick-open-leader: "<green>Ваша країна досягла епохи {era}<green>: оберіть вузол гілки через <yellow>/path</yellow> або <yellow>/path pick</yellow>."
-path-picks-waiting: "<yellow>Ваша країна має <white>{count}</white> невикористаний вибір шляху. Відкрийте <white>/path</white>, щоб обрати."
-path-picked: "<green><yellow>{player}</yellow> обирає {node}<green> ({branch}<green>) для епохи {era}<green>."
+path-tree-points: "<gray>Очки шляху: <white>{left}</white> можна витратити <dark_gray>-</dark_gray> витрачено {spent} з {total}"
+path-node-taken: "  <green>+</green> {node} <gray>({branch}<gray>)"
+path-node-open: "  <yellow>[!]</yellow> {node} <gray>({branch}<gray>) — <yellow>/path pick {id}</yellow>"
+path-point-earned: "<gray>Ваша країна отримала очко шляху: очільник може витратити <white>{count}</white>."
+path-point-earned-leader: "<green>Ваша країна отримала очко шляху (можна витратити: <white>{count}</white>). Відкрийте <yellow>/path</yellow> або скористайтеся <yellow>/path pick <вузол></yellow>."
+path-points-waiting: "<yellow>Ваша країна має невитрачені очки шляху: <white>{count}</white>. Відкрийте <white>/path</white>, щоб обрати."
+path-node-picked: "<green><yellow>{player}</yellow> обирає {node}<green> у гілці {branch}<green>."
 path-title-earned: "<yellow>{country}</yellow> <gray>тепер має звання</gray> {title}<gray>."
 path-pick-not-leader: "<red>Вузли гілок обирає лише очільник країни."
 path-no-branches: "<red>Шлях вашої країни не має гілок."
-path-pick-not-milestone: "<red><yellow>{era}</yellow> — не віха. Відкриті вибори: <yellow>/path</yellow>."
+path-pick-unknown-node: "<red>У шляху немає вузла <yellow>{node}</yellow>. Id вузлів є в <yellow>/path tree</yellow>."
+path-pick-taken: "<red>Ваша країна вже має {node}<red>."
+path-pick-needs-parent: "<red>Спершу оберіть {parents}<red>, тоді — {node}<red>."
+path-pick-no-points: "<red>Очок шляху не лишилося. Країна отримує одне з кожною новою епохою."
 path-pick-not-reached: "<red>Ваша країна ще не досягла епохи {era}<red>."
-path-pick-already: "<red>Ваша країна вже обрала вузол в епоху {era}<red>. <yellow>/path respec</yellow> скидає всі вибори."
-path-pick-unknown-branch: "<red>На цій віхі немає гілки <yellow>{branch}</yellow>."
-path-pick-capstone-locked: "<red>Вершина гілки потребує <white>{count}</white> попередніх виборів у цій самій гілці."
 path-respec-nothing: "<red>Ваша країна не має виборів гілок, які можна скинути."
 path-respec-war: "<red>Скинути вибори не можна, доки країна воює або на неї оголошено війну."
 path-respec-cooldown: "<red>Наступне платне скидання буде можливе через <white>{time}</white>."
@@ -67,9 +67,12 @@ path-respec-done: "<green><yellow>{player}</yellow> скидає вибори г
 path-tree-none: "<red><yellow>{country}</yellow> не йде жодним шляхом."
 path-tree-header: "<gray>--- <yellow>{country}</yellow> <gray>- {path} <gray>---"
 path-tree-branch: "<white>{branch} <gray>(обрано: {count})"
-path-tree-node: "  <dark_gray>-</dark_gray> {node} <gray>({era}<gray>) {text}"
-path-tree-node-taken: "  <green>+</green> {node} <gray>({era}<gray>) {text}"
-usage-path-pick: "<yellow>Використання: /path pick <епоха> <гілка>"
+path-tree-row-taken: "  <green>+</green> {node} <dark_gray>{id}</dark_gray> <gray>({era}<gray>{needs}<gray>) {text}"
+path-tree-row-open: "  <yellow>?</yellow> {node} <dark_gray>{id}</dark_gray> <gray>({era}<gray>{needs}<gray>) {text}"
+path-tree-row-locked: "  <dark_gray>-</dark_gray> {node} <dark_gray>{id}</dark_gray> <gray>({era}<gray>{needs}<gray>) {text}"
+path-tree-after: "<gray>, після {parents}"
+path-tree-or: " або "
+usage-path-pick-node: "<yellow>Використання: /path pick <вузол> <gray>(id вузлів: /path tree)"
 ability-needs-player: "<red>{ability} <red>потребує громадянина: <yellow>/path use {id} <гравець></yellow>."
 ability-not-citizen: "<red><yellow>{player}</yellow> не є громадянином вашої країни."
 
@@ -77,8 +80,9 @@ ability-not-citizen: "<red><yellow>{player}</yellow> не є громадяни�
 admin-path-set: "<green><yellow>{country}</yellow> тепер іде шляхом {path}<green>."
 admin-path-cleared: "<green><yellow>{country}</yellow> більше не йде жодним шляхом."
 admin-path-not-found: "<red>Шляху з id <yellow>{path}</yellow> немає."
-admin-usage-setpick: "<yellow>Використання: /country admin setpick <країна> <епоха> <гілка|none>, /country admin setpick <країна> clear, /country admin pathinfo <країна>"
-admin-pick-set: "<green><yellow>{country}</yellow>: епоха {era}<green> — <white>{branch}</white>."
+admin-usage-setnode: "<yellow>Використання: /country admin setpick <країна> <вузол> [off], /country admin setpick <країна> clear, /country admin pathinfo <країна>"
+admin-node-added: "<green><yellow>{country}</yellow> тепер має {node}<green>."
+admin-node-removed: "<green><yellow>{country}</yellow> більше не має {node}<green>."
 admin-picks-cleared: "<green><yellow>{country}</yellow> більше не має виборів гілок."
 admin-path-info: "<gray>{country}: шлях <white>{path}</white>, вибори <white>{picks}</white> (відкрито: {open}), звання <white>{title}</white>, +<white>{chunks}</white> чанків, ціна епох x<white>{cost}</white>, попередження про війну <white>{notice}</white> год, щит x<white>{shield}</white>, {standing}, оголошені війни {pending}"
 
@@ -107,23 +111,35 @@ path:
         description:
           - "<gray>Ближній бій: бити першими й найсильніше."
         nodes:
-          copper-age:
+          edge:
             display: "<red>Лезо</red>"
             description:
               - "<gray>+1 до шкоди від атаки"
-          iron-age:
+          tempo:
             display: "<red>Темп</red>"
             description:
               - "<gray>+0,4 до швидкості атаки"
-          gold-age:
+          spearhead:
             display: "<red>Вістря</red>"
             description:
               - "<gray>+10% шкоди в ближньому бою на ворожій землі"
-          diamond-age:
+          bloodrush:
             display: "<red>Жага крові</red>"
             description:
               - "<gray>Сила I на 5 секунд після вбивства монстра чи гравця"
-          netherite-age:
+          heavy-hand:
+            display: "<red>Важка рука</red>"
+            description:
+              - "<gray>+10% шкоди в ближньому бою сокирою"
+          cleave:
+            display: "<red>Розмах</red>"
+            description:
+              - "<gray>+20% шкоди розмахом меча"
+          battle-fury:
+            display: "<red>Бойовий запал</red>"
+            description:
+              - "<gray>+1 до шкоди від атаки під час війни"
+          charge:
             display: "<dark_red>Натиск</dark_red>"
             description:
               - "<gray>Натиск: Швидкість II і Сила I на 15 секунд (кожному громадянину, раз на 4 хвилини)"
@@ -132,23 +148,35 @@ path:
         description:
           - "<gray>Оборона: стіна, за якою стоять інші."
         nodes:
-          copper-age:
+          hearth:
             display: "<gold>Домашнє вогнище</gold>"
             description:
               - "<gray>+2 серця на власній землі"
-          iron-age:
+          shieldwall:
             display: "<gold>Стіна щитів</gold>"
             description:
               - "<gray>-10% отриманої шкоди зі щитом у руці"
-          gold-age:
+          rooted:
             display: "<gold>Вкорінений</gold>"
             description:
               - "<gray>+20% стійкості до відкидання"
-          diamond-age:
+          bastion:
             display: "<gold>Бастіон</gold>"
             description:
               - "<gray>-15% отриманої шкоди на власній землі"
-          netherite-age:
+          stout:
+            display: "<gold>Міцний</gold>"
+            description:
+              - "<gray>+2 до міцності броні на власній землі"
+          field-dressing:
+            display: "<gold>Перев’язка</gold>"
+            description:
+              - "<gray>+2 серця будь-де"
+          siegecraft:
+            display: "<gold>Облогова наука</gold>"
+            description:
+              - "<gray>-25% шкоди від вибухів будь-де"
+          hold-the-line:
             display: "<gold>Тримати стрій</gold>"
             description:
               - "<gray>Тримати стрій: Опір II громадянам у радіусі 12 блоків на 15 секунд (раз на 10 хвилин)"
@@ -157,23 +185,35 @@ path:
         description:
           - "<gray>Дальній бій і темп: луки, арбалети й офіцери, що їх згуртовують."
         nodes:
-          copper-age:
+          fletching:
             display: "<yellow>Оперення</yellow>"
             description:
               - "<gray>+10% шкоди снарядами"
-          iron-age:
+          light-feet:
             display: "<yellow>Легкі ноги</yellow>"
             description:
               - "<gray>На 10% швидші пішки"
-          gold-age:
+          volley:
             display: "<yellow>Залп</yellow>"
             description:
               - "<gray>+15% шкоди снарядами під час війни"
-          diamond-age:
+          rally:
             display: "<yellow>Згуртування</yellow>"
             description:
               - "<gray>Згуртування: Сила I і Швидкість I громадянам у радіусі 24 блоків на 60 секунд під час війни (раз на 5 хвилин)"
-          netherite-age:
+          steady-aim:
+            display: "<yellow>Твердий приціл</yellow>"
+            description:
+              - "<gray>+10% шкоди снарядами, коли крадетеся"
+          crossbowman:
+            display: "<yellow>Арбалетник</yellow>"
+            description:
+              - "<gray>+15% шкоди снарядами з арбалетом"
+          fall-back:
+            display: "<yellow>Відхід</yellow>"
+            description:
+              - "<gray>Швидкість II на 4 секунди після вбивства"
+          hunt:
             display: "<yellow>Полювання</yellow>"
             description:
               - "<gray>Полювання: Швидкість II і Стрибучість I на 20 секунд (кожному громадянину, раз на 3 хвилини)"
@@ -200,23 +240,35 @@ path:
         description:
           - "<gray>Скритність: увійти й вийти, перш ніж хтось помітить."
         nodes:
-          copper-age:
+          soft-steps:
             display: "<dark_purple>М'які кроки</dark_purple>"
             description:
               - "<gray>Рух навпочіпки майже зі швидкістю ходьби"
-          iron-age:
+          quiet-border:
             display: "<dark_purple>Тихий кордон</dark_purple>"
             description:
               - "<gray>Сповіщення про вторгнення чекають на 25 секунд довше"
-          gold-age:
+          catfall:
             display: "<dark_purple>Котяче падіння</dark_purple>"
             description:
               - "<gray>Падіння на 3 блоки вище без шкоди"
-          diamond-age:
+          long-silence:
             display: "<dark_purple>Довга тиша</dark_purple>"
             description:
               - "<gray>Сповіщення про вторгнення чекають на 30 секунд довше"
-          netherite-age:
+          spring-step:
+            display: "<dark_purple>Пружний крок</dark_purple>"
+            description:
+              - "<gray>Стрибаєте трохи вище"
+          smoke-step:
+            display: "<dark_purple>Димовий крок</dark_purple>"
+            description:
+              - "<gray>Швидкість I, коли крадетеся чужою землею"
+          silent-run:
+            display: "<dark_purple>Тихий біг</dark_purple>"
+            description:
+              - "<gray>Крадетеся з повною швидкістю ходьби на чужій землі"
+          ghost:
             display: "<dark_purple>Привид</dark_purple>"
             description:
               - "<gray>Невидимість навпочіпки на чужій землі"
@@ -225,23 +277,35 @@ path:
         description:
           - "<gray>Засідка: вдарити з темряви й зникнути."
         nodes:
-          copper-age:
+          night-blade:
             display: "<dark_red>Нічне лезо</dark_red>"
             description:
               - "<gray>+10% завданої шкоди вночі"
-          iron-age:
+          raider:
             display: "<dark_red>Наїзник</dark_red>"
             description:
               - "<gray>+15% завданої шкоди на ворожій землі"
-          gold-age:
+          quick-knife:
             display: "<dark_red>Швидкий ніж</dark_red>"
             description:
               - "<gray>+0,4 до швидкості атаки навпочіпки"
-          diamond-age:
+          vanish:
             display: "<dark_red>Зникнення</dark_red>"
             description:
               - "<gray>Невидимість на 3 секунди після вбивства"
-          netherite-age:
+          backstab:
+            display: "<dark_red>Удар у спину</dark_red>"
+            description:
+              - "<gray>+15% шкоди в ближньому бою, коли крадетеся"
+          slip-away:
+            display: "<dark_red>Вислизнути</dark_red>"
+            description:
+              - "<gray>Швидкість II на 5 секунд після вбивства"
+          dirk:
+            display: "<dark_red>Кинджал</dark_red>"
+            description:
+              - "<gray>+1 до шкоди від атаки вночі"
+          ambush:
             display: "<dark_red>Засідка</dark_red>"
             description:
               - "<gray>Засідка: Сила II на 6 секунд (кожному громадянину, раз на 2 хвилини)"
@@ -250,23 +314,35 @@ path:
         description:
           - "<gray>Нічне море: бухти, течії й незадекларований вантаж."
         nodes:
-          copper-age:
+          night-swim:
             display: "<dark_aqua>Нічний заплив</dark_aqua>"
             description:
               - "<gray>Швидше плавання вночі"
-          iron-age:
+          deep-lungs:
             display: "<dark_aqua>Глибокі легені</dark_aqua>"
             description:
               - "<gray>Довше тримаєте подих під водою"
-          gold-age:
+          current-rider:
             display: "<dark_aqua>Вершник течій</dark_aqua>"
             description:
               - "<gray>Грація дельфіна у воді"
-          diamond-age:
+          contraband:
             display: "<dark_aqua>Контрабанда</dark_aqua>"
             description:
               - "<gray>+1 до удачі на чужій землі"
-          netherite-age:
+          dark-water:
+            display: "<dark_aqua>Темна вода</dark_aqua>"
+            description:
+              - "<gray>Нічне бачення у воді"
+          salt-blood:
+            display: "<dark_aqua>Солона кров</dark_aqua>"
+            description:
+              - "<gray>Удвічі менше шкоди від утоплення"
+          black-market:
+            display: "<dark_aqua>Чорний ринок</dark_aqua>"
+            description:
+              - "<gray>Ресурсні вимоги епох на 5% дешевші"
+          riptide-run:
             display: "<dark_aqua>Втеча з відпливом</dark_aqua>"
             description:
               - "<gray>Втеча з відпливом: грація дельфіна й невидимість на 60 секунд (кожному громадянину, раз на 10 хвилин)"
@@ -293,23 +369,35 @@ path:
         description:
           - "<gray>Видобуток: глибші шахти, багатші жили."
         nodes:
-          copper-age:
+          prospecting:
             display: "<gray>Розвідка</gray>"
             description:
               - "<gray>+25% видобутку руди"
-          iron-age:
+          shaft-work:
             display: "<gray>Шахтна робота</gray>"
             description:
               - "<gray>Квапливість II під землею"
-          gold-age:
+          tempered-picks:
             display: "<gray>Гартовані кайла</gray>"
             description:
               - "<gray>Копаєте так, наче інструменти мають на рівень ефективності більше"
-          diamond-age:
+          lamplight:
             display: "<gray>Світло лампи</gray>"
             description:
               - "<gray>Нічне бачення під землею"
-          netherite-age:
+          coal-seams:
+            display: "<gray>Вугільні пласти</gray>"
+            description:
+              - "<gray>+25% вугілля й міді з руди"
+          pit-props:
+            display: "<gray>Кріплення</gray>"
+            description:
+              - "<gray>-25% отриманої шкоди під землею"
+          gem-sense:
+            display: "<gray>Чуття самоцвітів</gray>"
+            description:
+              - "<gray>+25% діамантів, смарагдів і лазуриту з руди"
+          deep-vein:
             display: "<gray>Глибока жила</gray>"
             description:
               - "<gray>Ще +25% видобутку руди й квапливість III під землею"
@@ -318,23 +406,35 @@ path:
         description:
           - "<gray>Будівництво: дотягнутися далі, підійматися легше, зводити стіни швидше."
         nodes:
-          copper-age:
+          long-arm:
             display: "<white>Довга рука</white>"
             description:
               - "<gray>+1 блок досяжності"
-          iron-age:
+          scaffold-legs:
             display: "<white>Риштувальні ноги</white>"
             description:
               - "<gray>Ступаєте на пів блока вгору без стрибка"
-          gold-age:
+          masonry:
             display: "<white>Мурування</white>"
             description:
               - "<gray>Ламаєте блоки на 25% швидше на власній землі"
-          diamond-age:
+          steeplejack:
             display: "<white>Верхолаз</white>"
             description:
               - "<gray>Падіння на 3 блоки вище без шкоди"
-          netherite-age:
+          quarryman:
+            display: "<white>Каменяр</white>"
+            description:
+              - "<gray>+25% каменю й глибинного сланцю"
+          deft-hands:
+            display: "<white>Вправні руки</white>"
+            description:
+              - "<gray>Ламаєте блоки на 15% швидше будь-де"
+          public-works:
+            display: "<white>Громадські роботи</white>"
+            description:
+              - "<gray>Ще +4 чанки"
+          master-builder:
             display: "<white>Майстер-будівничий</white>"
             description:
               - "<gray>Ще +2 блоки досяжності й квапливість II на власній землі"
@@ -343,23 +443,35 @@ path:
         description:
           - "<gray>Поля, ліси й сіті: їжа й деревина, на яких тримається епоха."
         nodes:
-          copper-age:
+          good-soil:
             display: "<green>Добрий ґрунт</green>"
             description:
               - "<gray>+25% урожаю"
-          iron-age:
+          timber:
             display: "<green>Деревина</green>"
             description:
               - "<gray>+25% колод"
-          gold-age:
+          full-nets:
             display: "<green>Повні сіті</green>"
             description:
               - "<gray>+1 до удачі (краща риболовля й здобич у скринях)"
-          diamond-age:
+          granaries:
             display: "<green>Комори</green>"
             description:
               - "<gray>Ресурсні вимоги епох на 10% дешевші"
-          netherite-age:
+          woodsman:
+            display: "<green>Лісоруб</green>"
+            description:
+              - "<gray>Ламаєте блоки на 25% швидше сокирою"
+          haymaker:
+            display: "<green>Косар</green>"
+            description:
+              - "<gray>Квапливість I в дикій місцевості"
+          bumper-crop:
+            display: "<green>Щедрий урожай</green>"
+            description:
+              - "<gray>Ще +25% урожаю"
+          feast:
             display: "<green>Бенкет</green>"
             description:
               - "<gray>Бенкет: ситість і регенерація громадянам у радіусі 16 блоків на 30 секунд (раз на 15 хвилин)"
@@ -386,23 +498,35 @@ path:
         description:
           - "<gray>Земля: ширші кордони й люди, яким вдома в дикій природі."
         nodes:
-          copper-age:
+          charter-lands:
             display: "<green>Дарчі землі</green>"
             description:
               - "<gray>Ще +4 чанки, ще +1 за кожного громадянина"
-          iron-age:
+          frontier-folk:
             display: "<green>Люди прикордоння</green>"
             description:
               - "<gray>+2 серця в дикій місцевості"
-          gold-age:
+          homesteads:
             display: "<green>Садиби</green>"
             description:
               - "<gray>Ще +6 чанків, ще +1 за кожного громадянина"
-          diamond-age:
+          trailblazers:
             display: "<green>Першопрохідці</green>"
             description:
               - "<gray>На 20% швидші в дикій місцевості"
-          netherite-age:
+          land-grant:
+            display: "<green>Земельна грамота</green>"
+            description:
+              - "<gray>Ще +4 чанки"
+          waystations:
+            display: "<green>Заїжджі двори</green>"
+            description:
+              - "<gray>На 10% швидші на власній землі"
+          surveyors:
+            display: "<green>Землеміри</green>"
+            description:
+              - "<gray>Ресурсні вимоги епох на 5% дешевші"
+          royal-charter:
             display: "<green>Королівська грамота</green>"
             description:
               - "<gray>Ще +12 чанків, ще +2 за кожного громадянина"
@@ -411,23 +535,35 @@ path:
         description:
           - "<gray>Селяни: кращі ціни й слава, що мандрує далі за вас."
         nodes:
-          copper-age:
+          lucky-ledger:
             display: "<yellow>Щаслива книга</yellow>"
             description:
               - "<gray>+1 до удачі"
-          iron-age:
+          market-square:
             display: "<yellow>Ринкова площа</yellow>"
             description:
               - "<gray>Герой села I на власній землі (знижки в селян)"
-          gold-age:
+          guild-dues:
             display: "<yellow>Цехові внески</yellow>"
             description:
               - "<gray>Ресурсні вимоги епох на 10% дешевші"
-          diamond-age:
+          known-name:
             display: "<yellow>Відоме ім'я</yellow>"
             description:
               - "<gray>Герой села II всюди"
-          netherite-age:
+          trade-roads:
+            display: "<yellow>Торгові шляхи</yellow>"
+            description:
+              - "<gray>На 10% швидші на будь-якій зайнятій землі"
+          fair-prices:
+            display: "<yellow>Чесна ціна</yellow>"
+            description:
+              - "<gray>Ще +1 до удачі"
+          counting-house:
+            display: "<yellow>Контора</yellow>"
+            description:
+              - "<gray>Ресурсні вимоги епох на 5% дешевші"
+          market-day:
             display: "<yellow>Ярмарок</yellow>"
             description:
               - "<gray>Ярмарок: Герой села III громадянам у радіусі 24 блоків на 10 хвилин (раз на 30 хвилин)"
@@ -436,23 +572,35 @@ path:
         description:
           - "<gray>Море: архіпелаг належить тому, хто перепливає його найшвидше."
         nodes:
-          copper-age:
+          strong-stroke:
             display: "<aqua>Сильний гребок</aqua>"
             description:
               - "<gray>Швидше плавання"
-          iron-age:
+          pearl-diver:
             display: "<aqua>Перлолов</aqua>"
             description:
               - "<gray>Значно довше тримаєте подих під водою"
-          gold-age:
+          dolphin-friend:
             display: "<aqua>Друг дельфінів</aqua>"
             description:
               - "<gray>Грація дельфіна у воді"
-          diamond-age:
+          tidecaller:
             display: "<aqua>Заклинач припливу</aqua>"
             description:
               - "<gray>Сила провідника у воді"
-          netherite-age:
+          sea-eyes:
+            display: "<aqua>Морський зір</aqua>"
+            description:
+              - "<gray>Нічне бачення у воді"
+          weathered:
+            display: "<aqua>Загартовані морем</aqua>"
+            description:
+              - "<gray>-25% отриманої шкоди у воді"
+          harbor-rights:
+            display: "<aqua>Портове право</aqua>"
+            description:
+              - "<gray>Ще +4 чанки"
+          fair-winds:
             display: "<aqua>Попутний вітер</aqua>"
             description:
               - "<gray>Попутний вітер: грація дельфіна й Швидкість II для всіх громадян у мережі на 5 хвилин (раз на 30 хвилин)"
@@ -480,23 +628,35 @@ path:
         description:
           - "<gray>Союзи: кожен друг робить країну більшою."
         nodes:
-          copper-age:
+          embassies:
             display: "<aqua>Посольства</aqua>"
             description:
               - "<gray>+2 чанки за кожен союз (до 3 союзів)"
-          iron-age:
+          open-door:
             display: "<aqua>Відчинені двері</aqua>"
             description:
               - "<gray>Запрошення до союзу й пропозиції миру діють 10 хвилин"
-          gold-age:
+          hospitality:
             display: "<aqua>Гостинність</aqua>"
             description:
               - "<gray>Громадяни союзників на вашій землі отримують ваші мирні підсилення"
-          diamond-age:
+          common-market:
             display: "<aqua>Спільний ринок</aqua>"
             description:
               - "<gray>Епохи на 3% дешевші за кожен союз (до 3 союзів)"
-          netherite-age:
+          joint-ventures:
+            display: "<aqua>Спільні справи</aqua>"
+            description:
+              - "<gray>Ще +1 чанк за кожен союз (до 3 союзів)"
+          treaty-ports:
+            display: "<aqua>Договірні порти</aqua>"
+            description:
+              - "<gray>Договори дають на 50% більше рейтингу"
+          peace-dividend:
+            display: "<aqua>Мирний дивіденд</aqua>"
+            description:
+              - "<gray>+1 рейтингу на день у мирний час"
+          summit:
             display: "<aqua>Саміт</aqua>"
             description:
               - "<gray>Саміт: регенерація й Герой села для ваших громадян і громадян союзників на 5 хвилин (раз на 30 хвилин)"
@@ -505,23 +665,35 @@ path:
         description:
           - "<gray>Захист: країна, яку ніхто не застане зненацька."
         nodes:
-          copper-age:
+          watchful:
             display: "<white>Пильність</white>"
             description:
               - "<gray>Щити після набігів на вашу землю тривають на 50% довше"
-          iron-age:
+          formal-notice:
             display: "<white>Офіційне попередження</white>"
             description:
               - "<gray>Оголошена вам війна починається через 12 годин"
-          gold-age:
+          neutral-flag:
             display: "<white>Нейтральний прапор</white>"
             description:
               - "<gray>Грабувати вашу землю можуть лише країни, що з вами воюють"
-          diamond-age:
+          long-notice:
             display: "<white>Довге попередження</white>"
             description:
               - "<gray>Війни проти вас починаються через 24 години; набіг на вас коштує подвійного рейтингу"
-          netherite-age:
+          thick-walls:
+            display: "<white>Товсті мури</white>"
+            description:
+              - "<gray>-25% шкоди від вибухів на власній землі"
+          iron-shutters:
+            display: "<white>Залізні віконниці</white>"
+            description:
+              - "<gray>Щити після набігу тримаються ще на 50% довше"
+          deterrent:
+            display: "<white>Стримування</white>"
+            description:
+              - "<gray>Набіг на вас коштує на 50% більше рейтингу"
+          sanctuary:
             display: "<white>Святилище</white>"
             description:
               - "<gray>Святилище: закрити вашу землю на 2 години навіть із громадянами в мережі, у мирний час (раз на 3 дні)"
@@ -530,23 +702,35 @@ path:
         description:
           - "<gray>Репутація: добре ім'я, яке важко втратити."
         nodes:
-          copper-age:
+          good-name:
             display: "<gold>Добре ім'я</gold>"
             description:
               - "<gray>Громадяни втрачають на 25% менше рейтингу"
-          iron-age:
+          watchmen:
             display: "<gold>Вартові</gold>"
             description:
               - "<gray>Сповіщення про вторгнення на вашу землю називають порушника"
-          gold-age:
+          benefit-of-the-doubt:
             display: "<gold>Презумпція довіри</gold>"
             description:
               - "<gray>Рейтинг громадян ніколи не падає нижче рівня «Підозрілий» (20)"
-          diamond-age:
+          renown:
             display: "<gold>Слава</gold>"
             description:
               - "<gray>Ваш рівень рейтингу рахується на один вищим для пільгового часу й щитів"
-          netherite-age:
+          town-crier:
+            display: "<gold>Глашатай</gold>"
+            description:
+              - "<gray>+1 рейтингу на день"
+          fair-hearing:
+            display: "<gold>Чесний розгляд</gold>"
+            description:
+              - "<gray>Договори дають на 50% більше рейтингу"
+          esteem:
+            display: "<gold>Шана</gold>"
+            description:
+              - "<gray>Громадяни втрачають на 15% менше рейтингу"
+          amnesty:
             display: "<gold>Амністія</gold>"
             description:
               - "<gray>Амністія: повернути 15 рейтингу одному громадянину, названому в /path use amnesty (раз на 7 днів)"

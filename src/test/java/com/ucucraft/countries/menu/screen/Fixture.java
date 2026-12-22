@@ -243,12 +243,27 @@ final class Fixture implements MenuData {
             return null;
         }
         String[] eras = {"Copper Age", "Iron Age", "Golden Age", "Diamond Age", "Netherite Age"};
+        // root, route one (3), route two (3), capstone; the same shape as paths.yml
         String[][] names = {
-                {"Edge", "Tempo", "Spearhead", "Bloodrush", "Charge"},
-                {"Hearth", "Shieldwall", "Rooted", "Bastion", "Hold the Line"},
-                {"Fletching", "Light Feet", "Volley", "Rally", "Hunt"}};
+                {"Edge", "Tempo", "Spearhead", "Bloodrush", "Heavy Hand", "Cleave", "Battle Fury", "Charge"},
+                {"Hearth", "Shieldwall", "Rooted", "Bastion", "Stout", "Field Dressing", "Siegecraft", "Hold the Line"},
+                {"Fletching", "Light Feet", "Volley", "Rally", "Steady Aim", "Crossbowman", "Fall Back", "Hunt"}};
+        int[] columns = {0, 1, 2, 3, 1, 2, 3, 4};
+        int[][] parents = {{}, {0}, {1}, {2}, {0}, {4}, {5}, {3, 6}};
+        boolean[][] taken = {
+                {true, true, true, false, true, false, false, false},
+                {true, false, false, false, false, false, false, false},
+                {false, false, false, false, false, false, false, false}};
         String[] branches = {"Vanguard", "Bulwark", "Skirmisher"};
-        int[] picks = {0, 0, 1};
+        int reached = 2;
+        int points = 7;
+        int spent = 0;
+        for (boolean[] row : taken) {
+            for (boolean t : row) {
+                spent += t ? 1 : 0;
+            }
+        }
+        int left = points - spent;
         List<Component> milestones = new ArrayList<>();
         for (String era : eras) {
             milestones.add(Component.text(stress ? era + " of the Long Name" : era));
@@ -256,29 +271,37 @@ final class Fixture implements MenuData {
         List<PathBranchRow> rows = new ArrayList<>();
         for (int b = 0; b < 3; b++) {
             List<PathNode> nodes = new ArrayList<>();
-            for (int m = 0; m < 5; m++) {
-                NodeState state;
-                if (m < 3) {
-                    state = picks[m] == b ? NodeState.TAKEN : NodeState.PASSED;
-                } else if (m == 3) {
-                    state = NodeState.OPEN;
-                } else {
-                    state = NodeState.LOCKED;
-                }
-                String name = stress ? names[b][m] + " of the Hundred Banners" : names[b][m];
-                nodes.add(new PathNode("era-" + m, Component.text(name),
-                        List.of(Component.text(stress ? "+25% something rather wordy for this node and more" : "+10% " + name)),
-                        state));
-            }
             int count = 0;
-            for (int p : picks) {
-                count += p == b ? 1 : 0;
+            for (int n = 0; n < names[b].length; n++) {
+                boolean parentTaken = parents[n].length == 0;
+                List<Integer> parentList = new ArrayList<>();
+                List<String> parentNames = new ArrayList<>();
+                for (int p : parents[n]) {
+                    parentTaken |= taken[b][p];
+                    parentList.add(p);
+                    parentNames.add(names[b][p]);
+                }
+                NodeState state;
+                if (taken[b][n]) {
+                    state = NodeState.TAKEN;
+                    count++;
+                } else if (columns[n] > reached) {
+                    state = NodeState.LOCKED;
+                } else if (!parentTaken) {
+                    state = NodeState.NEEDS_PARENT;
+                } else {
+                    state = left > 0 ? NodeState.OPEN : NodeState.NO_POINTS;
+                }
+                String name = stress ? names[b][n] + " of the Hundred Banners" : names[b][n];
+                nodes.add(new PathNode(names[b][n].toLowerCase().replace(' ', '-'), columns[n], Component.text(name),
+                        List.of(Component.text(stress ? "+25% something rather wordy for this node and more" : "+10% " + name)),
+                        parentList, parentNames.isEmpty() ? null : Component.text(String.join(" or ", parentNames)), state));
             }
             rows.add(new PathBranchRow(branches[b].toLowerCase(), Component.text(stress ? branches[b] + " of the Endless Horizon" : branches[b]),
                     count, nodes));
         }
-        return new PathTree(paths.own().name(), milestones, rows, null, 2, leader() ? null : "ui-leader-only",
-                true, "8 Diamond", 0, null);
+        return new PathTree(paths.own().name(), milestones, rows, null, 5, left, points,
+                leader() ? null : "ui-leader-only", true, "8 Diamond", 0, null);
     }
 
     /** Grass with a river along z = 1 and a sand bank; chunks far east were never generated. */

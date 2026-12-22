@@ -4,9 +4,14 @@ import java.util.List;
 
 import com.ucucraft.countries.path.buff.PathBuff;
 
-/** One milestone of a path: the era that unlocks it and the buffs it grants. */
+/**
+ * One trunk tier, or one node of a branch tree: the era that unlocks it and the buffs it grants.
+ * A node also has an id, unique in its path, and the nodes it needs (any one of them).
+ */
 public final class PathTier {
 
+    private final String id;
+    private final List<String> requires;
     private final String eraId;
     private final int eraIndex;
     private final String display;
@@ -14,11 +19,28 @@ public final class PathTier {
     private final List<PathBuff> buffs;
 
     public PathTier(String eraId, int eraIndex, String display, List<String> description, List<PathBuff> buffs) {
+        this(eraId, eraId, List.of(), eraIndex, display, description, buffs);
+    }
+
+    public PathTier(String id, String eraId, List<String> requires, int eraIndex, String display,
+                    List<String> description, List<PathBuff> buffs) {
+        this.id = id;
+        this.requires = requires;
         this.eraId = eraId;
         this.eraIndex = eraIndex;
         this.display = display;
         this.description = description;
         this.buffs = buffs;
+    }
+
+    /** The node id; a trunk tier's id is its era id. */
+    public String getId() {
+        return id;
+    }
+
+    /** Node ids of which one must be taken first; empty for a branch root and for trunk tiers. */
+    public List<String> getRequires() {
+        return requires;
     }
 
     public String getEraId() {

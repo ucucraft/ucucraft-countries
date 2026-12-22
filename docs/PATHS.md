@@ -1,8 +1,9 @@
 # Paths — configuration reference
 
 A country's founder picks one path. The path's **trunk** grants **buffs** in **tiers**, each
-unlocked by an era from `eras.yml`, and its **branches** offer a node at every **milestone**
-era: the leader picks one node per milestone from any branch (see [Branches](#branches)). Everything below lives in `plugins/Countries/paths.yml`
+unlocked by an era from `eras.yml`, and its **branches** are skill trees: the country earns a
+**path point** at every era, and the leader spends them on nodes, each of which needs the node
+before it (see [Branches](#branches)). Everything below lives in `plugins/Countries/paths.yml`
 and is applied live with `/country admin reload` — adding, moving or retuning a path never
 needs a code change.
 
@@ -35,12 +36,14 @@ paths:
           - type: attribute
             ...
     branches:
-      <branch-id>:          # lowercase id used by /path pick
+      <branch-id>:          # lowercase id
         display: "<red>Vanguard</red>"
         description:
           - "<gray>One line of pitch."
         nodes:
-          <era-id>:         # one of settings.milestones
+          <node-id>:        # lowercase id used by /path pick, unique in the path
+            era: copper-age # the tree row: the node opens at this era
+            requires: []    # node ids of this branch, any one of which must be taken; [] = root
             display: "<red>Edge</red>"
             description:
               - "<gray>What this node gives."
@@ -62,9 +65,8 @@ era id that does not exist is skipped with a warning in the server log.
 | `allow-change` | `false` | `false` = the first choice is final; `true` = `/path choose` may switch paths any time. |
 | `announce-choice` | `true` | Broadcast the choice server-wide instead of a private confirmation. |
 | `announce-unlock` | `true` | Message every online citizen when an ascension unlocks a tier. |
-| `milestones` | every era a branch has a node for | Eras at which the leader picks a branch node, in era order. The last one is the capstone. |
-| `capstone-requires` | `2` | Earlier picks a branch needs before its capstone can be picked. |
-| `title-picks` | `4` | Picks in one branch that earn its title. |
+| `points-from` | `copper-age` | The first era that gives a path point; every era after it gives one more. |
+| `title-picks` | `5` | Nodes taken in one branch that earn its title. |
 | `respec.cost` | `["DIAMOND:8"]` | Items a paid `/path respec` takes from whoever runs it. |
 | `respec.cooldown-hours` | `24` | Wait between paid respecs. |
 | `effect-interval-ticks` | `40` | How often passive attribute/potion buffs are recomputed. Minimum 1; 20 ticks = 1s. |
@@ -322,29 +324,54 @@ Branch nodes the country picked stack with the trunk tiers in exactly the same w
 
 ## Branches
 
-The leader (anyone, with `leader-only: false`) picks one node per milestone with
-`/path pick <era> <branch>` or the Branches screen of the Charter Hall (Paths → your path →
-Branches). A pick needs:
+Each branch is a small skill tree. Its nodes sit at eras, the rows of the tree, and list the
+nodes they need in `requires`: any one of them must be taken first, and a node with none is the
+branch's root. The shipped trees all have the same shape:
 
-- the country to have reached that milestone era;
-- no pick at that milestone yet (`/path respec` clears all of them);
-- a node for that milestone in the branch;
-- for the last milestone (the capstone), `capstone-requires` earlier picks in the same branch.
+```
+Copper        Iron         Golden       Diamond       Netherite
+            ┌ Tempo ────── Spearhead ── Bloodrush ───┐
+Edge ───────┤                                        ├── Charge
+            └ Heavy Hand ─ Cleave ───── Battle Fury ─┘
+```
 
-With five milestones and a capstone rule of two, every build leaves at least one capstone
-open. A pick at a milestone the country has fallen below (an admin `setera` back) stays stored
-but grants nothing until the era is reached again.
+A root, two routes of three nodes, and a capstone that either route's last node opens: 8 nodes per
+branch, 24 per path.
 
-**Respec.** `/path respec` clears every pick. It is free once after each milestone the country
-reaches; otherwise it costs `respec.cost` and waits `respec.cooldown-hours`. Never while the
-country is at war or a war on it is pending. Changing the path (where `allow-change` allows)
-clears the picks and the free respec.
+**Points.** The country earns one path point at `points-from` and one more at every later era, so
+ten from Copper to Netherite. Picking a node spends one. Ten points fill a whole branch (eight)
+and start another, or take a route in each of two branches and their capstones.
 
-**Title.** `title-picks` picks in one branch show that branch as the country's title in
+The leader (anyone, with `leader-only: false`) takes a node with `/path pick <node>` or the
+Branches screen of the Charter Hall (Paths → your path → Branches). A pick needs:
+
+- the node's era reached;
+- the node not taken yet;
+- a root, or one of the nodes in its `requires` taken;
+- a point left.
+
+A node at an era the country has fallen below (an admin `setera` back) stays stored but grants
+nothing until the era is reached again; it still counts as spent.
+
+**Respec.** `/path respec` clears every node and gives the points back. It is free once after
+each tree row (an era some node sits at) the country reaches; otherwise it costs `respec.cost`
+and waits `respec.cooldown-hours`. Never while the country is at war or a war on it is pending.
+Changing the path (where `allow-change` allows) clears the nodes and the free respec.
+
+**Title.** `title-picks` nodes in one branch show that branch as the country's title in
 `/path`, `/path tree` and when it is earned (a server-wide message).
 
-**Notices.** When an ascension opens a milestone, the leader is told to pick and the citizens
-that a pick is open; a leader who logs in with open picks is reminded.
+**Notices.** When an ascension earns a point, the leader is told to spend it and the citizens
+that one is waiting; a leader who logs in with points to spend is reminded.
+
+**The menu** draws a line between nodes only when the parent sits in the row just before the
+child, which is how the shipped trees are built. A row may hold any number of nodes in a branch;
+two fit the screen best.
+
+**Before the trees.** Countries saved with the old picks (`path-picks`, one branch per milestone)
+are moved onto the trees on the first start: each pick becomes the branch's node at that era,
+root and first route first. A pick whose parent wasn't taken is dropped, and the country then gets
+its free respec back. The log says how many countries were moved.
 
 So a "+4 chunks" tier followed by a "+6 chunks" tier yields +10, and the tier text should say
 "+6 **more** chunks" to stay honest.
@@ -397,9 +424,9 @@ as era displays in `eras.yml`).
 | `/path`, `/path list`, `/path info <path>` | Anyone (`/country path ...` is the same). |
 | `/path choose <path>` | Leader, unless `settings.leader-only: false`. |
 | `/path use <ability> [player]` | Any citizen of the country. |
-| `/path pick <era> <branch>`, `/path respec` | Leader, unless `settings.leader-only: false`. |
+| `/path pick <node>`, `/path respec` | Leader, unless `settings.leader-only: false`. |
 | `/path tree [country]` | Anyone. |
-| `/country admin setpick <country> <era> <branch\|none>`, `setpick <country> clear` | `ucucraft.countries.admin.setpath` — sets picks without the rules. |
+| `/country admin setpick <country> <node> [off]`, `setpick <country> clear` | `ucucraft.countries.admin.setpath` — adds or removes nodes without the rules. |
 | `/country admin pathinfo <country>` | `ucucraft.countries.admin.setpath` — picks, extra chunks, era cost factor, war notice, shield factor, standing, pending wars. |
 | `/country admin setpath <country> <path\|none>` | `ucucraft.countries.admin.setpath` |
 | `/country admin reload` | `ucucraft.countries.admin.reload` — re-reads `eras.yml`, `paths.yml` and all language files. |
@@ -414,10 +441,8 @@ countries:
     ...
     path: war
     path-since: 1785938504802
-    path-picks:
-      copper-age: vanguard
-      iron-age: bulwark
-    path-respec-free-used: 4     # era index of the milestone whose free respec was spent
+    path-nodes: [edge, tempo, heavy-hand]   # in the order they were taken
+    path-respec-free-used: 4     # era index of the tree row whose free respec was spent
     path-respec-at: 1785939001233
     pending-wars:
       <other-country-uuid>: 1785990000000   # when a war under notice starts

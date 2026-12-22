@@ -106,6 +106,10 @@ public final class CountriesPlugin extends JavaPlugin {
 
         EraManager eras = new EraManager(registry, countries, eraMessages);
         PathManager paths = new PathManager(pathRegistry, countries, claims, pathMessages);
+        int migrated = paths.migrateLegacyPicks();
+        if (migrated > 0) {
+            getLogger().info("Moved the path picks of " + migrated + " countries onto the branch trees");
+        }
         eras.setPaths(paths);
 
         Services services = new Services(this, config, messages, eraMessages, pathMessages,

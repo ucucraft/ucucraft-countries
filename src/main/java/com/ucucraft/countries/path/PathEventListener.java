@@ -62,9 +62,9 @@ public final class PathEventListener implements Listener {
         if (paths.registry().leaderOnly() && !country.isLeader(player.getUniqueId())) {
             return;
         }
-        List<PathTier> open = paths.registry().openPicks(country);
-        if (!open.isEmpty()) {
-            lang.send(player, "path-picks-waiting", "count", String.valueOf(open.size()));
+        int open = paths.registry().openPicks(country);
+        if (open > 0) {
+            lang.send(player, "path-points-waiting", "count", String.valueOf(open));
         }
     }
 }

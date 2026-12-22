@@ -23,7 +23,8 @@ public final class Country {
     private final Set<UUID> wars = new LinkedHashSet<>();
     private final Set<String> completedCriteria = new LinkedHashSet<>();
     private final Map<String, Long> abilityCooldowns = new LinkedHashMap<>();
-    private final Map<String, String> pathPicks = new LinkedHashMap<>();
+    private final Set<String> pathNodes = new LinkedHashSet<>();
+    private final Map<String, String> legacyPathPicks = new LinkedHashMap<>();
     private final Map<Integer, ItemStack> relics = new java.util.TreeMap<>();
     private final Map<Integer, Long> relicEmptied = new java.util.TreeMap<>();
     private final Map<UUID, Long> pendingWars = new LinkedHashMap<>();
@@ -211,9 +212,14 @@ public final class Country {
         this.shieldUntil = shieldUntil;
     }
 
-    /** Milestone era id to the branch id the country picked there. */
-    public Map<String, String> getPathPicks() {
-        return pathPicks;
+    /** Ids of the branch tree nodes the country took, in the order it took them. */
+    public Set<String> getPathNodes() {
+        return pathNodes;
+    }
+
+    /** Picks saved before the tree (milestone era id to branch id), waiting to be turned into nodes. */
+    public Map<String, String> getLegacyPathPicks() {
+        return legacyPathPicks;
     }
 
     /** Era index of the milestone whose free respec was spent; -1 when none was. */

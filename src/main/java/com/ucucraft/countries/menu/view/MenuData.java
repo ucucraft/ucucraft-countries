@@ -128,10 +128,18 @@ public interface MenuData {
     }
 
     /** How a branch node stands for the viewer's country. */
-    enum NodeState { TAKEN, OPEN, PASSED, LOCKED, CAPSTONE_LOCKED }
+    enum NodeState { TAKEN, OPEN, NO_POINTS, NEEDS_PARENT, LOCKED }
 
-    /** One node of the tree; era is the milestone era id used by /path pick. */
-    record PathNode(String era, Component name, List<Component> lines, NodeState state) {
+    /**
+     * One node of a branch tree.
+     *
+     * @param id      node id used by /path pick
+     * @param column  index of its era among the tree's rows (milestones)
+     * @param parents indexes, in the branch's node list, of the nodes it needs (any one)
+     * @param needs   names of those nodes joined with "or"; null for a root
+     */
+    record PathNode(String id, int column, Component name, List<Component> lines, List<Integer> parents,
+                    Component needs, NodeState state) {
     }
 
     record PathBranchRow(String id, Component name, int picks, List<PathNode> nodes) {
@@ -141,6 +149,9 @@ public interface MenuData {
      * The viewer's country's branch tree.
      *
      * @param title       the branch title the country holds, or null
+     * @param titlePicks  nodes in one branch that earn its title
+     * @param pointsLeft  path points not spent yet
+     * @param points      path points earned so far
      * @param lockedKey   lang key explaining why the viewer can't pick or respec; null when they can
      * @param respecFree  the next respec is free
      * @param respecCost  what a paid respec costs, as text
@@ -148,8 +159,8 @@ public interface MenuData {
      * @param respecBlockedKey lang key explaining why no respec is possible now (war, nothing picked); null when it is
      */
     record PathTree(Component path, List<Component> milestones, List<PathBranchRow> branches, Component title,
-                    int capstoneRequires, String lockedKey, boolean respecFree, String respecCost, long respecWait,
-                    String respecBlockedKey) {
+                    int titlePicks, int pointsLeft, int points, String lockedKey, boolean respecFree,
+                    String respecCost, long respecWait, String respecBlockedKey) {
     }
 
     record Ability(String id, Component name, long cooldownSeconds) {

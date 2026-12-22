@@ -49,6 +49,27 @@ public final class Path {
         return null;
     }
 
+    /** The branch node with that id, in any branch, or null. */
+    public PathTier node(String id) {
+        for (PathBranch branch : branches) {
+            PathTier node = branch.node(id);
+            if (node != null) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    /** The branch a node belongs to, or null. */
+    public PathBranch branchOf(String nodeId) {
+        for (PathBranch branch : branches) {
+            if (branch.node(nodeId) != null) {
+                return branch;
+            }
+        }
+        return null;
+    }
+
     /** The trunk: tiers every country on the path gets, ordered by the era that unlocks them. */
     public List<PathTier> getTiers() {
         return tiers;
