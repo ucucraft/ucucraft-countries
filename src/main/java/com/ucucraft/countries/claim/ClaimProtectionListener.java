@@ -70,10 +70,42 @@ public final class ClaimProtectionListener implements Listener {
         return owner;
     }
 
+    /** True when the player's country is allied with the owner and the owner lets its allies do this. */
+    private boolean allyAllowed(Player player, Country owner, RaidAction action) {
+        Country own = services.countries.getByPlayer(player.getUniqueId());
+        return own != null && owner.isAllied(own.getId())
+                && AllyAccess.of(owner, own.getId(), services.config.allianceDefaultAccess()).permits(action);
+    }
+
+    /** The alliance holding the chunk when the player is no citizen of one of its members, else null. */
+    private com.ucucraft.countries.alliance.Alliance foreignAlliance(Player player, ChunkPos pos) {
+        if (!services.config.claimProtectionEnabled() || player.hasPermission(BYPASS_PERMISSION)) {
+            return null;
+        }
+        com.ucucraft.countries.alliance.Alliance alliance = services.alliances.byId(services.claims.allianceOf(pos));
+        if (alliance == null) {
+            return null;
+        }
+        Country own = services.countries.getByPlayer(player.getUniqueId());
+        return own != null && alliance.isMember(own.getId()) ? null : alliance;
+    }
+
+    /** Alliance land, or land some country owns. */
+    private boolean claimed(Block block) {
+        ChunkPos pos = ChunkPos.of(block.getLocation());
+        return services.claims.ownerOf(pos) != null || services.claims.allianceOf(pos) != null;
+    }
+
     /** True when the outsider is stopped; open land lets raiders through within the allow switches. */
     private boolean blocked(Player player, Block block, RaidAction action) {
-        Country owner = restrictedOwner(player, ChunkPos.of(block.getLocation()));
-        if (owner == null || services.raids.permits(player, owner, action)) {
+        ChunkPos pos = ChunkPos.of(block.getLocation());
+        com.ucucraft.countries.alliance.Alliance alliance = foreignAlliance(player, pos);
+        if (alliance != null) {
+            notifyKey(player, "claim-protected-alliance", "alliance", alliance.getName());
+            return true;
+        }
+        Country owner = restrictedOwner(player, pos);
+        if (owner == null || allyAllowed(player, owner, action) || services.raids.permits(player, owner, action)) {
             return false;
         }
         notify(player, owner, services.raids.denyKey(player, owner, action));
@@ -81,21 +113,25 @@ public final class ClaimProtectionListener implements Listener {
     }
 
     /** The outsider owner of the block's land when the action went through as a raid, else null. */
-    private Country raided(Player player, Block block) {
+    private Country raided(Player player, Block block, RaidAction action) {
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
         Country owner = ownerId != null ? services.countries.getById(ownerId) : null;
-        return owner == null || services.raids.exempt(player, owner) ? null : owner;
+        return owner == null || services.raids.exempt(player, owner) || allyAllowed(player, owner, action) ? null : owner;
     }
 
     private void notify(Player player, Country owner, String key) {
+        String name = owner != null ? owner.getName() : services.messages.text("claim-wilderness");
+        notifyKey(player, key, "country", name);
+    }
+
+    private void notifyKey(Player player, String key, String... placeholders) {
         long now = System.currentTimeMillis();
         Long last = lastMessage.get(player.getUniqueId());
         if (last != null && now - last < 1500L) {
             return;
         }
         lastMessage.put(player.getUniqueId(), now);
-        String name = owner != null ? owner.getName() : services.messages.text("claim-wilderness");
-        services.messages.send(player, key, "country", name);
+        services.messages.send(player, key, placeholders);
     }
 
     private static boolean isContainer(Block block) {
@@ -181,6 +217,9 @@ public final class ClaimProtectionListener implements Listener {
 
     /** Vanilla explosions spare claimed land unless it is open and the explosions switch is on. */
     private boolean spared(Block block) {
+        if (services.claims.allianceOf(ChunkPos.of(block.getLocation())) != null) {
+            return true;
+        }
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
         if (ownerId == null) {
             return false;
@@ -214,6 +253,9 @@ public final class ClaimProtectionListener implements Listener {
         }
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(event.getBlock().getLocation()));
         if (ownerId == null) {
+            if (claimed(event.getBlock())) {
+                event.setCancelled(true);
+            }
             return;
         }
         Player player = event.getPlayer();
@@ -231,7 +273,7 @@ public final class ClaimProtectionListener implements Listener {
         if (!services.config.claimProtectionFire()) {
             return;
         }
-        if (services.claims.ownerOf(ChunkPos.of(event.getBlock().getLocation())) != null) {
+        if (claimed(event.getBlock())) {
             event.setCancelled(true);
         }
     }
@@ -241,7 +283,7 @@ public final class ClaimProtectionListener implements Listener {
         if (!services.config.claimProtectionFire() || event.getSource().getType() != org.bukkit.Material.FIRE) {
             return;
         }
-        if (services.claims.ownerOf(ChunkPos.of(event.getBlock().getLocation())) != null) {
+        if (claimed(event.getBlock())) {
             event.setCancelled(true);
         }
     }
@@ -251,7 +293,7 @@ public final class ClaimProtectionListener implements Listener {
         if (!services.config.claimProtectionMobGriefing() || event.getEntity() instanceof Player) {
             return;
         }
-        if (services.claims.ownerOf(ChunkPos.of(event.getBlock().getLocation())) != null) {
+        if (claimed(event.getBlock())) {
             event.setCancelled(true);
         }
     }
@@ -262,11 +304,12 @@ public final class ClaimProtectionListener implements Listener {
     public void recordBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
         Block block = event.getBlock();
-        Country owner = raided(player, block);
+        RaidAction action = isContainer(block) ? RaidAction.BREAK_CONTAINER : RaidAction.BREAK;
+        Country owner = raided(player, block, action);
         if (owner == null) {
             return;
         }
-        services.raids.acted(player, owner, isContainer(block) ? RaidAction.BREAK_CONTAINER : RaidAction.BREAK);
+        services.raids.acted(player, owner, action);
         if (services.raids.settings().restoreEnabled()) {
             event.setDropItems(false);
             event.setExpToDrop(0);
@@ -280,7 +323,7 @@ public final class ClaimProtectionListener implements Listener {
     public void recordPlace(BlockPlaceEvent event) {
         Player player = event.getPlayer();
         Block block = event.getBlockPlaced();
-        Country owner = raided(player, block);
+        Country owner = raided(player, block, RaidAction.PLACE);
         if (owner == null) {
             return;
         }
@@ -297,16 +340,16 @@ public final class ClaimProtectionListener implements Listener {
                 || !isProtectedInteraction(event.getClickedBlock())) {
             return;
         }
-        Country owner = raided(event.getPlayer(), event.getClickedBlock());
+        RaidAction action = isContainer(event.getClickedBlock()) ? RaidAction.CONTAINER : RaidAction.DOOR;
+        Country owner = raided(event.getPlayer(), event.getClickedBlock(), action);
         if (owner != null) {
-            services.raids.acted(event.getPlayer(), owner,
-                    isContainer(event.getClickedBlock()) ? RaidAction.CONTAINER : RaidAction.DOOR);
+            services.raids.acted(event.getPlayer(), owner, action);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordBucket(PlayerBucketEmptyEvent event) {
-        Country owner = raided(event.getPlayer(), event.getBlock());
+        Country owner = raided(event.getPlayer(), event.getBlock(), RaidAction.BUCKET);
         if (owner != null) {
             services.raids.acted(event.getPlayer(), owner, RaidAction.BUCKET);
         }
@@ -315,7 +358,7 @@ public final class ClaimProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void recordHanging(HangingBreakByEntityEvent event) {
         if (event.getRemover() instanceof Player player) {
-            Country owner = raided(player, event.getEntity().getLocation().getBlock());
+            Country owner = raided(player, event.getEntity().getLocation().getBlock(), RaidAction.ENTITY);
             if (owner != null) {
                 services.raids.acted(player, owner, RaidAction.ENTITY);
             }
@@ -370,7 +413,20 @@ public final class ClaimProtectionListener implements Listener {
         }
         ChunkPos pos = ChunkPos.of(defender.getLocation());
         UUID ownerId = services.claims.ownerOf(pos);
-        if (ownerId == null || defender.hasPermission(BYPASS_PERMISSION) || attacker.hasPermission(BYPASS_PERMISSION)) {
+        if (defender.hasPermission(BYPASS_PERMISSION) || attacker.hasPermission(BYPASS_PERMISSION)) {
+            return;
+        }
+        if (ownerId == null) {
+            com.ucucraft.countries.alliance.Alliance alliance = services.alliances.byId(services.claims.allianceOf(pos));
+            if (alliance != null && !"always-allowed".equals(services.config.claimPvpMode())) {
+                Country a = services.countries.getByPlayer(attacker.getUniqueId());
+                Country d = services.countries.getByPlayer(defender.getUniqueId());
+                boolean war = a != null && d != null && a.isAtWar(d.getId());
+                if ("always-blocked".equals(services.config.claimPvpMode()) || !war) {
+                    event.setCancelled(true);
+                    notifyKey(attacker, "claim-protected-alliance-pvp", "alliance", alliance.getName());
+                }
+            }
             return;
         }
         Country owner = services.countries.getById(ownerId);

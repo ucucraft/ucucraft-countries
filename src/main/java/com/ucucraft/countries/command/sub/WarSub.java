@@ -51,6 +51,11 @@ public final class WarSub implements SubCommand {
                             Math.max(0, own.getPendingWars().get(target.getId()) - System.currentTimeMillis())));
             return;
         }
+        com.ucucraft.countries.alliance.Alliance bloc = services.alliances.of(own.getId());
+        if (bloc != null && bloc.isMember(target.getId())) {
+            services.messages.send(player, "war-same-alliance", "country", target.getName(), "alliance", bloc.getName());
+            return;
+        }
         if (own.isAllied(target.getId())) {
             services.countries.unally(own, target);
         }

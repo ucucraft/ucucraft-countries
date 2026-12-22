@@ -75,6 +75,20 @@ public final class DynmapHook {
                 applyLoop(id, label, color, loop);
             }
         }
+        if (services.alliances != null) {
+            for (com.ucucraft.countries.alliance.Alliance alliance : services.alliances.all()) {
+                Set<ChunkPos> land = services.claims.allianceClaims(alliance.getId());
+                int color = Math.floorMod(alliance.getId().hashCode(), PALETTE.length);
+                String label = services.config.dynmapLabelFormat().replace("{country}", alliance.getName())
+                        .replace("{rating}", "").replace("{tier}", "").trim();
+                int index = 0;
+                for (ChunkOutline.Loop loop : ChunkOutline.trace(land)) {
+                    String id = "alliance_" + alliance.getId() + "_" + (index++);
+                    keep.add(id);
+                    applyLoop(id, label, PALETTE[color], loop);
+                }
+            }
+        }
         for (AreaMarker marker : markerSet.getAreaMarkers()) {
             if (!keep.contains(marker.getMarkerID())) {
                 marker.deleteMarker();

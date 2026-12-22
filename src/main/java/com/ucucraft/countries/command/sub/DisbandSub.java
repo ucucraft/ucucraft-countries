@@ -41,6 +41,7 @@ public final class DisbandSub implements SubCommand {
         country.getRelics().clear();
         services.vaults.save();
         services.claims.releaseAll(country);
+        services.alliances.countryGone(country);
         if (services.raids != null) {
             services.raids.forget(country);
         }

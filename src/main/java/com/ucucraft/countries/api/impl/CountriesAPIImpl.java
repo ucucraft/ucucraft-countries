@@ -84,11 +84,21 @@ public final class CountriesAPIImpl implements CountriesAPI {
     @Override
     public boolean canBuild(UUID playerId, ChunkPos pos) {
         UUID owner = services.claims.ownerOf(pos);
+        Country country = services.countries.getByPlayer(playerId);
         if (owner == null) {
+            var alliance = services.alliances.byId(services.claims.allianceOf(pos));
+            return alliance == null || (country != null && alliance.isMember(country.getId()));
+        }
+        if (country == null) {
+            return false;
+        }
+        if (country.getId().equals(owner)) {
             return true;
         }
-        Country country = services.countries.getByPlayer(playerId);
-        return country != null && country.getId().equals(owner);
+        Country landOwner = services.countries.getById(owner);
+        return landOwner != null && landOwner.isAllied(country.getId())
+                && com.ucucraft.countries.claim.AllyAccess.of(landOwner, country.getId(),
+                        services.config.allianceDefaultAccess()).permits(com.ucucraft.countries.raid.RaidAction.PLACE);
     }
 
     @Override

@@ -15,6 +15,7 @@ import org.jetbrains.annotations.NotNull;
 import com.ucucraft.countries.Services;
 import com.ucucraft.countries.command.sub.AcceptSub;
 import com.ucucraft.countries.command.sub.AllianceSub;
+import com.ucucraft.countries.command.sub.BlocSub;
 import com.ucucraft.countries.command.sub.ClaimSub;
 import com.ucucraft.countries.command.sub.CreateSub;
 import com.ucucraft.countries.command.sub.DisbandSub;
@@ -61,6 +62,7 @@ public final class CountryCommand implements TabExecutor {
         register(new VaultSub(services));
         register(new com.ucucraft.countries.command.sub.RelicSub(services));
         register(new AllianceSub(services));
+        register(new BlocSub(services));
         register(new WarSub(services));
         register(new PeaceSub(services));
         register(new com.ucucraft.countries.command.sub.RaidSub(services));
@@ -144,7 +146,7 @@ public final class CountryCommand implements TabExecutor {
         services.messages.sendRaw(player, "help-header");
         for (String key : new String[]{"create", "invite", "accept", "leave",
                 "disband", "rename", "info", "list", "registry", "promote", "demote", "kick", "flag",
-                "era", "path", "claim", "unclaim", "map", "vault", "relic", "ally", "war", "peace", "raid", "rating"}) {
+                "era", "path", "claim", "unclaim", "map", "vault", "relic", "ally", "alliance", "war", "peace", "raid", "rating"}) {
             services.messages.sendRaw(player, "help-" + key);
         }
         if (player.hasPermission(AdminCommand.ADMIN)) {

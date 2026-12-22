@@ -33,6 +33,14 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country claim [x z]` | Claim the chunk you are standing in, or the given chunk within `claim.remote-radius`. |
 | `/country unclaim [x z]` | Release the chunk you are standing in, or the given chunk. |
 | `/country map` | Open the land map. |
+| `/country ally <invite\|accept\|disband\|list> [country]` | Propose, accept, end or list two-country alliances (leader only, except `list`). |
+| `/country ally access [country] [none\|doors\|build\|containers]` | Without arguments, list what each ally may do on your land; with them, set it for one ally (leader only). |
+| `/country alliance create <name>` | Found a named alliance of several countries (leader only). |
+| `/country alliance invite <country>` / `accept [alliance]` | Invite a country in (lasts `alliances.invite-seconds`) / join one that invited you. Joining allies you with every member (leaders only). |
+| `/country alliance leave` / `kick <country>` / `disband` | Leave; the founding country may also remove a member or disband. Below two members the alliance dissolves and its land goes wild. |
+| `/country alliance info [alliance]` / `list` | Members and common land / every alliance. |
+| `/country alliance claim [x z]` / `unclaim [x z]` | Claim or release common alliance land (needs the `claim` rank permission). |
+| `/country war <country>` / `/country peace <country>` | Declare war / offer or accept peace (leader only). |
 | `/country raid` | Whether your land can be raided right now: state, grace or shield time left, defenders, intruders, damage waiting to be restored. |
 | `/country rating [player]` | A player's social rating and their country's. |
 | `/country ui size <0.5-1.5>` | Make your own menu panel smaller or larger. |
@@ -101,7 +109,8 @@ and `requirement.<id>` (main file). The bundled `uk` files translate all of them
 - `lang/<language>.yml`, `lang/eras/<language>.yml`, `lang/paths/<language>.yml` —
   every player-facing message (MiniMessage formatted).
 
-Countries persist to `countries.yml`, land to `claims.yml`; invites live in memory only.
+Countries persist to `countries.yml`, land to `claims.yml` (`claims`, `outposts` and
+`alliance-claims`), named alliances to `alliances.yml`; invites live in memory only.
 
 ### Land claims
 
@@ -110,6 +119,33 @@ A country's chunk allowance comes from its era when that era defines one
 `claim.base-limit + claim.per-member-bonus × members` in `config.yml`; path `claim-limit`
 buffs are added on top. A base limit of `0` means unlimited. With `claim.require-adjacent`
 enabled the first claim can go anywhere and every later one must touch existing land.
+
+#### Outposts
+
+A claim that touches neither the homeland nor an outpost founds an **outpost**, such as a fort on
+another island. Outposts have an allowance of their own: the highest era under `outposts.by-era`
+that the country has reached sets how many separate outposts it may hold (`count`) and how many
+chunks they may have between them (`chunks`); a new outpost must also be `outposts.min-distance`
+chunks from the homeland. Claims touching an outpost grow it; claims touching the homeland count
+against the main allowance even when they also touch an outpost. A country that releases its whole
+homeland founds a new one with its next free-standing claim. Outposts are country land in every
+other way: protected, raidable and shown in the country's colour.
+
+#### Alliances and shared land
+
+Allies may act on each other's land as far as the land's owner allows:
+`alliances.default-access` (`build` out of the box: doors, blocks and buckets, but no chests) until
+the leader sets a level per ally with `/country ally access`. Allies never count as raiders.
+
+A **named alliance** (`/country alliance`) groups several countries; joining it allies a country
+with every member, and members can't break off from each other with `/country ally disband` while
+in it. With `alliances.land.min-members` members it may claim **common land**, up to
+`alliances.land.chunks-per-member` × members. The first chunk can go anywhere; later ones must
+touch alliance land or a member's land. Citizens of every member country may build and open chests
+there, and no one else may; it is never raided, breach charges don't harm it, explosions, fire and
+mob griefing are blocked, and PvP follows `claim.protection.pvp`. Alliance land shows on the land
+map (green for members), on Dynmap and as an entry title. An alliance left with one member
+dissolves and its land goes back to the wild; a disbanded country leaves its alliance.
 
 Claimed land is protected out of the box (`claim.protection.*`: building, containers,
 buckets, explosions, fire, mob griefing, and PvP in `war-only` mode by default) and the same
@@ -221,7 +257,9 @@ configurable via `placeholders.identifier` (default `country`).
 | `%country_era%` / `%country_era_index%` | Current era display / index. |
 | `%country_path%` / `%country_path_id%` | Chosen path display / id. |
 | `%country_path_tiers%` | Number of unlocked path tiers. |
-| `%country_chunks%` / `%country_chunk_limit%` | Chunks owned / allowance. |
+| `%country_chunks%` / `%country_chunk_limit%` | Homeland chunks / allowance. |
+| `%country_outposts%` / `%country_outpost_chunks%` | Separate outposts / chunks they hold. |
+| `%country_alliance%` | Name of the country's named alliance, or none. |
 | `%country_here%` | Country owning the chunk the player stands in. |
 | `%country_has_country%` | `true` / `false`. |
 | `%country_rank%` | The player's rank in their country. |

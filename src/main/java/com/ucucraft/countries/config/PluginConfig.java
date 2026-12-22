@@ -88,6 +88,55 @@ public final class PluginConfig {
         return Math.max(0, cfg().getInt("claim.remote-radius", 7));
     }
 
+    // ---- outposts ----
+
+    public boolean outpostsEnabled() {
+        return cfg().getBoolean("outposts.enabled", true);
+    }
+
+    public int outpostMinDistance() {
+        return Math.max(0, cfg().getInt("outposts.min-distance", 6));
+    }
+
+    /** Era id to {outposts allowed, chunks they may share}, as listed under outposts.by-era. */
+    public java.util.Map<String, int[]> outpostsByEra() {
+        java.util.Map<String, int[]> out = new java.util.LinkedHashMap<>();
+        org.bukkit.configuration.ConfigurationSection section = cfg().getConfigurationSection("outposts.by-era");
+        if (section != null) {
+            for (String era : section.getKeys(false)) {
+                out.put(era, new int[] {Math.max(0, section.getInt(era + ".count")),
+                        Math.max(0, section.getInt(era + ".chunks"))});
+            }
+        }
+        return out;
+    }
+
+    // ---- alliances ----
+
+    public String allianceDefaultAccess() {
+        return cfg().getString("alliances.default-access", "build");
+    }
+
+    public int allianceNameMaxLength() {
+        return Math.max(3, cfg().getInt("alliances.name-max-length", 24));
+    }
+
+    public long allianceInviteSeconds() {
+        return Math.max(10, cfg().getLong("alliances.invite-seconds", 300));
+    }
+
+    public boolean allianceLandEnabled() {
+        return cfg().getBoolean("alliances.land.enabled", true);
+    }
+
+    public int allianceChunksPerMember() {
+        return Math.max(0, cfg().getInt("alliances.land.chunks-per-member", 6));
+    }
+
+    public int allianceMinMembers() {
+        return Math.max(1, cfg().getInt("alliances.land.min-members", 2));
+    }
+
     public boolean claimRequireAdjacent() {
         return cfg().getBoolean("claim.require-adjacent", true);
     }

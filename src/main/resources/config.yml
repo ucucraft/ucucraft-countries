@@ -98,6 +98,39 @@ claim:
       # Allow members of the same country to fight each other on their own land.
       friendly-fire: false
 
+# Outposts: land that does not touch the homeland, such as a fort on another island. A claim that
+# touches neither your homeland nor one of your outposts founds a new outpost. Outposts have their
+# own chunk allowance, separate from the homeland's; the highest era listed here that the country
+# has reached sets how many outposts it may hold and how many chunks they may have between them.
+outposts:
+  enabled: true
+  # A new outpost must be at least this many chunks from your homeland.
+  min-distance: 6
+  by-era:
+    iron-age: {count: 1, chunks: 9}
+    gold-age: {count: 2, chunks: 20}
+    gunpowder-age: {count: 3, chunks: 32}
+    diamond-age: {count: 3, chunks: 45}
+    netherite-age: {count: 4, chunks: 64}
+
+# Alliances: named groups of allied countries (/country alliance) that can hold common land, where
+# the citizens of every member country may build and open chests.
+alliances:
+  # What the citizens of an ally may do on your land until your leader sets it with
+  # /country ally access <country> <level>: none, doors, build (doors, blocks, buckets) or
+  # containers (build and chests). Allies never count as raiders.
+  default-access: build
+  # Longest alliance name; the same letters as country names are allowed.
+  name-max-length: 24
+  # Seconds an invitation to join an alliance stays open.
+  invite-seconds: 300
+  land:
+    enabled: true
+    # Common chunks the alliance may hold for each member country.
+    chunks-per-member: 6
+    # Member countries an alliance needs before it can claim land.
+    min-members: 2
+
 # Raids. Land is closed (fully protected) unless it is open: while at least defenders.min
 # citizens who aren't AFK stand on it or within defenders.radius-chunks of it, and for
 # linger-seconds after the last one leaves or logs out. Outsiders may then raid it within

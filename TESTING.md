@@ -110,3 +110,16 @@ Tried on a local server with a real client: in the Stone Age redstone dust was r
 - [ ] Prospector's Idol raises ore drops and Drowned Bell gives luck and water breathing in own claims, also for a country without a path
 - [ ] Pale Censer's war notice adds to a path's notice
 - [ ] Raids never touch the shrine
+
+### Alliances, ally access and outposts
+
+**Kind:** Needs testing · **Environment:** scratch Paper 26.4 server with Dynmap, two or three real clients
+
+Bots ran these on a local test server: every `/country ally access` level (build lets an ally place, doors refuses it, containers opens chests, build refuses chests); founding, invite, accept, leave, founder-only kick and dissolve of a named alliance, with members allied pairwise on joining; `/country ally disband` refused inside the alliance; alliance land claimed, refused to an outsider with the alliance message, open to members, released on dissolve; outposts locked before the Iron Age, founded, grown, capped at the era's count and chunks, and refused closer than `outposts.min-distance`; everything kept across a restart. The menu map, Dynmap, entry titles, PvP on alliance land and war on a fellow member were not tried in a client.
+
+- [ ] `/country map` shows alliance land green for members and as foreign land for others, and offers far chunks as claimable only when an outpost would go through
+- [ ] Dynmap draws alliance land with the alliance's name, and outposts in the country's colour
+- [ ] Walking onto alliance land shows its title; PvP there follows `claim.protection.pvp`
+- [ ] Breach charges, TNT, fire and creepers leave alliance land alone
+- [ ] `/country war` on a fellow alliance member is refused
+- [ ] An outpost on another island can be raided like the homeland, and allies with `build` access building there are not logged as raid damage

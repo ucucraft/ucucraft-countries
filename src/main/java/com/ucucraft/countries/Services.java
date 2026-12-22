@@ -36,6 +36,7 @@ public final class Services {
     public com.ucucraft.countries.rating.RatingManager ratings;
     public com.ucucraft.countries.relic.RelicManager relics;
     public com.ucucraft.countries.raid.BreachCharge breach;
+    public com.ucucraft.countries.alliance.AllianceManager alliances;
 
     public Services(Plugin plugin, PluginConfig config, Messages messages, Messages eraMessages,
                     Messages pathMessages, CountryManager countries, InviteManager invites,

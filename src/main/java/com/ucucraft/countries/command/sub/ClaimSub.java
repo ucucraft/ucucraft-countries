@@ -31,17 +31,42 @@ public final class ClaimSub implements SubCommand {
         if (pos == null) {
             return;
         }
+        int outpostsBefore = services.claims.outpostCount(country.getId());
         Result result = services.claims.claim(country, pos);
+        int[] outposts = services.claims.outpostLimits(country);
         switch (result) {
-            case OK -> services.messages.send(player, "claim-success",
-                    "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()),
-                    "world", pos.world(),
-                    "used", String.valueOf(services.claims.count(country.getId())),
-                    "limit", Claims.limitText(services, services.claims.limit(country)));
+            case OK -> {
+                if (!services.claims.isOutpost(country.getId(), pos)) {
+                    services.messages.send(player, "claim-success",
+                            "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()),
+                            "world", pos.world(),
+                            "used", String.valueOf(services.claims.count(country.getId())),
+                            "limit", Claims.limitText(services, services.claims.limit(country)));
+                } else {
+                    boolean founded = services.claims.outpostCount(country.getId()) > outpostsBefore;
+                    services.messages.send(player, founded ? "claim-outpost-founded" : "claim-outpost-success",
+                            "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()),
+                            "used", String.valueOf(services.claims.outpostChunks(country.getId())),
+                            "limit", String.valueOf(outposts[1]),
+                            "outposts", String.valueOf(services.claims.outpostCount(country.getId())),
+                            "max", String.valueOf(outposts[0]));
+                }
+            }
+            case OUTPOSTS_LOCKED -> {
+                var era = services.claims.firstOutpostEra();
+                services.messages.send(player, "claim-outposts-locked",
+                        "era", era != null ? era.getDisplay() : "?");
+            }
+            case OUTPOSTS_FULL -> services.messages.send(player, "claim-outposts-full",
+                    "max", String.valueOf(outposts[0]));
+            case OUTPOST_LIMIT -> services.messages.send(player, "claim-outpost-limit",
+                    "limit", String.valueOf(outposts[1]));
+            case OUTPOST_TOO_CLOSE -> services.messages.send(player, "claim-outpost-too-close",
+                    "distance", String.valueOf(services.config.outpostMinDistance()));
             case WORLD_DISABLED -> services.messages.send(player, "claim-world-disabled", "world", pos.world());
             case ALREADY_OWNED -> services.messages.send(player, "claim-already-owned");
             case TAKEN -> services.messages.send(player, "claim-taken",
-                    "country", Claims.ownerName(services, services.claims.ownerOf(pos)));
+                    "country", Claims.landName(services, pos));
             case LIMIT_REACHED -> services.messages.send(player, "claim-limit-reached",
                     "limit", Claims.limitText(services, services.claims.limit(country)));
             case NOT_ADJACENT -> services.messages.send(player, "claim-not-adjacent");

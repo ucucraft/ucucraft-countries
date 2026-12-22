@@ -94,6 +94,16 @@ public final class CountryStorage {
             country.setFounded(section.getLong("founded", 0));
             country.setGraceEnded(section.getBoolean("grace-ended", false));
             country.setShieldUntil(section.getLong("shield-until", 0));
+            ConfigurationSection access = section.getConfigurationSection("ally-access");
+            if (access != null) {
+                for (String ally : access.getKeys(false)) {
+                    try {
+                        country.getAllyAccess().put(UUID.fromString(ally), access.getString(ally));
+                    } catch (IllegalArgumentException ignored) {
+                        // a broken id is dropped
+                    }
+                }
+            }
             for (String node : section.getStringList("path-nodes")) {
                 country.getPathNodes().add(node.toLowerCase());
             }
@@ -173,6 +183,9 @@ public final class CountryStorage {
             yaml.set(path + ".era-since", country.getEraSince());
             yaml.set(path + ".path", country.getPathId());
             yaml.set(path + ".path-since", country.getPathSince());
+            for (Map.Entry<UUID, String> access : country.getAllyAccess().entrySet()) {
+                yaml.set(path + ".ally-access." + access.getKey(), access.getValue());
+            }
             if (!country.getPathNodes().isEmpty()) {
                 yaml.set(path + ".path-nodes", new java.util.ArrayList<>(country.getPathNodes()));
             }

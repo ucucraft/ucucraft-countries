@@ -116,7 +116,8 @@ diplomacy:
 | `diplomacy.invite-duration-seconds` | `60` | Lifetime of a pending alliance invite or peace offer. |
 
 Wars and alliances themselves are permanent until `/country peace` or `/country ally disband`;
-declaring war on an ally breaks the alliance automatically.
+declaring war on an ally breaks the alliance automatically. Named alliances and what allies may do
+on your land are under [Alliances](#alliances).
 
 ## Announcements
 
@@ -248,6 +249,59 @@ claim:
 
 Only the **defender's** chunk matters, and unclaimed land is never restricted. Path `damage`
 buffs apply on top of whatever survives these rules.
+
+## Outposts
+
+```yaml
+outposts:
+  enabled: true
+  min-distance: 6
+  by-era:
+    iron-age: {count: 1, chunks: 9}
+    gold-age: {count: 2, chunks: 20}
+    gunpowder-age: {count: 3, chunks: 32}
+    diamond-age: {count: 3, chunks: 45}
+    netherite-age: {count: 4, chunks: 64}
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `outposts.enabled` | `true` | Whether claims away from the homeland may found outposts. Off, such claims fail as "must touch your land". |
+| `outposts.min-distance` | `6` | Fewest chunks (the larger of the x and z gaps) between a new outpost and the nearest homeland chunk. |
+| `outposts.by-era.<era>.count` | see above | Separate outposts a country may hold from that era on. The highest listed era the country has reached applies; before the first, none. |
+| `outposts.by-era.<era>.chunks` | see above | Chunks all its outposts may hold between them. Separate from the homeland allowance in [Land claims](#land-claims). |
+
+Outposts only exist with `claim.require-adjacent: true`; without it every claim counts as homeland.
+A claim touching the homeland is homeland, one touching an outpost grows that outpost, and one
+touching neither founds a new outpost. Releasing chunks can split an outpost in two; that counts as
+two outposts for the next new one.
+
+## Alliances
+
+```yaml
+alliances:
+  default-access: build
+  name-max-length: 24
+  invite-seconds: 300
+  land:
+    enabled: true
+    chunks-per-member: 6
+    min-members: 2
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `alliances.default-access` | `build` | What an ally's citizens may do on a country's land until its leader sets a level with `/country ally access`: `none`, `doors` (doors, trapdoors, gates, buttons, levers), `build` (doors, blocks, buckets, frames and stands) or `containers` (build and chests). |
+| `alliances.name-max-length` | `24` | Longest named-alliance name. The minimum length and allowed letters are the country ones (`country.name-*`). |
+| `alliances.invite-seconds` | `300` | How long an invitation into a named alliance stays open. Memory-only. |
+| `alliances.land.enabled` | `true` | Whether named alliances may hold common land. |
+| `alliances.land.chunks-per-member` | `6` | Common chunks an alliance may hold per member country. |
+| `alliances.land.min-members` | `2` | Members an alliance needs before it may claim. |
+
+Alliance land is protected like closed country land at all times: only citizens of member countries
+may build or open containers, it never opens to raids, and breach charges, explosions, fire and mob
+griefing leave it alone. PvP on it follows `claim.protection.pvp`. A setting of the same level as
+`default-access` is stored as "default", so changing `default-access` later moves those allies too.
 
 ## Raids
 
@@ -520,8 +574,9 @@ distance, controls, interruption rules, sounds, colours) live in `ui.yml`. Their
 
 | File | Contents |
 | --- | --- |
-| `countries.yml` | One block per country: id, name, leader, members, trusted, `ranks` (member → rank id, lowest rank omitted), `flag` (Base64 item), allies, wars, completed criteria, `era`, `era-since`, `path`, `path-since`, `ability-cooldowns`, `founded`, `grace-ended`, `shield-until`. |
-| `claims.yml` | Claimed chunks per country id. |
+| `countries.yml` | One block per country: id, name, leader, members, trusted, `ranks` (member → rank id, lowest rank omitted), `flag` (Base64 item), allies, `ally-access` (ally id → level, only where it differs from the default), wars, completed criteria, `era`, `era-since`, `path`, `path-since`, `ability-cooldowns`, `founded`, `grace-ended`, `shield-until`. |
+| `claims.yml` | `claims`: chunks per country id; `outposts`: which of those chunks are outposts; `alliance-claims`: common land per alliance id. |
+| `alliances.yml` | Named alliances: name, founding country, creation time and member country ids. |
 | `vaults.yml` | Vault contents per country id. |
 | `ratings.yml` | Each player's rating and the time its daily growth counts from; when each pair of countries last signed a treaty. Saved every 5 minutes and on shutdown. |
 | `restore.yml` | Raid damage waiting to be restored. Saved every 5 minutes and on shutdown; pending blocks get a restore time on the next start. |

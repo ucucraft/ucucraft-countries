@@ -27,22 +27,31 @@ public final class ClaimStorage {
         this.file = new File(plugin.getDataFolder(), "claims.yml");
     }
 
-    public Map<UUID, Set<ChunkPos>> loadAll() {
-        Map<UUID, Set<ChunkPos>> result = new LinkedHashMap<>();
+    /** Country land, the part of it that is outposts, and alliance land, each keyed by owner id. */
+    public record Data(Map<UUID, Set<ChunkPos>> countries, Map<UUID, Set<ChunkPos>> outposts,
+                       Map<UUID, Set<ChunkPos>> alliances) {
+    }
+
+    public Data loadAll() {
         if (!file.exists()) {
-            return result;
+            return new Data(new LinkedHashMap<>(), new LinkedHashMap<>(), new LinkedHashMap<>());
         }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-        ConfigurationSection root = yaml.getConfigurationSection("claims");
+        return new Data(section(yaml, "claims"), section(yaml, "outposts"), section(yaml, "alliance-claims"));
+    }
+
+    private Map<UUID, Set<ChunkPos>> section(YamlConfiguration yaml, String name) {
+        Map<UUID, Set<ChunkPos>> result = new LinkedHashMap<>();
+        ConfigurationSection root = yaml.getConfigurationSection(name);
         if (root == null) {
             return result;
         }
         for (String id : root.getKeys(false)) {
-            UUID countryId;
+            UUID ownerId;
             try {
-                countryId = UUID.fromString(id);
+                ownerId = UUID.fromString(id);
             } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning("Skipping claims for invalid country id '" + id + "'");
+                plugin.getLogger().warning("Skipping " + name + " for invalid id '" + id + "'");
                 continue;
             }
             Set<ChunkPos> chunks = new LinkedHashSet<>();
@@ -55,21 +64,17 @@ public final class ClaimStorage {
                 chunks.add(pos);
             }
             if (!chunks.isEmpty()) {
-                result.put(countryId, chunks);
+                result.put(ownerId, chunks);
             }
         }
         return result;
     }
 
-    public void saveAll(Map<UUID, Set<ChunkPos>> claims) {
+    public void saveAll(Data data) {
         YamlConfiguration yaml = new YamlConfiguration();
-        for (Map.Entry<UUID, Set<ChunkPos>> entry : claims.entrySet()) {
-            List<String> keys = new ArrayList<>();
-            for (ChunkPos pos : entry.getValue()) {
-                keys.add(pos.key());
-            }
-            yaml.set("claims." + entry.getKey(), keys);
-        }
+        write(yaml, "claims", data.countries());
+        write(yaml, "outposts", data.outposts());
+        write(yaml, "alliance-claims", data.alliances());
         try {
             if (!plugin.getDataFolder().exists()) {
                 plugin.getDataFolder().mkdirs();
@@ -77,6 +82,16 @@ public final class ClaimStorage {
             yaml.save(file);
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to save claims.yml", e);
+        }
+    }
+
+    private static void write(YamlConfiguration yaml, String name, Map<UUID, Set<ChunkPos>> claims) {
+        for (Map.Entry<UUID, Set<ChunkPos>> entry : claims.entrySet()) {
+            List<String> keys = new ArrayList<>();
+            for (ChunkPos pos : entry.getValue()) {
+                keys.add(pos.key());
+            }
+            yaml.set(name + "." + entry.getKey(), keys);
         }
     }
 }

@@ -56,8 +56,20 @@ public final class InfoSub implements SubCommand {
         services.messages.sendRaw(player, "info-chunks",
                 "chunks", String.valueOf(services.claims.count(country.getId())),
                 "limit", Claims.limitText(services, services.claims.limit(country)));
+        int[] outposts = services.claims.outpostLimits(country);
+        if (outposts[0] > 0 || services.claims.outpostChunks(country.getId()) > 0) {
+            services.messages.sendRaw(player, "info-outposts",
+                    "outposts", String.valueOf(services.claims.outpostCount(country.getId())),
+                    "max", String.valueOf(outposts[0]),
+                    "chunks", String.valueOf(services.claims.outpostChunks(country.getId())),
+                    "limit", String.valueOf(outposts[1]));
+        }
         services.messages.sendRaw(player, "info-allies",
                 "allies", Diplo.names(services, country.getAllies()));
+        com.ucucraft.countries.alliance.Alliance alliance = services.alliances.of(country.getId());
+        if (alliance != null) {
+            services.messages.sendRaw(player, "info-alliance", "alliance", alliance.getName());
+        }
         services.messages.sendRaw(player, "info-wars",
                 "wars", Diplo.names(services, country.getWars()));
         if (services.ratings.enabled()) {

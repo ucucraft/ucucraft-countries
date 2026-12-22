@@ -313,7 +313,7 @@ public final class RaidManager {
         }
 
         for (Country country : services.countries.all()) {
-            if (services.claims.count(country.getId()) == 0) {
+            if (services.claims.claimsOf(country.getId()).isEmpty()) {
                 sessions.remove(country.getId());
                 continue;
             }

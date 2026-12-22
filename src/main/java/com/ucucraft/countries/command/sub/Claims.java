@@ -61,6 +61,18 @@ final class Claims {
     }
 
     /** Name of the country owning the chunk, or the wilderness label. */
+    /** The country or alliance holding the chunk, or the word for wilderness. */
+    static String landName(Services services, ChunkPos pos) {
+        UUID owner = services.claims.ownerOf(pos);
+        if (owner == null) {
+            var alliance = services.alliances.byId(services.claims.allianceOf(pos));
+            if (alliance != null) {
+                return alliance.getName();
+            }
+        }
+        return ownerName(services, owner);
+    }
+
     static String ownerName(Services services, UUID owner) {
         if (owner == null) {
             return services.messages.text("claim-wilderness");

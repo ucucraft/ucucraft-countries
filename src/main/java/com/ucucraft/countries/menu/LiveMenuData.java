@@ -267,10 +267,13 @@ final class LiveMenuData implements MenuData {
                     : own.isAtWar(owner.getId()) ? Tile.ENEMY : Tile.FOREIGN;
             return new Chunk(x, z, tile, owner.getName(), owner.getId());
         }
+        com.ucucraft.countries.alliance.Alliance alliance = services.alliances.byId(services.claims.allianceOf(pos));
+        if (alliance != null) {
+            Tile tile = own != null && alliance.isMember(own.getId()) ? Tile.ALLY : Tile.FOREIGN;
+            return new Chunk(x, z, tile, alliance.getName(), null);
+        }
         boolean inReach = Math.abs(x - land.x()) <= land.reach() && Math.abs(z - land.z()) <= land.reach();
-        boolean room = land.limit() < 0 || land.used() < land.limit();
-        boolean claimable = own != null && land.manager() && inReach && room
-                && (!services.config.claimRequireAdjacent() || land.used() == 0 || touches(pos, own.getId()));
+        boolean claimable = own != null && land.manager() && inReach && claimable(own, pos, land);
         return new Chunk(x, z, claimable ? Tile.CLAIMABLE : Tile.WILD, null, null);
     }
 
@@ -325,13 +328,27 @@ final class LiveMenuData implements MenuData {
         return ((long) x << 32) | (z & 0xFFFFFFFFL);
     }
 
-    private boolean touches(ChunkPos pos, UUID country) {
-        for (ChunkPos neighbour : pos.neighbours()) {
-            if (country.equals(services.claims.ownerOf(neighbour))) {
-                return true;
-            }
+    /** Whether a claim at pos would go through: homeland room, or an outpost the era allows. */
+    private boolean claimable(Country own, ChunkPos pos, Land land) {
+        boolean room = land.limit() < 0 || land.used() < land.limit();
+        if (!services.config.claimRequireAdjacent()) {
+            return room;
         }
-        return false;
+        com.ucucraft.countries.claim.Outposts.Kind kind = services.claims.kindOf(own, pos);
+        if (kind == com.ucucraft.countries.claim.Outposts.Kind.HOME) {
+            return room;
+        }
+        int[] limits = services.claims.outpostLimits(own);
+        if (limits[0] <= 0 || services.claims.outpostChunks(own.getId()) >= limits[1]) {
+            return false;
+        }
+        if (kind == com.ucucraft.countries.claim.Outposts.Kind.OUTPOST) {
+            return true;
+        }
+        java.util.Set<ChunkPos> home = new java.util.HashSet<>(services.claims.claimsOf(own.getId()));
+        home.removeAll(services.claims.outpostsOf(own.getId()));
+        return services.claims.outpostCount(own.getId()) < limits[0]
+                && com.ucucraft.countries.claim.Outposts.distance(pos, home) >= services.config.outpostMinDistance();
     }
 
     // ---- eras ----

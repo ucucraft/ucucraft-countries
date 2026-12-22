@@ -211,6 +211,11 @@ public final class BreachCharge implements Listener {
                 it.remove();
                 continue;
             }
+            if (services.claims.allianceOf(ChunkPos.of(block.getLocation())) != null) {
+                // Alliance land is common land: no one raids it.
+                it.remove();
+                continue;
+            }
             UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
             Country owner = ownerId != null ? services.countries.getById(ownerId) : null;
             if (owner == null || (placer != null && owner.isMember(placer))) {

@@ -24,6 +24,7 @@ public final class Country {
     private final Set<String> completedCriteria = new LinkedHashSet<>();
     private final Map<String, Long> abilityCooldowns = new LinkedHashMap<>();
     private final Set<String> pathNodes = new LinkedHashSet<>();
+    private final Map<UUID, String> allyAccess = new LinkedHashMap<>();
     private final Map<String, String> legacyPathPicks = new LinkedHashMap<>();
     private final Map<Integer, ItemStack> relics = new java.util.TreeMap<>();
     private final Map<Integer, Long> relicEmptied = new java.util.TreeMap<>();
@@ -210,6 +211,11 @@ public final class Country {
 
     public void setShieldUntil(long shieldUntil) {
         this.shieldUntil = shieldUntil;
+    }
+
+    /** Ally country id to the access level (an AllyAccess id) this country grants its citizens; absent = default. */
+    public Map<UUID, String> getAllyAccess() {
+        return allyAccess;
     }
 
     /** Ids of the branch tree nodes the country took, in the order it took them. */

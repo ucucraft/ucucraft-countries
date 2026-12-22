@@ -45,6 +45,15 @@ public final class CountryAreaProvider implements AreaProvider {
                     services.config.titlePriority(),
                     sound(services.config.titleSound(owner.getName())));
         }
+        com.ucucraft.countries.alliance.Alliance alliance = services.alliances == null ? null
+                : services.alliances.byId(services.claims.allianceOf(ChunkPos.of(location)));
+        if (alliance != null) {
+            return new Area("alliance:" + alliance.getId(), services.config.titleStyle(),
+                    services.messages.text("title-alliance", "alliance", alliance.getName()),
+                    services.messages.text("subtitle-alliance", "alliance", alliance.getName()),
+                    services.config.titlePriority(),
+                    sound(services.config.titleSound(alliance.getName())));
+        }
         if (!services.config.titlesWilderness()) {
             return null;
         }

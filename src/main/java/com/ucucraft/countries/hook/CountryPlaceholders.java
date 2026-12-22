@@ -87,6 +87,12 @@ public final class CountryPlaceholders extends PlaceholderExpansion {
             case "path_tiers" -> String.valueOf(services.paths.registry().unlocked(country).size());
             case "chunks" -> String.valueOf(services.claims.count(country.getId()));
             case "chunk_limit" -> limit(country);
+            case "outposts" -> String.valueOf(services.claims.outpostCount(country.getId()));
+            case "outpost_chunks" -> String.valueOf(services.claims.outpostChunks(country.getId()));
+            case "alliance" -> {
+                var alliance = services.alliances.of(country.getId());
+                yield alliance != null ? alliance.getName() : text("none");
+            }
             case "rank" -> legacy(services.ranks.of(country, player.getUniqueId()).display());
             case "country_rating" -> String.valueOf(Math.round(services.ratings.country(country)));
             case "country_rating_exact" -> String.format(java.util.Locale.ROOT, "%.1f", services.ratings.country(country));
