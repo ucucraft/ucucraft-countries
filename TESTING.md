@@ -148,7 +148,7 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] Owners see "It cracked N container(s)" after the breach alert, in English and Ukrainian
 - [ ] An admin with the bypass permission isn't capped
 
-### Raids screen, hall tiles and raid status lines
+### Raids screen, hall tiles and raid status lines · #17
 
 **Kind:** Needs testing
 
