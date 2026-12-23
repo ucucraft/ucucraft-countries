@@ -25,6 +25,24 @@ public final class BlockShipsGate implements ShipEraAccess, Listener {
         return !services.eras.gateEnabled("use") || allowPlayer(player, id);
     }
 
+    /** Limit of the player's current era, else the nearest lower era with one; 0 below the first entry. */
+    @Override
+    public int maxCustomShipBlocks(Player player) {
+        var section = services.plugin.getConfig().getConfigurationSection("blockships.custom-max-blocks");
+        if (section == null) return Integer.MAX_VALUE;
+        int playerIndex = services.eras.indexOf(player);
+        int bestIndex = -1;
+        int limit = 0;
+        for (String id : section.getKeys(false)) {
+            Era era = services.eras.registry().byId(id);
+            if (era != null && era.getIndex() <= playerIndex && era.getIndex() > bestIndex) {
+                bestIndex = era.getIndex();
+                limit = section.getInt(id);
+            }
+        }
+        return limit;
+    }
+
     private String requiredId(String id) {
         return services.plugin.getConfig().getString("blockships.eras." + id);
     }
