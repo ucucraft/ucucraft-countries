@@ -134,3 +134,16 @@ Tested with bots on a scratch server on 2026-12-23: the leave refusal, `/country
 - [ ] The clickable [Confirm] in chat works
 - [ ] After a restart the new leader and the old leader's Noble rank are kept; the new leader can disband, rename, claim and pick path nodes, and the old one can't
 
+
+### Raid loot, slow digging and breach charge limits
+
+**Kind:** Needs testing · **Environment:** scratch Paper 26.4 server, two real clients in two countries
+
+Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks every container within 3 blocks (a chest of 640 cobblestone spilled 64, a shulker box inside stayed, a chest 6 blocks away was untouched), a second charge the same raid spills nothing more, and a fourth charge from the same country leaves the land alone.
+
+- [ ] A raider on open foreign land mines about three times slower; the slowdown goes when they step off, when the land closes, and after a relog
+- [ ] Defenders 7 chunks away keep their land open; at 8 they don't
+- [ ] A third charge in one day is refused with the time until midnight and stays in the hand; a fourth on one country in one raid is refused naming the country
+- [ ] Crafting: shift-click is refused, the fifth charge in a day has no result, and the count survives a restart
+- [ ] Owners see "It cracked N container(s)" after the breach alert, in English and Ukrainian
+- [ ] An admin with the bypass permission isn't capped

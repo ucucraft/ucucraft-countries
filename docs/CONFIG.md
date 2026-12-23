@@ -316,8 +316,9 @@ raid:
   enabled: true
   defenders:
     min: 1
-    radius-chunks: 3
+    radius-chunks: 7
   linger-seconds: 300
+  break-speed: 0.33
   exempt: [ally]
   allow:
     break: true
@@ -354,8 +355,9 @@ raid:
 | --- | --- | --- |
 | `raid.enabled` | `true` | `false` keeps all land closed, as before raids existed. |
 | `raid.defenders.min` | `1` | Citizens needed near the land to open it. |
-| `raid.defenders.radius-chunks` | `3` | How far from the nearest claimed chunk a citizen still counts (0–16). |
+| `raid.defenders.radius-chunks` | `7` | How far from the nearest claimed chunk a citizen still counts (0–16). |
 | `raid.linger-seconds` | `300` | How long land stays open after the last defender leaves, logs out or goes AFK. `0` closes it at once. |
+| `raid.break-speed` | `0.33` | Raiders on open land break blocks at this share of their normal speed, so a charge or a lockpick is the quick way in. `1` is normal speed. Instant-break blocks stay instant. |
 | `raid.exempt` | `[ally]` | Who can never raid a country: `ally` (its allies), `neutral` (anyone not at war with it, so only enemies raid), `countryless` (players without a country). |
 | `raid.allow.break` / `place` | `true` | Breaking and placing blocks on open land. |
 | `raid.allow.containers` | `false` | Opening chests, barrels, furnaces. A Thief's lockpick (Skills plugin) still works. |
@@ -385,7 +387,7 @@ the Shadows path's `intrusion-stealth` buff ([PATHS.md](PATHS.md#intrusion-steal
 Thief class of the Skills plugin (`thief.stealth` in its config, silent from level 5).
 
 **Raids, shields and restore.** A raid runs while the land is open or a breach charge went off
-on it in the last `linger-seconds` (at least a minute). If the land was damaged, the end of
+(or was lit) on it in the last `linger-seconds` (at least a minute). If the land was damaged, the end of
 the raid starts the shield, schedules the restore and gives every citizen who was online
 during it the `defend-raid` rating. Opening doors alone doesn't count as a raid.
 
@@ -400,12 +402,34 @@ It never breaks containers or `immune` blocks, and fizzles on land in grace or u
 The owners get an alert at once naming the raider's country; stealth doesn't apply. A
 dispenser refuses to fire it.
 
+**Cracked containers.** Every container within `loot.radius` blocks of the blast, on land the
+charge may damage, cracks: `loot.percent` of its items spill out next to it, picked at random
+item by item, so a big stack loses more than a lone item. Each container cracks once per raid.
+Items in `loot.never` stay inside. Restore doesn't put spilled items back: they are the raiders'
+take. Each half of a double chest cracks on its own. The owners are told how many cracked.
+
+**Limits.** A charge over a limit fizzles and stays in the hand, with a message naming the limit.
+`per-raid` counts charges by the placer's country (or the placer, without one) on one country's
+land in one raid; a charge counts against the land it was lit on and against any other land its
+blast reaches. Days start at midnight server time, and the day's counts are kept in
+`breach-limits.yml`, so a restart doesn't reset them. Crafting a charge is one at a time
+(shift-click is refused), so the craft cap can't be passed in one click. Players with
+`ucucraft.countries.admin.bypassclaim` aren't capped.
+
 ```yaml
 breach:
   enabled: true
   fuse-ticks: 60
   power: 2.0
   immune: [BEDROCK, OBSIDIAN, CRYING_OBSIDIAN, REINFORCED_DEEPSLATE, RESPAWN_ANCHOR, BARRIER, END_PORTAL_FRAME]
+  loot:
+    percent: 10
+    radius: 3
+    never: ["*SHULKER_BOX", "*BUNDLE"]
+  limits:
+    per-raid: 3
+    per-player-day: 2
+    craft-per-country-day: 4
   era: gunpowder-age
   recipe:
     shape: ["TBT", "IOI", "TBT"]
@@ -418,6 +442,12 @@ breach:
 | `breach.fuse-ticks` | `60` | Ticks from placing to the blast (3 s). |
 | `breach.power` | `2.0` | Explosion power, 0.5–8. Vanilla TNT is 4. |
 | `breach.immune` | see above | Blocks it never breaks. |
+| `breach.loot.percent` | `10` | Share of a cracked container's items that spills out, 0–100. `0` turns cracking off. |
+| `breach.loot.radius` | `3` | Containers this many blocks from the blast crack, 0–8. |
+| `breach.loot.never` | shulker boxes, bundles | Items that never spill. `*NAME` matches every material ending in `NAME`. |
+| `breach.limits.per-raid` | `3` | Charges one country may light on one country's land per raid. `0` for no cap. |
+| `breach.limits.per-player-day` | `2` | Charges one player may light per day. |
+| `breach.limits.craft-per-country-day` | `4` | Charges one country may craft per day. |
 | `breach.era` | `gunpowder-age` | Era id the crafter's country must have reached, the one that unlocks TNT. Empty for none. |
 | `breach.recipe` | see above | Shaped recipe: up to three rows and a letter for each material. |
 

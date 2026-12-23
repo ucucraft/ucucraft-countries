@@ -179,6 +179,11 @@ breach-item-lore-2: "<gray>but never chests, and the owners hear it."
 breach-fizzle: "<red>The charge fizzles: <yellow>{country}</yellow> is under {state}."
 breach-disabled: "<red>Breach charges are turned off."
 breach-era-locked: "<red>Your country needs {era} <red>to make breach charges."
+intrusion-breach-cracked: "<dark_red>It cracked <yellow>{count}</yellow> container(s): part of what was inside spilled out."
+breach-limit-day: "<red>You've lit all the breach charges you may today. More in <yellow>{time}</yellow>."
+breach-limit-raid: "<red>Your side has used all its breach charges on <yellow>{country}</yellow> for this raid."
+breach-limit-craft: "<red>Your country has made all the breach charges it may today. More in <yellow>{time}</yellow>."
+breach-craft-one: "<red>Breach charges are made one at a time: click, don't shift-click."
 
 # --- Social rating ---
 rating-disabled: "<red>Social ratings are turned off."

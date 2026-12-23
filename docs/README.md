@@ -156,12 +156,14 @@ data is exposed through the API — use `CountriesAPI#canBuild` from other plugi
 ### Raids
 
 Land is closed (fully protected) unless its citizens are around: while one who isn't AFK is
-on it or within 3 chunks, and for 5 minutes after the last one leaves, outsiders may break and
-place blocks and use doors. Chests stay locked. Citizens get an anonymous "someone is
+on it or within 7 chunks, and for 5 minutes after the last one leaves, outsiders may break and
+place blocks (three times slower than usual) and use doors. Chests stay locked. Citizens get an anonymous "someone is
 intruding" alert when an outsider steps on their land; the Shadows path and the Thief class
 delay it. New countries get 72 hours of grace, a raided country a 2-hour shield, and raid
 damage comes back 30 minutes after the raid. A crafted **breach charge** breaks into closed
-land too, but never chests, and the owners hear it. A **social rating** drops for griefing
+land too, but never chests, and the owners hear it. Chests within 3 blocks crack instead and
+spill a tenth of what they hold, which the raiders keep. Charges are capped: 3 per raid on one
+country, 2 per player and 4 crafted per country each day. A **social rating** drops for griefing
 (more for the War path) and comes back with time, defending and peace; it lengthens or
 shortens grace and shields and colours names through placeholders. Full reference:
 [CONFIG.md](CONFIG.md#raids).

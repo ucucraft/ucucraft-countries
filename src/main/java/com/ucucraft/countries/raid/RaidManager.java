@@ -52,17 +52,24 @@ public final class RaidManager {
     /** "country:intruder" to the time its alert cooldown ends. */
     private final Map<String, Long> alertCooldowns = new HashMap<>();
     private final RaidBars bars = new RaidBars();
+    private final DigSlow dig;
 
     static final class Session {
         boolean defended;
         int defenders;
         long openUntil;
         long lastBreach;
+        /** A charge was lit or cracked a container: keeps the raid going like a breach. */
+        long lastCharge;
         boolean active;
         boolean raided;
         RaidState state = RaidState.CLOSED;
         final Set<UUID> defendersSeen = new HashSet<>();
         final Map<UUID, Double> lost = new HashMap<>();
+        /** Raiding country (or a countryless player) to the charges it lit on this land. */
+        final Map<UUID, Integer> charges = new HashMap<>();
+        /** Containers cracked this raid, by "world:x:y:z". */
+        final Set<String> cracked = new HashSet<>();
     }
 
     static final class Intrusion {
@@ -84,6 +91,7 @@ public final class RaidManager {
         this.afk = afk;
         this.ratings = ratings;
         this.journal = journal;
+        this.dig = new DigSlow(new org.bukkit.NamespacedKey(services.plugin, "raid_dig"));
     }
 
     public RaidSettings settings() {
@@ -211,8 +219,46 @@ public final class RaidManager {
         return settings.enabled() && (state == RaidState.GRACE || state == RaidState.SHIELD);
     }
 
+    /** Who a charge counts against: the placer's country, or the placer when they have none. */
+    public UUID chargeSide(UUID placer) {
+        Country own = services.countries.getByPlayer(placer);
+        return own != null ? own.getId() : placer;
+    }
+
+    /** Charges {@code side} (see {@link #chargeSide}) lit on the owner's land in the current raid. */
+    public int chargesUsed(Country owner, UUID side) {
+        Session s = sessions.get(owner.getId());
+        return s != null && s.active ? s.charges.getOrDefault(side, 0) : 0;
+    }
+
+    /** A charge aimed at the owner's land was lit; starts the raid if none is running. */
+    public void chargeLit(Country owner, UUID side) {
+        Session s = touch(owner);
+        s.charges.merge(side, 1, Integer::sum);
+    }
+
+    /** True the first time this raid that a charge reaches this container. */
+    public boolean crack(Country owner, Block block) {
+        Session s = touch(owner);
+        return s.cracked.add(block.getWorld().getName() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ());
+    }
+
+    private Session touch(Country owner) {
+        Session s = session(owner);
+        if (!s.active) {
+            begin(s);
+        }
+        s.lastCharge = System.currentTimeMillis();
+        return s;
+    }
+
     /** A breach charge damaged the owner's land; {@code placer} may be null. */
     public void breached(UUID placer, Country owner) {
+        breached(placer, owner, 0);
+    }
+
+    /** A breach charge damaged the owner's land and cracked {@code cracked} containers on it. */
+    public void breached(UUID placer, Country owner, int cracked) {
         Session s = session(owner);
         long now = System.currentTimeMillis();
         if (!s.active) {
@@ -223,6 +269,11 @@ public final class RaidManager {
         Country raiderCountry = placer != null ? services.countries.getByPlayer(placer) : null;
         String raider = raiderCountry != null ? raiderCountry.getName() : services.messages.text("raid-lone-raider");
         alertMembers(owner, "intrusion-breach", "country", owner.getName(), "raider", raider);
+        if (cracked > 0) {
+            for (Player member : online(owner)) {
+                services.messages.send(member, "intrusion-breach-cracked", "count", String.valueOf(cracked));
+            }
+        }
         if (placer != null) {
             endOwnGrace(placer);
             loseForRaid(placer, owner, s, ratings.settings().breachLoss(), 0);
@@ -331,7 +382,8 @@ public final class RaidManager {
                 }
             }
             long breachWindow = Math.max(settings.lingerMillis(), MIN_BREACH_WINDOW);
-            boolean active = s.state == RaidState.OPEN || (s.lastBreach > 0 && now - s.lastBreach < breachWindow);
+            boolean active = s.state == RaidState.OPEN || (s.lastBreach > 0 && now - s.lastBreach < breachWindow)
+                    || (s.lastCharge > 0 && now - s.lastCharge < MIN_BREACH_WINDOW);
             if (active && !s.active) {
                 begin(s);
             }
@@ -345,6 +397,7 @@ public final class RaidManager {
 
         updateIntrusions(present, now);
         updateBars(present, now);
+        updateDigging(present);
         alertCooldowns.values().removeIf(until -> until < now);
     }
 
@@ -391,9 +444,24 @@ public final class RaidManager {
         bars.show(views);
     }
 
-    /** Hides every raid boss bar, for plugin shutdown. */
+    /** Raiders standing on open foreign land dig at {@code break-speed}; everyone else at full speed. */
+    private void updateDigging(Map<UUID, List<Player>> present) {
+        Set<Player> slow = new HashSet<>();
+        if (settings.breakSpeed() < 1.0) {
+            for (Map.Entry<UUID, List<Player>> e : present.entrySet()) {
+                Session s = sessions.get(e.getKey());
+                if (s != null && s.state == RaidState.OPEN) {
+                    slow.addAll(e.getValue());
+                }
+            }
+        }
+        dig.apply(slow, settings.breakSpeed());
+    }
+
+    /** Hides every raid boss bar and restores digging speed, for plugin shutdown. */
     public void shutdown() {
         bars.clear();
+        dig.clear();
     }
 
     private void begin(Session s) {
@@ -401,11 +469,14 @@ public final class RaidManager {
         s.raided = false;
         s.defendersSeen.clear();
         s.lost.clear();
+        s.charges.clear();
+        s.cracked.clear();
     }
 
     private void end(Country country, Session s, long now) {
         s.active = false;
         s.lastBreach = 0;
+        s.lastCharge = 0;
         if (!s.raided) {
             return;
         }

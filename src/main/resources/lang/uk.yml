@@ -179,6 +179,11 @@ breach-item-lore-2: "<gray>але не скрині, і власники йог�
 breach-fizzle: "<red>Заряд зашипів і згас: <yellow>{country}</yellow> зараз {state}."
 breach-disabled: "<red>Пробивні заряди вимкнено."
 breach-era-locked: "<red>Щоб виготовляти пробивні заряди, вашій країні потрібна епоха {era}<red>."
+intrusion-breach-cracked: "<dark_red>Заряд розколов контейнерів: <yellow>{count}</yellow>. Частина вмісту висипалася."
+breach-limit-day: "<red>Ви вже підпалили всі пробивні заряди, дозволені на сьогодні. Ще через <yellow>{time}</yellow>."
+breach-limit-raid: "<red>Ваша сторона вже використала всі пробивні заряди проти <yellow>{country}</yellow> у цьому набігу."
+breach-limit-craft: "<red>Ваша країна вже виготовила всі пробивні заряди, дозволені на сьогодні. Ще через <yellow>{time}</yellow>."
+breach-craft-one: "<red>Пробивні заряди виготовляють по одному: клацніть, без Shift."
 
 # --- Соціальний рейтинг ---
 rating-disabled: "<red>Соціальний рейтинг вимкнено."

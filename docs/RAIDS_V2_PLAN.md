@@ -1,6 +1,6 @@
 # Raids v2 and battles: plan
 
-Status: design, nothing built. Builds on [RAIDS_PLAN.md](RAIDS_PLAN.md) (open and closed land,
+Status: step 1 (section 1.1–1.4) built; the rest is design. Builds on [RAIDS_PLAN.md](RAIDS_PLAN.md) (open and closed land,
 breach charge, rating, restore), which stays as it is unless a section below changes it.
 
 Today a raid costs the defenders almost nothing (restore puts every block back) and gives the
@@ -37,8 +37,9 @@ quick way in and digging is the slow one.
 
 ### 1.3 Breach charges crack containers
 
-Breach charges still never break containers. A container within the blast radius is **cracked**
-instead: part of what is inside spills out next to it.
+Breach charges still never break containers. A container within `breach.loot.radius` (3) blocks
+of the blast is **cracked** instead: part of what is inside spills out next to it. The radius is
+its own setting because the blast itself (power 2) only reaches a chest right next to the charge.
 
 - **How much:** `breach.loot.percent` (default 10) of the item count, counted item by item and
   rounded with a random remainder. A chest holding 640 items spills about 64, picked at random from

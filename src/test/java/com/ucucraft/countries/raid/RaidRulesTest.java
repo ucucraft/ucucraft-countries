@@ -38,7 +38,8 @@ class RaidRulesTest {
         RaidSettings s = RaidSettings.parse(bundled(), LOG);
         assertTrue(s.enabled());
         assertEquals(1, s.defendersMin());
-        assertEquals(3, s.radiusChunks());
+        assertEquals(7, s.radiusChunks());
+        assertEquals(0.33, s.breakSpeed(), 1e-9);
         assertEquals(300_000, s.lingerMillis());
         assertEquals(java.util.Set.of("ally"), s.exempt());
         for (RaidAction a : new RaidAction[]{RaidAction.BREAK, RaidAction.PLACE, RaidAction.DOOR, RaidAction.ENTITY}) {
@@ -53,6 +54,13 @@ class RaidRulesTest {
         assertEquals(2 * 3_600_000L, s.shieldMillis());
         assertTrue(s.restoreEnabled());
         assertEquals(30 * 60_000, s.restoreDelayMillis());
+        assertEquals(new RaidSettings.Limits(3, 2, 4), s.breach().limits());
+        assertEquals(10, s.breach().lootPercent(), 1e-9);
+        assertEquals(3, s.breach().lootRadius());
+        assertTrue(s.breach().lootNever().contains(Material.SHULKER_BOX), "plain shulker box");
+        assertTrue(s.breach().lootNever().contains(Material.RED_SHULKER_BOX), "dyed shulker box");
+        assertTrue(s.breach().lootNever().contains(Material.BUNDLE), "bundle");
+        assertFalse(s.breach().lootNever().contains(Material.DIAMOND));
     }
 
     @Test

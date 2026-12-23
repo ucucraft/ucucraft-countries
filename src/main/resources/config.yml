@@ -139,8 +139,11 @@ raid:
   enabled: true
   defenders:
     min: 1
-    radius-chunks: 3
+    radius-chunks: 7
   linger-seconds: 300
+  # Raiders on open land break blocks at this share of their normal speed (1 = normal), so a
+  # breach charge or a lockpick is the quick way in. Instant-break blocks stay instant.
+  break-speed: 0.33
   # Who can never raid a country: ally (its allies), neutral (anyone not at war with it,
   # so only enemies can raid), countryless (players without a country).
   exempt: [ally]
@@ -200,6 +203,22 @@ breach:
   # Explosion power; vanilla TNT is 4.
   power: 2.0
   immune: [BEDROCK, OBSIDIAN, CRYING_OBSIDIAN, REINFORCED_DEEPSLATE, RESPAWN_ANCHOR, BARRIER, END_PORTAL_FRAME]
+  # Containers never break. Each one within loot.radius blocks of the blast cracks instead: this
+  # share of its items, picked at random item by item, spills out next to it, once per container
+  # per raid. Restore doesn't put them back. "*SHULKER_BOX" matches every material ending in SHULKER_BOX.
+  loot:
+    percent: 10
+    radius: 3
+    never: ["*SHULKER_BOX", "*BUNDLE"]
+  # Caps; 0 for none. A charge over a cap fizzles and stays in the hand. Days start at midnight
+  # server time. Admins with the bypass permission aren't capped.
+  limits:
+    # Charges one country (or one countryless player) may light on one country's land per raid.
+    per-raid: 3
+    # Charges one player may light per day.
+    per-player-day: 2
+    # Charges one country (or one countryless player) may craft per day.
+    craft-per-country-day: 4
   # Era id from eras.yml the crafter's country must have reached; empty for none. The shipped
   # eras.yml unlocks TNT in the Age of Gunpowder, so charges wait for the same era.
   era: gunpowder-age

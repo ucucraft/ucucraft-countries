@@ -19,6 +19,7 @@ public record RaidSettings(
         long lingerMillis,
         Set<String> exempt,
         Set<RaidAction> allowed,
+        double breakSpeed,
         long alertCooldownMillis,
         String alertSound,
         float alertVolume,
@@ -36,7 +37,12 @@ public record RaidSettings(
 
     /** The breach charge. */
     public record Breach(boolean enabled, int fuseTicks, float power, Set<Material> immune, String era,
-                         List<String> shape, java.util.Map<Character, Material> ingredients) {
+                         List<String> shape, java.util.Map<Character, Material> ingredients,
+                         double lootPercent, int lootRadius, Set<Material> lootNever, Limits limits) {
+    }
+
+    /** Caps on breach charges; 0 means no cap. */
+    public record Limits(int perRaid, int perPlayerDay, int craftPerCountryDay) {
     }
 
     public static final List<String> EXEMPT_KINDS = List.of("ally", "neutral", "countryless");
@@ -75,10 +81,11 @@ public record RaidSettings(
         return new RaidSettings(
                 raid.getBoolean("enabled", true),
                 Math.max(1, raid.getInt("defenders.min", 1)),
-                Math.max(0, Math.min(16, raid.getInt("defenders.radius-chunks", 3))),
+                Math.max(0, Math.min(16, raid.getInt("defenders.radius-chunks", 7))),
                 Math.max(0, raid.getLong("linger-seconds", 300)) * 1000L,
                 Set.copyOf(exempt),
                 Set.copyOf(allowed),
+                Math.max(0.05, Math.min(1.0, raid.getDouble("break-speed", 0.33))),
                 Math.max(0, alerts.getLong("cooldown-seconds", 180)) * 1000L,
                 alerts.getString("sound", "minecraft:block.bell.use"),
                 (float) alerts.getDouble("volume", 1.0),
@@ -96,15 +103,11 @@ public record RaidSettings(
     }
 
     private static Breach breach(ConfigurationSection s, Logger logger) {
-        Set<Material> immune = new LinkedHashSet<>();
-        for (String name : s.getStringList("immune")) {
-            Material m = Material.matchMaterial(name);
-            if (m == null) {
-                logger.warning("breach.immune: unknown block '" + name + "'");
-            } else {
-                immune.add(m);
-            }
-        }
+        Set<Material> immune = materials(s.getStringList("immune"), "breach.immune", logger);
+        Set<Material> never = materials(s.getStringList("loot.never"), "breach.loot.never", logger);
+        Limits limits = new Limits(Math.max(0, s.getInt("limits.per-raid", 3)),
+                Math.max(0, s.getInt("limits.per-player-day", 2)),
+                Math.max(0, s.getInt("limits.craft-per-country-day", 4)));
         List<String> shape = s.getStringList("recipe.shape");
         java.util.Map<Character, Material> ingredients = new java.util.LinkedHashMap<>();
         ConfigurationSection ing = s.getConfigurationSection("recipe.ingredients");
@@ -120,7 +123,36 @@ public record RaidSettings(
         }
         return new Breach(s.getBoolean("enabled", true), Math.max(1, s.getInt("fuse-ticks", 60)),
                 (float) Math.max(0.5, Math.min(8, s.getDouble("power", 2.0))), Set.copyOf(immune),
-                s.getString("era", ""), List.copyOf(shape), java.util.Map.copyOf(ingredients));
+                s.getString("era", ""), List.copyOf(shape), java.util.Map.copyOf(ingredients),
+                Math.max(0, Math.min(100, s.getDouble("loot.percent", 10))),
+                Math.max(0, Math.min(8, s.getInt("loot.radius", 3))), never, limits);
+    }
+
+    /** Materials by name; {@code *_SHULKER_BOX} style patterns match every material ending in the rest. */
+    private static Set<Material> materials(List<String> names, String path, Logger logger) {
+        Set<Material> out = new LinkedHashSet<>();
+        for (String name : names) {
+            if (name.startsWith("*")) {
+                String tail = name.substring(1).toUpperCase(Locale.ROOT);
+                int before = out.size();
+                for (Material m : Material.values()) {
+                    if (!m.name().startsWith("LEGACY_") && m.name().endsWith(tail)) {
+                        out.add(m);
+                    }
+                }
+                if (out.size() == before) {
+                    logger.warning(path + ": '" + name + "' matches nothing");
+                }
+                continue;
+            }
+            Material m = Material.matchMaterial(name);
+            if (m == null) {
+                logger.warning(path + ": unknown material '" + name + "'");
+            } else {
+                out.add(m);
+            }
+        }
+        return Set.copyOf(out);
     }
 
     private static void put(Set<RaidAction> set, RaidAction action, boolean on) {

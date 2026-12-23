@@ -150,6 +150,7 @@ public final class CountriesPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, () -> {
             ratings.save();
             journal.save();
+            services.breach.counts().save();
         }, 6000L, 6000L);
 
         getServer().getServicesManager().register(CountriesAPI.class,
@@ -275,6 +276,7 @@ public final class CountriesPlugin extends JavaPlugin {
         }
         if (breach != null) {
             breach.unregisterRecipe();
+            breach.counts().save();
         }
         if (ratings != null) {
             ratings.save();
