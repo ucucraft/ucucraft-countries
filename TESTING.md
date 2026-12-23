@@ -147,3 +147,12 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] Crafting: shift-click is refused, the fifth charge in a day has no result, and the count survives a restart
 - [ ] Owners see "It cracked N container(s)" after the breach alert, in English and Ukrainian
 - [ ] An admin with the bypass permission isn't capped
+
+### Raids screen, hall tiles and raid status lines
+
+**Kind:** Needs testing
+
+- [ ] `/country` shows a Raids tile whose subtitle follows the land's raid state; it opens the Raids screen
+- [ ] The Raids screen's counts match `/country raid`, and the charge bars turn red at the cap
+- [ ] A raider's boss bar shows their charges on that land and "digging at 33%"
+- [ ] With Skills installed the hall has eight tiles in four rows and a Classes tile; disabling Skills removes it

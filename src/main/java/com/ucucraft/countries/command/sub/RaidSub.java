@@ -50,10 +50,33 @@ public final class RaidSub implements SubCommand {
             services.messages.sendRaw(player, "raid-status-restore",
                     "count", String.valueOf(raids.journal().pending(country.getId())));
         }
+        var breach = raids.settings().breach();
+        if (breach.enabled()) {
+            var counts = services.breach.counts();
+            java.util.UUID side = raids.chargeSide(player.getUniqueId());
+            services.messages.sendRaw(player, "raid-status-charges",
+                    "lit", String.valueOf(counts.get(com.ucucraft.countries.raid.DailyCounts.DETONATED, player.getUniqueId())),
+                    "lit-cap", cap(breach.limits().perPlayerDay()),
+                    "crafted", String.valueOf(counts.get(com.ucucraft.countries.raid.DailyCounts.CRAFTED, side)),
+                    "craft-cap", cap(breach.limits().craftPerCountryDay()),
+                    "time", Durations.format(counts.millisToReset()));
+            var running = raids.chargesBy(side);
+            if (!running.isEmpty()) {
+                StringBuilder list = new StringBuilder();
+                running.forEach((target, used) -> list.append(list.isEmpty() ? "" : ", ")
+                        .append(services.messages.text("raid-status-raiding-entry", "country", target.getName(),
+                                "used", String.valueOf(used), "cap", cap(breach.limits().perRaid()))));
+                services.messages.sendRaw(player, "raid-status-raiding", "list", list.toString());
+            }
+        }
         if (services.ratings.enabled()) {
             services.messages.sendRaw(player, "raid-status-rating",
                     "rating", String.valueOf(Math.round(services.ratings.country(country))),
                     "tier", services.ratings.countryTier(country).display());
         }
+    }
+
+    private String cap(int cap) {
+        return cap > 0 ? String.valueOf(cap) : "∞";
     }
 }

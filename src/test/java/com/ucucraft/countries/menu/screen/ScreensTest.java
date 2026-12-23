@@ -85,6 +85,7 @@ class ScreensTest {
                 new Named("invite", InviteScreen::new),
                 new Named("invitations", InvitationsScreen::new),
                 new Named("diplomacy", DiplomacyScreen::new),
+                new Named("raids", RaidScreen::new),
                 new Named("land", LandScreen::new),
                 new Named("progress", ProgressScreen::new),
                 new Named("paths", PathsScreen::new),

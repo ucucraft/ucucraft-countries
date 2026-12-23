@@ -42,7 +42,7 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country alliance info [alliance]` / `list` | Members and common land / every alliance. |
 | `/country alliance claim [x z]` / `unclaim [x z]` | Claim or release common alliance land (needs the `claim` rank permission). |
 | `/country war <country>` / `/country peace <country>` | Declare war / offer or accept peace (leader only). |
-| `/country raid` | Whether your land can be raided right now: state, grace or shield time left, defenders, intruders, damage waiting to be restored. |
+| `/country raid` | Whether your land can be raided right now: state, grace or shield time left, defenders, intruders, damage waiting to be restored. Then your breach charges: lit today, crafted by your country today, when the counts start again, and your charges in each raid running now. The Raids tile in `/country` shows the same. |
 | `/country rating [player]` | A player's social rating and their country's. |
 | `/country ui size <0.5-1.5>` | Make your own menu panel smaller or larger. |
 

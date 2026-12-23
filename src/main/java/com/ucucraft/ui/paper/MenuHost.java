@@ -21,4 +21,12 @@ public interface MenuHost {
 
     /** The current session, or null. Its screens may belong to a different plugin. */
     UiSession currentMenu(Player player);
+
+    /** Adds a tile to the main screen, or replaces the one with the same id. */
+    default void addTile(MenuTile tile) {
+    }
+
+    /** Takes a tile added with {@link #addTile} off the main screen. */
+    default void removeTile(String id) {
+    }
 }

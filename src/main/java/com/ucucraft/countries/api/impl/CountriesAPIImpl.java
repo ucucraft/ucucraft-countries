@@ -67,6 +67,12 @@ public final class CountriesAPIImpl implements CountriesAPI {
     }
 
     @Override
+    public String eraDisplayOf(String eraId) {
+        var era = eraId == null ? null : services.eras.registry().byId(eraId);
+        return era == null ? null : era.getDisplay();
+    }
+
+    @Override
     public Relation getRelation(UUID countryA, UUID countryB) {
         if (countryA.equals(countryB)) {
             return Relation.SELF;

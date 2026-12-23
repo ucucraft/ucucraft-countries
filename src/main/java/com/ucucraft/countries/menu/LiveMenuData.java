@@ -34,10 +34,70 @@ final class LiveMenuData implements MenuData {
 
     private final Services services;
     private final MapColors colors;
+    private final java.util.function.Supplier<java.util.Collection<com.ucucraft.ui.paper.MenuTile>> tiles;
 
-    LiveMenuData(Services services, MapColors colors) {
+    LiveMenuData(Services services, MapColors colors,
+                 java.util.function.Supplier<java.util.Collection<com.ucucraft.ui.paper.MenuTile>> tiles) {
         this.services = services;
         this.colors = colors;
+        this.tiles = tiles;
+    }
+
+    // ---- raids ----
+
+    @Override
+    public Raid raid(UUID viewer) {
+        Country own = services.countries.getByPlayer(viewer);
+        if (own == null) {
+            return null;
+        }
+        var raids = services.raids;
+        var settings = raids.settings();
+        var breach = settings.breach();
+        com.ucucraft.countries.raid.RaidState state = raids.state(own);
+        long now = System.currentTimeMillis();
+        String left = switch (state) {
+            case GRACE -> com.ucucraft.countries.raid.Durations.format(raids.graceUntil(own) - now);
+            case SHIELD -> com.ucucraft.countries.raid.Durations.format(own.getShieldUntil() - now);
+            default -> null;
+        };
+        boolean rated = services.ratings.enabled();
+        var counts = services.breach.counts();
+        UUID side = raids.chargeSide(viewer);
+        List<RaidTarget> targets = new ArrayList<>();
+        raids.chargesBy(side).forEach((country, used) -> targets.add(new RaidTarget(country.getName(), used)));
+        targets.sort(Comparator.comparing(RaidTarget::country, String.CASE_INSENSITIVE_ORDER));
+        return new Raid(state.id(), left, raids.defenders(own), settings.defendersMin(), settings.radiusChunks(),
+                raids.intruders(own), settings.restoreEnabled() ? raids.journal().pending(own.getId()) : -1,
+                rated ? (int) Math.round(services.ratings.country(own)) : -1,
+                rated ? net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
+                        .stripTags(services.ratings.countryTier(own).display()) : null,
+                breach.enabled(),
+                counts.get(com.ucucraft.countries.raid.DailyCounts.DETONATED, viewer), breach.limits().perPlayerDay(),
+                counts.get(com.ucucraft.countries.raid.DailyCounts.CRAFTED, side), breach.limits().craftPerCountryDay(),
+                breach.limits().perRaid(), com.ucucraft.countries.raid.Durations.format(counts.millisToReset()),
+                targets, (int) Math.round(settings.breakSpeed() * 100), (int) Math.round(breach.lootPercent()),
+                breach.lootRadius());
+    }
+
+    @Override
+    public List<ExtraTile> extraTiles(UUID viewer) {
+        Player player = Bukkit.getPlayer(viewer);
+        if (player == null) {
+            return List.of();
+        }
+        List<ExtraTile> out = new ArrayList<>();
+        for (com.ucucraft.ui.paper.MenuTile tile : tiles.get()) {
+            try {
+                out.add(new ExtraTile(tile.id(), IconRef.of(tile.icon()), Component.text(tile.title().apply(player)),
+                        Component.text(tile.subtitle().apply(player)), Component.text(tile.tooltip().apply(player)),
+                        () -> tile.open().apply(player)));
+            } catch (RuntimeException e) {
+                services.plugin.getLogger().warning("Hall tile '" + tile.id() + "' from " + tile.owner().getName()
+                        + " failed: " + e);
+            }
+        }
+        return out;
     }
 
     // ---- countries ----

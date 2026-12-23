@@ -465,6 +465,46 @@ final class Fixture implements MenuData {
     }
 
     @Override
+    public Raid raid(UUID viewer) {
+        if (!member()) {
+            return null;
+        }
+        if (stress) {
+            List<RaidTarget> targets = new ArrayList<>();
+            for (int i = 1; i <= 5; i++) {
+                targets.add(new RaidTarget(cards.get(i).name(), i % 4));
+            }
+            return new Raid("shield", "1h 59m", 99, 1, 16, 99, 9999, 100, "Honourable", true, 99, 2, 99, 4, 3,
+                    "23h 59m", targets, 33, 10, 3);
+        }
+        return kind == Kind.LEADER
+                ? new Raid("open", null, 2, 1, 7, 1, 46, 63, "Neutral", true, 1, 2, 4, 4, 3, "6h 12m",
+                        List.of(new RaidTarget("Nordmark", 2)), 33, 10, 3)
+                : new Raid("closed", null, 0, 1, 7, 0, -1, -1, null, true, 0, 2, 0, 4, 3, "6h 12m", List.of(), 33, 10, 3);
+    }
+
+    @Override
+    public List<ExtraTile> extraTiles(UUID viewer) {
+        // Stands in for the Skills plugin's Classes tile.
+        return member() ? List.of(new ExtraTile("classes", IconRef.of("minecraft:paper"), Component.text("Classes"),
+                Component.text(stress ? "Thief, level 5 of 5" : "Thief, level 2"), Component.text("Your class and its abilities"),
+                StandIn::new)) : List.of();
+    }
+
+    /** A screen of another plugin, as far as the hall is concerned. */
+    static final class StandIn extends com.ucucraft.ui.session.Screen {
+        @Override
+        public Component title() {
+            return Component.text("Classes");
+        }
+
+        @Override
+        public com.ucucraft.ui.core.Node<?> render(com.ucucraft.ui.session.UiSession ui, float width, float height) {
+            return com.ucucraft.ui.core.Label.of(Component.text("Another plugin's screen")).id("stand-in");
+        }
+    }
+
+    @Override
     public int mapPanRange() {
         return panRange;
     }

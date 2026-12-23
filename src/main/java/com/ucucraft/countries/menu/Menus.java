@@ -29,6 +29,7 @@ import com.ucucraft.countries.model.Country;
 import com.ucucraft.countries.rank.RankPermission;
 import com.ucucraft.countries.vault.CountryVault;
 import com.ucucraft.ui.paper.MenuHost;
+import com.ucucraft.ui.paper.MenuTile;
 import com.ucucraft.ui.paper.OverlaySettings;
 import com.ucucraft.ui.paper.PaperUi;
 import com.ucucraft.ui.paper.UiConfigLoader;
@@ -53,11 +54,13 @@ public final class Menus implements Listener, MenuHost {
     private final MenuContext.Actions actions;
     private final PaperUi paper;
     private final MapColors colors = new MapColors();
+    /** Tiles other plugins added to the hall, by id, in the order they came. */
+    private final Map<String, MenuTile> tiles = new java.util.LinkedHashMap<>();
 
     public Menus(Services services, CountryCommand commands) {
         this.services = services;
         this.commands = commands;
-        this.data = new LiveMenuData(services, colors);
+        this.data = new LiveMenuData(services, colors, tiles::values);
         this.lang = new MenuContext.Lang() {
             @Override
             public Component t(String key, String... placeholders) {
@@ -177,6 +180,22 @@ public final class Menus implements Listener, MenuHost {
     @Override
     public UiSession currentMenu(Player player) {
         return paper.session(player);
+    }
+
+    @Override
+    public void addTile(MenuTile tile) {
+        tiles.put(tile.id(), tile);
+    }
+
+    @Override
+    public void removeTile(String id) {
+        tiles.remove(id);
+    }
+
+    /** A disabled plugin's tiles would lead into classes that are gone. */
+    @EventHandler
+    public void onPluginDisable(org.bukkit.event.server.PluginDisableEvent event) {
+        tiles.values().removeIf(tile -> tile.owner().equals(event.getPlugin()));
     }
 
     // ---- shared plumbing ----

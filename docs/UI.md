@@ -73,7 +73,15 @@ only. The setting is kept between sessions.
 
 - **Charter Hall**: the viewer's country card (citizens, land allowance, era, next-era progress,
   path) and tiles leading to every other screen. Someone without a country sees tiles to found
-  one, answer invitations, browse countries and view the map.
+  one, answer invitations, browse countries and view the map. Other plugins can add tiles (see
+  below). With more than six tiles the grid gets a fourth row and each tile puts its icon
+  beside the text instead of above it.
+- **Raids**: on the left, your land's raid state (closed, grace, open, defended, shield), what
+  it means, citizens near against the number that opens it, intruders, blocks waiting to be
+  restored, the country rating and what a breach charge cracks. On the right, the viewer's
+  breach charges: lit today and crafted by the country today against their caps (the bar
+  turns red at the cap), when the counts start again, and the raids running now with the
+  charges used in each. Someone without a country sees only their own charges.
 - **Countries**: three-by-three cards (flag, name in its relation colour, citizens, land, era),
   with your own country first and the rest ordered by citizens. There is no search, filter or
   sort, because a server has few countries. Scroll for more.
@@ -290,4 +298,4 @@ viewer.
 
 A plugin with a classpath dependency on Countries can look up `MenuHost.class` through Bukkit's services manager. Call `openMenu(player, root)` on the server thread. It returns the player's shared `UiSession`, or null after explaining a blocked open. Check `canOpen(player)` first to show something simpler to players who are riding, swimming, gliding or recently hurt. The host handles pack checks, input, localisation of controls and teardown. Opening another root replaces the current stack.
 
-Build screens with `ui.kit()` and use `ui.push(...)` for subpages. Before disabling a consumer, check `currentMenu(player)` and close its session only if the top screen belongs to that consumer. Weather uses this service for `/climate` and `/climate guide`.
+Build screens with `ui.kit()` and use `ui.push(...)` for subpages. To put a tile on the Charter Hall, call `addTile(new MenuTile(plugin, id, icon, title, subtitle, tooltip, open))`. The title, subtitle and tooltip are worked out for each viewer, and `open` returns the screen the tile pushes. Countries removes a plugin's tiles when that plugin disables; `removeTile(id)` takes one off sooner. Skills adds a Classes tile this way. Before disabling a consumer, check `currentMenu(player)` and close its session only if the top screen belongs to that consumer. Weather uses this service for `/climate` and `/climate guide`.

@@ -37,9 +37,12 @@ public final class HallScreen extends Screen {
     @Override
     public Node<?> render(UiSession ui, float width, float height) {
         MenuData.Me me = c.me();
-        Box tiles = Box.grid(2, (width - SIDE - 6 - 6) / 2, (height - 2 * 6) / 3).gap(6).id("tiles");
-        for (Box tile : tiles(ui, me)) {
-            tiles.add(tile);
+        List<Tile> list = tiles(ui, me);
+        int rows = Math.max(3, (list.size() + 1) / 2);
+        Box tiles = Box.grid(2, (width - SIDE - 6 - 6) / 2, (height - (rows - 1) * 6) / rows).gap(6).id("tiles");
+        for (Tile tile : list) {
+            // Past three rows the tiles get short: the icon goes beside the text instead of above it.
+            tiles.add(draw(tile, rows > 3));
         }
         return Box.row(side(me).width(SIDE), tiles).gap(6).id("hall");
     }
@@ -79,8 +82,8 @@ public final class HallScreen extends Screen {
         return card;
     }
 
-    private List<Box> tiles(UiSession ui, MenuData.Me me) {
-        List<Box> tiles = new ArrayList<>();
+    private List<Tile> tiles(UiSession ui, MenuData.Me me) {
+        List<Tile> tiles = new ArrayList<>();
         if (me.country() == null) {
             tiles.add(tile("found", "minecraft:smithing_table", "ui-tile-found", "ui-tile-found-sub",
                     () -> ui.prompt(c.t("ui-found-title"), c.t("ui-found-label"), "", c.data.nameMaxLength(),
@@ -111,20 +114,40 @@ public final class HallScreen extends Screen {
             tiles.add(tile("progress", "minecraft:enchanting_table", "ui-tile-progress", "ui-tile-progress-sub",
                     () -> ui.push(me.erasEnabled() ? new ProgressScreen(c) : new PathsScreen(c))));
         }
+        MenuData.Raid raid = c.data.raid(c.viewer);
+        tiles.add(tile("raids", "minecraft:tnt", "ui-tile-raids",
+                raid != null ? "ui-tile-raids-" + raid.state() : "ui-tile-raids-sub",
+                () -> ui.push(new RaidScreen(c))));
         tiles.add(tile("countries", "minecraft:bookshelf", "ui-tile-countries", "ui-tile-countries-sub",
                 () -> ui.push(new CountriesScreen(c))));
+        for (MenuData.ExtraTile extra : c.data.extraTiles(c.viewer)) {
+            tiles.add(new Tile(extra.id(), extra.icon(), extra.title(), extra.sub(), extra.tip(),
+                    () -> ui.push(extra.open().get())));
+        }
         return tiles;
     }
 
-    private Box tile(String id, String icon, String title, String sub, Runnable action, String... placeholders) {
+    /** A hall tile before it is drawn. */
+    private record Tile(String id, IconRef icon, Component title, Component sub, Component tip, Runnable action) {
+    }
+
+    private Tile tile(String id, String icon, String title, String sub, Runnable action, String... placeholders) {
+        return new Tile(id, IconRef.of(icon), c.t(title), c.t(sub, placeholders), c.t(title + "-tip"), action);
+    }
+
+    private Box draw(Tile tile, boolean compact) {
         Kit kit = c.kit;
-        // Icon above the text, so titles get the tile's whole width.
-        return Box.column(Box.row(Icon.of(IconRef.of(icon), 20)).main(Box.Align.CENTER).id("icon"),
-                        Label.of(c.t(title)).color(kit.c("text")).center().id("title"),
-                        Label.of(c.t(sub, placeholders)).color(kit.c("text-muted")).center().id("sub"))
-                .id("tile-" + id).padding(4, 4).gap(4).main(Box.Align.CENTER).cross(Box.Align.STRETCH)
-                .background(kit.c("surface")).hover(kit.c("surface-hover")).hoverAccent(kit.c("accent"))
-                .tooltip(c.t(title + "-tip")).onClick(action);
+        Label title = Label.of(tile.title()).color(kit.c("text")).id("title");
+        Label sub = Label.of(tile.sub()).color(kit.c("text-muted")).id("sub");
+        Box box = compact
+                ? Box.row(Icon.of(tile.icon(), 20).id("icon"),
+                        Box.column(title.minScale(0.75f), sub.minScale(0.65f)).gap(3).grow(1).shrink(true).id("text"))
+                        .padding(4, 8).gap(8).cross(Box.Align.CENTER)
+                // Icon above the text, so titles get the tile's whole width.
+                : Box.column(Box.row(Icon.of(tile.icon(), 20)).main(Box.Align.CENTER).id("icon"), title.center(), sub.center())
+                        .padding(4, 4).gap(4).main(Box.Align.CENTER).cross(Box.Align.STRETCH);
+        return box.id("tile-" + tile.id()).background(kit.c("surface")).hover(kit.c("surface-hover"))
+                .hoverAccent(kit.c("accent")).tooltip(tile.tip()).onClick(tile.action());
     }
 
     @Override

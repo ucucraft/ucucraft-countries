@@ -117,6 +117,31 @@ public interface MenuData {
                    boolean leader, boolean ready) {
     }
 
+    /**
+     * The viewer's country's raid standing and the breach charges the viewer may still use.
+     *
+     * @param state    open, closed, grace or shield
+     * @param timeLeft grace or shield left, formatted; null in the other states
+     * @param restore  blocks waiting to be put back; -1 when restore is off
+     * @param rating   the country's rating, or -1 when ratings are off
+     * @param litCap   charges a player may light a day; 0 for no cap, likewise craftCap and perRaid
+     * @param reset    time until the day's counts start again, formatted
+     */
+    record Raid(String state, String timeLeft, int defenders, int defendersMin, int radius, int intruders,
+                int restore, int rating, String ratingTier, boolean breachOn, int lit, int litCap, int crafted,
+                int craftCap, int perRaid, String reset, List<RaidTarget> targets, int digPercent, int lootPercent,
+                int lootRadius) {
+    }
+
+    /** A country whose land is being raided now, with the charges the viewer's side has lit on it. */
+    record RaidTarget(String country, int used) {
+    }
+
+    /** A hall tile another plugin added; open builds the screen it leads to. */
+    record ExtraTile(String id, IconRef icon, Component title, Component sub, Component tip,
+                     java.util.function.Supplier<com.ucucraft.ui.session.Screen> open) {
+    }
+
     record PathCard(String id, Component name, List<Component> description, boolean mine) {
     }
 
@@ -295,6 +320,14 @@ public interface MenuData {
     List<Dye> dyes();
 
     int nameMaxLength();
+
+    /** The viewer's raid standing; null for a wanderer. */
+    Raid raid(UUID viewer);
+
+    /** Tiles other plugins added to the hall, in the order they were added. */
+    default List<ExtraTile> extraTiles(UUID viewer) {
+        return List.of();
+    }
 
     /** How far the land map may be scrolled from the player, in chunks. */
     int mapPanRange();

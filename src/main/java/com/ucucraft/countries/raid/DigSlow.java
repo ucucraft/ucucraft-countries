@@ -54,6 +54,10 @@ final class DigSlow {
         }
     }
 
+    boolean slowed(Player player) {
+        return slowed.containsKey(player.getUniqueId());
+    }
+
     void clear() {
         for (UUID id : slowed.keySet()) {
             Player p = Bukkit.getPlayer(id);

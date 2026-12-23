@@ -231,6 +231,24 @@ public final class RaidManager {
         return s != null && s.active ? s.charges.getOrDefault(side, 0) : 0;
     }
 
+    /** Countries with a raid running on their land where {@code side} has lit charges, with how many. */
+    public Map<Country, Integer> chargesBy(UUID side) {
+        Map<Country, Integer> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<UUID, Session> e : sessions.entrySet()) {
+            Integer used = e.getValue().active ? e.getValue().charges.get(side) : null;
+            Country owner = used != null ? services.countries.getById(e.getKey()) : null;
+            if (owner != null) {
+                out.put(owner, used);
+            }
+        }
+        return out;
+    }
+
+    /** True while this player's digging is slowed for raiding. */
+    public boolean digSlowed(Player player) {
+        return dig.slowed(player);
+    }
+
     /** A charge aimed at the owner's land was lit; starts the raid if none is running. */
     public void chargeLit(Country owner, UUID side) {
         Session s = touch(owner);
@@ -434,10 +452,20 @@ public final class RaidManager {
             }
             boolean closing = s.state == RaidState.OPEN && !s.defended;
             long left = Math.max(0, s.openUntil - now);
-            var title = services.messages.component(closing ? "raid-bar-raid-closing" : "raid-bar-raid",
-                    "country", country.getName(), "time", Durations.format(left));
             float progress = closing && settings.lingerMillis() > 0 ? left / (float) settings.lingerMillis() : 1f;
+            int cap = settings.breach().limits().perRaid();
             for (Player raider : raiders) {
+                // Each raider's own charges on this land and whether their digging is slowed.
+                String extra = "";
+                if (settings.breach().enabled() && cap > 0) {
+                    extra += services.messages.text("raid-bar-charges", "used",
+                            String.valueOf(s.charges.getOrDefault(chargeSide(raider.getUniqueId()), 0)), "cap", String.valueOf(cap));
+                }
+                if (dig.slowed(raider)) {
+                    extra += services.messages.text("raid-bar-slow", "speed", String.valueOf(Math.round(settings.breakSpeed() * 100)));
+                }
+                var title = services.messages.component(closing ? "raid-bar-raid-closing" : "raid-bar-raid",
+                        "country", country.getName(), "time", Durations.format(left), "extra", extra);
                 views.putIfAbsent(raider.getUniqueId(), new RaidBars.View(title, BossBar.Color.YELLOW, progress));
             }
         }
