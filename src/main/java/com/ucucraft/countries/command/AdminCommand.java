@@ -40,6 +40,7 @@ public final class AdminCommand implements TabExecutor {
             case "complete" -> criteria(sender, args, true);
             case "revoke" -> criteria(sender, args, false);
             case "setera" -> setEra(sender, args);
+            case "setleader" -> setLeader(sender, args);
             case "setpath" -> setPath(sender, args);
             case "setpick" -> setPick(sender, args);
             case "pathinfo" -> pathInfo(sender, args);
@@ -144,6 +145,39 @@ public final class AdminCommand implements TabExecutor {
         services.countries.save();
         services.eraMessages.send(sender, "admin-era-set",
                 "country", target.getName(), "era", era.getDisplay());
+    }
+
+    /** /country admin setleader <country> <player>: for a country whose leader is gone. */
+    private void setLeader(CommandSender sender, String[] args) {
+        if (denied(sender, "ucucraft.countries.admin.setleader")) {
+            return;
+        }
+        if (args.length < 3) {
+            services.eraMessages.send(sender, "admin-usage-setleader");
+            return;
+        }
+        Country target = country(sender, NameArgs.join(args, 1, args.length - 1));
+        if (target == null) {
+            return;
+        }
+        String playerName = args[args.length - 1];
+        java.util.UUID next = null;
+        for (java.util.UUID member : target.getMembers()) {
+            if (playerName.equalsIgnoreCase(org.bukkit.Bukkit.getOfflinePlayer(member).getName())) {
+                next = member;
+            }
+        }
+        if (next == null) {
+            services.eraMessages.send(sender, "admin-not-member", "player", playerName, "country", target.getName());
+            return;
+        }
+        String name = org.bukkit.Bukkit.getOfflinePlayer(next).getName();
+        if (name == null) name = playerName;
+        if (!target.isLeader(next)) {
+            com.ucucraft.countries.command.sub.TransferSub.hand(services, target, next);
+            com.ucucraft.countries.command.sub.TransferSub.announce(services, target, next, name, null);
+        }
+        services.eraMessages.send(sender, "admin-leader-set", "player", name, "country", target.getName());
     }
 
     private void setPath(CommandSender sender, String[] args) {
@@ -439,7 +473,7 @@ public final class AdminCommand implements TabExecutor {
                                       @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
             String typed = args[0].toLowerCase();
-            return List.of("complete", "revoke", "setera", "setpath", "setpick", "pathinfo", "reload", "uitest",
+            return List.of("complete", "revoke", "setera", "setleader", "setpath", "setpick", "pathinfo", "reload", "uitest",
                     "rating", "grace", "shield", "breach").stream().filter(s -> s.startsWith(typed)).toList();
         }
         if (args.length == 2 && ("rating".equalsIgnoreCase(args[0]) || "breach".equalsIgnoreCase(args[0]))) {
@@ -479,6 +513,14 @@ public final class AdminCommand implements TabExecutor {
     private List<String> values(String action, Country target) {
         List<String> ids = new ArrayList<>();
         switch (action.toLowerCase()) {
+            case "setleader" -> {
+                for (java.util.UUID member : target.getMembers()) {
+                    String name = org.bukkit.Bukkit.getOfflinePlayer(member).getName();
+                    if (name != null && !target.isLeader(member)) {
+                        ids.add(name);
+                    }
+                }
+            }
             case "setera" -> {
                 for (Era era : services.eras.registry().all()) {
                     ids.add(era.getId());

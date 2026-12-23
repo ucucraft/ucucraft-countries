@@ -10,7 +10,7 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country` | Open the Charter Hall menu. |
 | `/country invite <player>` | Invite an online, country-less player (valid 60s). Needs the `invite` rank permission. |
 | `/accept <player>` | Accept a pending invite from that inviter. |
-| `/country leave` | Leave your country (leaders must disband instead). |
+| `/country leave` | Leave your country (a leader must hand it over or disband first). |
 | `/country disband` | Disband your country (leader only). |
 | `/country rename <name>` | Rename your country (leader only). |
 | `/country info [name]` | Show name, leader, members and land. |
@@ -19,6 +19,7 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country promote <player>` | Raise a lower-ranked citizen one rank. |
 | `/country demote <player>` | Lower a lower-ranked citizen one rank. |
 | `/country kick <player>` | Exile a lower-ranked citizen. |
+| `/country transfer <player> [confirm]` | Hand the country to another citizen (leader only). Without `confirm` it asks first, with a clickable [Confirm]. You take the rank just below leader (Noble by default). The member screen's **Make leader** button does the same after a confirm dialog. |
 | `/country flag` | Make the banner in your main hand the country flag (leader only). |
 | `/country flag design <base dye> [pattern:dye]...` | Set the flag from a base colour and up to 6 pattern layers, e.g. `white stripe_top:red border:black` (leader only; the flag menu uses this). |
 | `/country era` | Show era progress and requirements. |
@@ -53,7 +54,7 @@ apostrophe (`'`, `’` or `ʼ`) allowed between two letters, as in Подвір'
 (`country.name-pattern` and `country.name-max-length` in `config.yml`). The three apostrophes
 count as one, so Подвір'я and Подвір’я are the same country.
 
-Admin: `/country admin <complete|revoke|setera|setpath|setpick|pathinfo|reload|uitest|rating|grace|shield|breach> ...`,
+Admin: `/country admin <complete|revoke|setera|setleader|setpath|setpick|pathinfo|reload|uitest|rating|grace|shield|breach> ...`,
 from the console too. `uitest` checks the menus on the live server (see [UI.md](UI.md#testing)).
 
 ## Permissions
@@ -64,6 +65,7 @@ from the console too. `uitest` checks the menus on the live server (see [UI.md](
 | `ucucraft.countries.admin` | op | Everything below. |
 | `ucucraft.countries.admin.criteria` | op | `/country admin complete` and `revoke` (admin era criteria). |
 | `ucucraft.countries.admin.setera` | op | `/country admin setera`. |
+| `ucucraft.countries.admin.setleader` | op | `/country admin setleader <country> <player>`: make a citizen the leader, for a country whose leader is gone. The old leader becomes Noble. |
 | `ucucraft.countries.admin.setpath` | op | `/country admin setpath`. |
 | `ucucraft.countries.admin.reload` | op | `/country admin reload` and `uitest`. |
 | `ucucraft.countries.admin.raids` | op | `/country admin rating`, `grace`, `shield` and `breach`. |

@@ -39,7 +39,7 @@ public interface MenuData {
     }
 
     /** What the viewer may do to a fellow citizen; null ranks mean not allowed. */
-    record MemberActions(String promoteTo, String demoteTo, boolean canTrust, boolean canKick) {
+    record MemberActions(String promoteTo, String demoteTo, boolean canTrust, boolean canKick, String transferRank) {
     }
 
     /** Relations between the viewer's country and another, and who may change them. */

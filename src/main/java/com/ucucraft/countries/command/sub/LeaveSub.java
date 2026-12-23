@@ -27,7 +27,7 @@ public final class LeaveSub implements SubCommand {
             return;
         }
         if (country.isLeader(player.getUniqueId())) {
-            services.messages.send(player, "leader-cant-leave");
+            services.messages.send(player, "leader-cant-leave-transfer");
             return;
         }
         String name = country.getName();

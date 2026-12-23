@@ -69,6 +69,9 @@ admin-criteria-completed: "<green>Вимогу <yellow>{criteria}</yellow> по�
 admin-criteria-revoked: "<green>Вимогу <yellow>{criteria}</yellow> скасовано для <yellow>{country}</yellow>."
 admin-criteria-already: "<red>Цю вимогу вже виконано."
 admin-era-set: "<green><yellow>{country}</yellow> тепер в епосі <white>{era}</white>."
+admin-usage-setleader: "<yellow>Використання: <white>/country admin setleader <країна> <гравець></white>"
+admin-not-member: "<red><white>{player}</white> не є громадянином країни <white>{country}</white>."
+admin-leader-set: "<green><yellow>{player}</yellow> тепер очолює <yellow>{country}</yellow>."
 admin-era-not-found: "<red>Епохи з id <yellow>{era}</yellow> немає."
 admin-reloaded: "<green>Епохи й мовні файли перезавантажено."
 

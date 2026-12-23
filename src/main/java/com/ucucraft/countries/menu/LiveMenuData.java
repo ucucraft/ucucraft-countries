@@ -139,13 +139,14 @@ final class LiveMenuData implements MenuData {
     public MemberActions memberActions(UUID viewer, UUID target) {
         Country country = services.countries.getByPlayer(viewer);
         if (country == null || !country.isMember(target) || viewer.equals(target)) {
-            return new MemberActions(null, null, false, false);
+            return new MemberActions(null, null, false, false, null);
         }
         Rank up = services.ranks.promotionFor(country, viewer, target);
         Rank down = services.ranks.demotionFor(country, viewer, target);
         return new MemberActions(up == null ? null : up.display(), down == null ? null : down.display(),
                 country.isLeader(viewer) && !country.isLeader(target),
-                services.ranks.can(country, viewer, RankPermission.KICK) && services.ranks.outranks(country, viewer, target));
+                services.ranks.can(country, viewer, RankPermission.KICK) && services.ranks.outranks(country, viewer, target),
+                country.isLeader(viewer) ? com.ucucraft.countries.command.sub.TransferSub.formerRankDisplay(services) : null);
     }
 
     @Override

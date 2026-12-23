@@ -9,7 +9,7 @@ commands:
   country:
     description: Your country, its land, diplomacy and raids; admin tools under /country admin.
     aliases: [c]
-    usage: /country [help|create|invite|accept|leave|disband|rename|info|list|registry|promote|demote|kick|flag|era|path|claim|unclaim|map|vault|ally|war|peace|raid|rating|admin]
+    usage: /country [help|create|invite|accept|leave|disband|rename|info|list|registry|promote|demote|kick|transfer|flag|era|path|claim|unclaim|map|vault|ally|war|peace|raid|rating|admin]
   accept:
     description: Accept a pending country invite (same as /country accept).
     usage: /accept <player>
@@ -26,6 +26,7 @@ permissions:
     children:
       ucucraft.countries.admin.criteria: true
       ucucraft.countries.admin.setera: true
+      ucucraft.countries.admin.setleader: true
       ucucraft.countries.admin.setpath: true
       ucucraft.countries.admin.reload: true
       ucucraft.countries.admin.bypassclaim: true
@@ -38,6 +39,9 @@ permissions:
     default: op
   ucucraft.countries.admin.setera:
     description: /country admin setera.
+    default: op
+  ucucraft.countries.admin.setleader:
+    description: /country admin setleader.
     default: op
   ucucraft.countries.admin.setpath:
     description: /country admin setpath.

@@ -16,7 +16,7 @@ import com.ucucraft.ui.session.UiSession;
 
 import net.kyori.adventure.text.Component;
 
-/** One citizen: rank, status and vault access, with promote, demote, vault and exile. */
+/** One citizen: rank, status and vault access, with promote, demote, vault, handing over the country and exile. */
 public final class MemberScreen extends Screen {
 
     private final MenuContext c;
@@ -72,6 +72,14 @@ public final class MemberScreen extends Screen {
             actions.add(kit.button("vault", c.t(m.trusted() ? "ui-member-untrust" : "ui-member-trust"),
                     c.t(can.canTrust() ? "ui-member-trust-tip" : "ui-leader-only"),
                     can.canTrust() ? () -> c.act(ui, "vault", m.trusted() ? "untrust" : "trust", name) : null));
+        }
+        if (can.transferRank() != null) {
+            actions.add(kit.button("transfer", c.t("ui-member-transfer"), c.t("ui-member-transfer-tip", "rank", can.transferRank()),
+                    () -> ui.confirm(c.t("ui-transfer-title"), c.t("ui-transfer-body", "player", name, "rank", can.transferRank()),
+                            c.t("ui-transfer-confirm"), true, () -> {
+                                c.act(ui, "transfer", name, "confirm");
+                                ui.pop();
+                            })));
         }
         actions.add(Spacer.fill());
         actions.add(kit.danger("kick", c.t("ui-member-kick"), can.canKick() ? null : c.t("ui-member-cannot"),

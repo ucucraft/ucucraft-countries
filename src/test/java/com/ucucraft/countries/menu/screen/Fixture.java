@@ -96,9 +96,9 @@ final class Fixture implements MenuData {
     @Override
     public MemberActions memberActions(UUID viewer, UUID target) {
         if (!leader() || viewer.equals(target)) {
-            return new MemberActions(null, null, false, false);
+            return new MemberActions(null, null, false, false, null);
         }
-        return new MemberActions("Minister", "Recruit", true, true);
+        return new MemberActions("Minister", "Recruit", true, true, "Minister");
     }
 
     @Override

@@ -69,5 +69,8 @@ admin-criteria-completed: "<green>Marked <yellow>{criteria}</yellow> complete fo
 admin-criteria-revoked: "<green>Revoked <yellow>{criteria}</yellow> for <yellow>{country}</yellow>."
 admin-criteria-already: "<red>That criteria is already complete."
 admin-era-set: "<green><yellow>{country}</yellow> is now in <white>{era}</white>."
+admin-usage-setleader: "<yellow>Usage: <white>/country admin setleader <country> <player></white>"
+admin-not-member: "<red><white>{player}</white> is not a citizen of <white>{country}</white>."
+admin-leader-set: "<green><yellow>{player}</yellow> now leads <yellow>{country}</yellow>."
 admin-era-not-found: "<red>No era with id <yellow>{era}</yellow>."
 admin-reloaded: "<green>Eras and language files reloaded."

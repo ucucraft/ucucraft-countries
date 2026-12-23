@@ -123,3 +123,14 @@ Bots ran these on a local test server: every `/country ally access` level (build
 - [ ] Breach charges, TNT, fire and creepers leave alliance land alone
 - [ ] `/country war` on a fellow alliance member is refused
 - [ ] An outpost on another island can be raided like the homeland, and allies with `build` access building there are not logged as raid damage
+
+### Handing over a country
+
+**Kind:** Needs testing · **Environment:** real client, two players in one country
+
+Tested with bots on a scratch server on 2026-12-23: the leave refusal, `/country transfer` with and without `confirm`, the refusals for non-leaders, yourself and non-citizens, and `/country admin setleader`.
+
+- [ ] **Make leader** on a citizen's page opens the confirm dialog, hands the country over and returns to the hall; the Ukrainian label fits
+- [ ] The clickable [Confirm] in chat works
+- [ ] After a restart the new leader and the old leader's Noble rank are kept; the new leader can disband, rename, claim and pick path nodes, and the old one can't
+

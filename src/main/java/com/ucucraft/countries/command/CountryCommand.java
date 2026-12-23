@@ -33,6 +33,7 @@ import com.ucucraft.countries.command.sub.VaultSub;
 import com.ucucraft.countries.command.sub.WarSub;
 import com.ucucraft.countries.command.sub.FlagSub;
 import com.ucucraft.countries.command.sub.KickSub;
+import com.ucucraft.countries.command.sub.TransferSub;
 import com.ucucraft.countries.command.sub.MenuSub;
 import com.ucucraft.countries.command.sub.RankSub;
 import com.ucucraft.countries.menu.Menus;
@@ -70,6 +71,7 @@ public final class CountryCommand implements TabExecutor {
         register(new RankSub(services, true));
         register(new RankSub(services, false));
         register(new KickSub(services));
+        register(new TransferSub(services));
         register(new FlagSub(services));
         register(new MenuSub(services, "registry", Menus::registry));
         register(new MenuSub(services, "map", Menus::land));
@@ -145,7 +147,7 @@ public final class CountryCommand implements TabExecutor {
     private void sendHelp(Player player) {
         services.messages.sendRaw(player, "help-header");
         for (String key : new String[]{"create", "invite", "accept", "leave",
-                "disband", "rename", "info", "list", "registry", "promote", "demote", "kick", "flag",
+                "disband", "rename", "info", "list", "registry", "promote", "demote", "kick", "transfer", "flag",
                 "era", "path", "claim", "unclaim", "map", "vault", "relic", "ally", "alliance", "war", "peace", "raid", "rating"}) {
             services.messages.sendRaw(player, "help-" + key);
         }
