@@ -111,7 +111,7 @@ Tried on a local server with a real client: in the Stone Age redstone dust was r
 - [ ] Pale Censer's war notice adds to a path's notice
 - [ ] Raids never touch the shrine
 
-### Alliances, ally access and outposts
+### Alliances, ally access and outposts · #14
 
 **Kind:** Needs testing · **Environment:** scratch Paper 26.4 server with Dynmap, two or three real clients
 
@@ -124,7 +124,7 @@ Bots ran these on a local test server: every `/country ally access` level (build
 - [ ] `/country war` on a fellow alliance member is refused
 - [ ] An outpost on another island can be raided like the homeland, and allies with `build` access building there are not logged as raid damage
 
-### Handing over a country
+### Handing over a country · #15
 
 **Kind:** Needs testing · **Environment:** real client, two players in one country
 
@@ -135,7 +135,7 @@ Tested with bots on a scratch server on 2026-12-23: the leave refusal, `/country
 - [ ] After a restart the new leader and the old leader's Noble rank are kept; the new leader can disband, rename, claim and pick path nodes, and the old one can't
 
 
-### Raid loot, slow digging and breach charge limits
+### Raid loot, slow digging and breach charge limits · #16
 
 **Kind:** Needs testing · **Environment:** scratch Paper 26.4 server, two real clients in two countries
 
