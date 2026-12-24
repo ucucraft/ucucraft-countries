@@ -80,6 +80,13 @@ settings:
       - ACTIVATOR_RAIL
       - SCULK_SENSOR
       - CALIBRATED_SCULK_SENSOR
+    # Never crafted, smithed or worn, in any era; same syntax as 'unlocks'. Netherite armour is off:
+    # blacksmiths with the Netherite Temper node (Skills) get its protection from diamond armour.
+    never:
+      - NETHERITE_HELMET
+      - NETHERITE_CHESTPLATE
+      - NETHERITE_LEGGINGS
+      - NETHERITE_BOOTS
     message-cooldown-ms: 2000
   # Era buildings. A citizen stands inside and runs /country building (or Check building in the
   # era menu). The room is filled from where they stand; it must be closed in and on the country's land.
@@ -519,7 +526,7 @@ eras:
     additional-chunks-per-player: 4
 
   - id: netherite-age
-    display: "<dark_red>Netherite Age</dark_red>"
+    display: "<#d98ca0>Netherite Age</#d98ca0>"
     icon: NETHERITE_BLOCK
     unlocks:
       - NETHERITE_INGOT
@@ -530,10 +537,6 @@ eras:
       - NETHERITE_SHOVEL
       - NETHERITE_HOE
       - NETHERITE_SPEAR
-      - NETHERITE_HELMET
-      - NETHERITE_CHESTPLATE
-      - NETHERITE_LEGGINGS
-      - NETHERITE_BOOTS
       - NETHERITE_HORSE_ARMOR
       - NETHERITE_NAUTILUS_ARMOR
       - BEACON

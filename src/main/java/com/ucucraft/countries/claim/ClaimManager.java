@@ -25,7 +25,7 @@ public final class ClaimManager {
 
     public enum Result { OK, WORLD_DISABLED, ALREADY_OWNED, TAKEN, LIMIT_REACHED, NOT_ADJACENT, WILDERNESS, NOT_OWNER,
         OUTPOSTS_LOCKED, OUTPOSTS_FULL, OUTPOST_LIMIT, OUTPOST_TOO_CLOSE, ALLIANCE_TOO_SMALL, ALLIANCE_LIMIT,
-        ALLIANCE_NOT_ADJACENT, ALLIANCE_LAND_OFF }
+        ALLIANCE_NOT_ADJACENT, ALLIANCE_LAND_OFF, WOULD_SPLIT }
 
     private final PluginConfig config;
     private final ClaimStorage storage;
@@ -184,11 +184,8 @@ public final class ClaimManager {
 
     /** What a claim at pos would be for the country: homeland, a grown outpost, or a new one. */
     public Outposts.Kind kindOf(Country country, ChunkPos pos) {
-        Set<ChunkPos> own = byCountry.getOrDefault(country.getId(), Set.of());
         Set<ChunkPos> outs = outposts.getOrDefault(country.getId(), Set.of());
-        Set<ChunkPos> home = new HashSet<>(own);
-        home.removeAll(outs);
-        return Outposts.classify(pos, home, outs);
+        return Outposts.classify(pos, homeOf(country.getId()), outs);
     }
 
     public Result claim(Country country, ChunkPos pos) {
@@ -202,7 +199,6 @@ public final class ClaimManager {
         if (owner != null || allianceOwners.containsKey(pos)) {
             return Result.TAKEN;
         }
-        Set<ChunkPos> own = byCountry.getOrDefault(country.getId(), Set.of());
         Outposts.Kind kind = config.claimRequireAdjacent() ? kindOf(country, pos) : Outposts.Kind.HOME;
         if (kind == Outposts.Kind.HOME) {
             if (count(country.getId()) >= limit(country)) {
@@ -220,9 +216,7 @@ public final class ClaimManager {
                 if (outpostCount(country.getId()) >= limits[0]) {
                     return Result.OUTPOSTS_FULL;
                 }
-                Set<ChunkPos> home = new HashSet<>(own);
-                home.removeAll(outposts.getOrDefault(country.getId(), Set.of()));
-                if (Outposts.distance(pos, home) < config.outpostMinDistance()) {
+                if (Outposts.distance(pos, homeOf(country.getId())) < config.outpostMinDistance()) {
                     return Result.OUTPOST_TOO_CLOSE;
                 }
             }
@@ -234,6 +228,17 @@ public final class ClaimManager {
         return Result.OK;
     }
 
+    /** The country's land without its outposts. */
+    private Set<ChunkPos> homeOf(UUID countryId) {
+        Set<ChunkPos> home = new HashSet<>(byCountry.getOrDefault(countryId, Set.of()));
+        home.removeAll(outposts.getOrDefault(countryId, Set.of()));
+        return home;
+    }
+
+    /**
+     * Releases a chunk, unless that would cut the homeland or an outpost in two: claims have to
+     * touch land the country owns, so releasing must not leave pieces apart either.
+     */
     public Result unclaim(Country country, ChunkPos pos) {
         UUID owner = owners.get(pos);
         if (owner == null) {
@@ -241,6 +246,12 @@ public final class ClaimManager {
         }
         if (!owner.equals(country.getId())) {
             return Result.NOT_OWNER;
+        }
+        if (config.claimRequireAdjacent()) {
+            Set<ChunkPos> part = isOutpost(country.getId(), pos) ? outpostsOf(country.getId()) : homeOf(country.getId());
+            if (Outposts.splits(part, pos)) {
+                return Result.WOULD_SPLIT;
+            }
         }
         owners.remove(pos);
         Set<ChunkPos> own = byCountry.get(country.getId());
@@ -314,6 +325,9 @@ public final class ClaimManager {
         }
         if (!holder.equals(allianceId)) {
             return Result.NOT_OWNER;
+        }
+        if (config.claimRequireAdjacent() && Outposts.splits(byAlliance.getOrDefault(allianceId, Set.of()), pos)) {
+            return Result.WOULD_SPLIT;
         }
         allianceOwners.remove(pos);
         Set<ChunkPos> land = byAlliance.get(allianceId);

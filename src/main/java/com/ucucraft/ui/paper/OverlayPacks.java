@@ -169,7 +169,7 @@ final class OverlayPacks implements Listener {
         try {
             ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(PACK_ID, URI.create(url), pack.sha1());
             ResourcePackRequest.Builder request = ResourcePackRequest.resourcePackRequest()
-                    .packs(info).required(false).replace(false);
+                    .packs(info).required(settings.required()).replace(false);
             if (!settings.prompt().isBlank()) {
                 request.prompt(Component.text(settings.prompt()));
             }

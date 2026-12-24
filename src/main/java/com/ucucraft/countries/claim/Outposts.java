@@ -56,6 +56,19 @@ public final class Outposts {
         return count;
     }
 
+    /**
+     * Whether taking pos out of the chunks leaves its neighbours in more pieces than before. Land
+     * that already lies in pieces may still be released from its edges.
+     */
+    public static boolean splits(Set<ChunkPos> chunks, ChunkPos pos) {
+        if (!chunks.contains(pos)) {
+            return false;
+        }
+        Set<ChunkPos> rest = new HashSet<>(chunks);
+        rest.remove(pos);
+        return clusters(rest) > clusters(chunks);
+    }
+
     /** Distance in chunks (the larger of the x and z gaps) from pos to the nearest chunk of the set in its world. */
     public static int distance(ChunkPos pos, Set<ChunkPos> chunks) {
         int best = Integer.MAX_VALUE;

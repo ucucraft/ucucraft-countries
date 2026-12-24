@@ -51,7 +51,7 @@ public final class StewardsScreen extends Screen {
             boolean may = s.allowed() || s.byRank();
             Box row = Box.row(Icon.of(s.head(), 14),
                             Box.column(Label.of(Component.text(s.name())).color(kit.c("text")).id("name"),
-                                    kit.dim(s.rank()).id("rank")).gap(1).grow(1).shrink(true),
+                                    kit.dim(c.t("ui-hall-rank", "rank", s.rank())).id("rank")).gap(1).grow(1).shrink(true),
                             kit.chip(c.t(may ? "ui-stewards-yes" : "ui-stewards-no"), kit.c(may ? "success" : "text-dim"))
                                     .id("state"))
                     .id("s" + i).padding(0, 4).gap(4).cross(Box.Align.CENTER).background(kit.c("surface"));

@@ -17,7 +17,8 @@ import com.ucucraft.ui.core.Rect;
 
 /**
  * Finds visual bugs in a laid-out frame without a client: things drawn outside the panel, text
- * spilling out of its box or hidden under something, colours too close to read, buttons too
+ * spilling out of its box or hidden under something, MiniMessage tags shown as text, colours too
+ * close to read, buttons too
  * small or stacked on each other, two opaque shapes fighting for the same depth, and more
  * entities than the budget. Runs in unit tests over every screen and in the in-game self test.
  */
@@ -41,6 +42,11 @@ public final class VisualLint {
             return new Rules(0.51f, 3.0, 8, 0.6f, budget, 0xFF6B7A5A);
         }
     }
+
+    /** A MiniMessage colour, style or closing tag. Usage hints such as {@code <name>} don't count. */
+    private static final java.util.regex.Pattern MARKUP = java.util.regex.Pattern.compile(
+            "</[a-z_:#0-9]+>|<(#[0-9a-fA-F]{6}|(dark_)?(red|green|blue|aqua|purple|gray)|light_purple|gold|yellow|white|black"
+                    + "|bold|italic|underlined|reset|gradient:[^>]*)>");
 
     private VisualLint() {
     }
@@ -71,6 +77,10 @@ public final class VisualLint {
                 if (!text.bounds().within(text.box(), tol)) {
                     issues.add(new Issue(Severity.ERROR, "TEXT_OVERFLOW", op.key(),
                             "text " + text.bounds() + " does not fit its box " + text.box()));
+                }
+                String words = com.ucucraft.ui.core.FontMetrics.plain(text.text());
+                if (MARKUP.matcher(words).find()) {
+                    issues.add(new Issue(Severity.ERROR, "RAW_MARKUP", op.key(), "tags shown as text: " + words));
                 }
                 if (text.scale() < rules.minTextScale()) {
                     issues.add(new Issue(Severity.ERROR, "TINY_TEXT", op.key(), "scale " + text.scale()));

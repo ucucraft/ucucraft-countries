@@ -54,7 +54,7 @@ public final class MemberScreen extends Screen {
         Box card = kit.card().id("card").width(170).gap(5).add(
                 Box.row(Icon.of(m.head(), 32),
                         Box.column(Label.of(m.name()).color(kit.c("title")).scale(1.25f).minScale(0.7f).id("name"),
-                                kit.muted(m.rank()).id("rank")).gap(4).grow(1).shrink(true)).gap(8).cross(Box.Align.CENTER),
+                                kit.muted(c.t("ui-hall-rank", "rank", m.rank())).id("rank")).gap(4).grow(1).shrink(true)).gap(8).cross(Box.Align.CENTER),
                 kit.divider(),
                 Parts.stat(kit, c.t("ui-member-status"), c.t(m.online() ? "ui-online" : "ui-offline")),
                 Parts.stat(kit, c.t("ui-member-vault"), c.t(m.withdraw() ? "ui-yes" : "ui-no")));

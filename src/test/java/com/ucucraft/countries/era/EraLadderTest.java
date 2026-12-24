@@ -75,6 +75,22 @@ class EraLadderTest {
         }
     }
 
+    /** What is off in every era must not be listed as an unlock too. */
+    @Test
+    void netheriteArmourIsOffInEveryEra() {
+        Map<Material, Integer> gated = gates(new ArrayList<>());
+        List<String> warnings = new ArrayList<>();
+        List<Material> never = new ArrayList<>();
+        for (String line : ERAS.getStringList("settings.gate.never")) {
+            Unlock unlock = Unlock.parse(line, List.of(Material.values()), warnings::add);
+            if (unlock != null) never.addAll(unlock.materials());
+        }
+        assertEquals(List.of(), warnings);
+        assertEquals(List.of(Material.NETHERITE_HELMET, Material.NETHERITE_CHESTPLATE, Material.NETHERITE_LEGGINGS,
+                Material.NETHERITE_BOOTS), never);
+        for (Material m : never) assertTrue(!gated.containsKey(m), m + " is not an unlock");
+    }
+
     @Test
     void familiesShowTheirPlainMember() {
         Unlock lanterns = Unlock.parse("*COPPER_LANTERN", List.of(Material.values()), w -> { });

@@ -115,8 +115,8 @@ diplomacy:
 | --- | --- | --- |
 | `diplomacy.invite-duration-seconds` | `60` | Lifetime of a pending alliance invite or peace offer. |
 
-Wars and alliances themselves are permanent until `/country peace` or `/country ally disband`;
-declaring war on an ally breaks the alliance automatically. Named alliances and what allies may do
+Wars and alliances themselves are permanent until `/country peace` or `/country ally disband`.
+Allies can't declare war on each other: the alliance has to end first. Named alliances and what allies may do
 on your land are under [Alliances](#alliances).
 
 ## Announcements
@@ -184,7 +184,7 @@ claim:
 | `claim.base-limit` | `16` | Fallback chunk allowance. `0` or less = unlimited. |
 | `claim.per-member-bonus` | `4` | Fallback extra chunks per member. |
 | `claim.remote-radius` | `7` | How many chunks from where you stand the land office map (and `/country claim <x> <z>`) may reach. |
-| `claim.require-adjacent` | `true` | Every claim after the first must touch land you already own. |
+| `claim.require-adjacent` | `true` | Every claim after the first must touch land you already own, and no release may cut the homeland, an outpost or alliance land in two. |
 | `claim.disabled-worlds` | `[]` | World names where claiming is refused. |
 
 **Allowance formula.** The era wins when it defines a limit:

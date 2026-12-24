@@ -75,6 +75,32 @@ class OutpostsTest {
     }
 
     @Test
+    void releasingAChunkBetweenTwoOthersSplits() {
+        Set<ChunkPos> row = Set.of(at(0, 0), at(1, 0), at(2, 0));
+        assertTrue(Outposts.splits(row, at(1, 0)));
+        assertFalse(Outposts.splits(row, at(0, 0)));
+        assertFalse(Outposts.splits(row, at(2, 0)));
+        // A corner still joined around the square is fine; a diagonal is no join.
+        assertFalse(Outposts.splits(square(0, 0, 3), at(1, 1)));
+        assertTrue(Outposts.splits(Set.of(at(0, 0), at(1, 0), at(1, 1)), at(1, 0)));
+    }
+
+    @Test
+    void theLastChunkAndForeignChunksNeverSplit() {
+        assertFalse(Outposts.splits(Set.of(at(0, 0)), at(0, 0)));
+        assertFalse(Outposts.splits(Set.of(at(0, 0), at(2, 0)), at(1, 0)));
+    }
+
+    /** Land cut before the rule existed can still be given up piece by piece. */
+    @Test
+    void landAlreadyInPiecesCanBeReleased() {
+        Set<ChunkPos> land = new HashSet<>(square(0, 0, 2));
+        land.add(at(9, 9));
+        assertFalse(Outposts.splits(land, at(9, 9)));
+        assertFalse(Outposts.splits(land, at(0, 0)));
+    }
+
+    @Test
     void distanceIsTheLargerGapAndIgnoresOtherWorlds() {
         Set<ChunkPos> home = square(0, 0, 2);
         assertEquals(5, Outposts.distance(at(6, 3), home));

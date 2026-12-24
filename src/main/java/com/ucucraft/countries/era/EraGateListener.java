@@ -49,7 +49,7 @@ public final class EraGateListener implements Listener {
         if (stack == null || stack.getType().isAir()) {
             return false;
         }
-        return refuse(player, stack, services.eras.registry().requiredIndex(stack));
+        return forbidden(player, stack) || refuse(player, stack, services.eras.registry().requiredIndex(stack));
     }
 
     /** True when the player may not place or use the stack; also sends the rate-limited notice. */
@@ -58,6 +58,17 @@ public final class EraGateListener implements Listener {
             return false;
         }
         return refuse(player, stack, services.eras.registry().usageIndex(stack));
+    }
+
+    /** True when no era allows the stack; also sends the rate-limited notice. */
+    private boolean forbidden(Player player, ItemStack stack) {
+        if (!services.eras.registry().forbidden(stack)) {
+            return false;
+        }
+        if (mayNotify(player)) {
+            services.eraMessages.send(player, "era-never", "item", name(stack));
+        }
+        return true;
     }
 
     private boolean refuse(Player player, ItemStack stack, int need) {
@@ -89,13 +100,21 @@ public final class EraGateListener implements Listener {
         return "<lang:" + stack.getType().translationKey() + ">";
     }
 
-    private void notifyLocked(Player player, String item, int need) {
+    /** Whether a notice may be sent now; it then counts as sent. */
+    private boolean mayNotify(Player player) {
         long now = System.currentTimeMillis();
         Long last = lastMessage.get(player.getUniqueId());
         if (last != null && now - last < services.eras.gateCooldownMs()) {
-            return;
+            return false;
         }
         lastMessage.put(player.getUniqueId(), now);
+        return true;
+    }
+
+    private void notifyLocked(Player player, String item, int need) {
+        if (!mayNotify(player)) {
+            return;
+        }
         Era required = services.eras.registry().byIndex(need);
         services.eraMessages.send(player, "era-locked",
                 "item", item, "era", required != null ? required.getDisplay() : "?");
@@ -197,7 +216,7 @@ public final class EraGateListener implements Listener {
                     || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET) {
                 var inv = player.getInventory();
                 var worn = inv.getItem(slot);
-                if (worn != null && blocked(player, worn)) {
+                if (worn != null && (forbidden(player, worn) || blocked(player, worn))) {
                     var returned = worn.clone();
                     inv.setItem(slot, null);
                     for (var excess : inv.addItem(returned).values()) player.getWorld().dropItemNaturally(player.getLocation(), excess);

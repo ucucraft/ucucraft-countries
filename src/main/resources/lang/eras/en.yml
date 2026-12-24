@@ -7,6 +7,7 @@ era-not-ready: "<red>Your country does not meet every requirement yet."
 era-advanced: "<green>Your country ascended to <white>{era}</white>!"
 era-ascended-broadcast: "<yellow>{country}</yellow> <gray>has ascended to</gray> {era}<gray>!"
 era-locked: "<red>{item} is locked until the <white>{era}</white> era."
+era-never: "<red>{item} can't be made or worn here. <gray>A blacksmith with the Netherite Temper skill gets its protection from diamond armour."
 era-no-country: "<red>You need a country to progress. You are stuck in the first era."
 era-none-defined: "<red>No eras are defined."
 

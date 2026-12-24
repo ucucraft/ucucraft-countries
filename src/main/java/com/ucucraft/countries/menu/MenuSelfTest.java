@@ -159,8 +159,23 @@ final class MenuSelfTest {
                     }
                 }
             }
+            screens.put("raids", com.ucucraft.countries.menu.screen.RaidScreen::new);
+            for (MenuData.Member member : context.data.members(own)) {
+                screens.put("citizen " + member.name(), c -> new com.ucucraft.countries.menu.screen.MemberScreen(c, own, member.id()));
+                break;
+            }
+            if (context.data.shrine(viewer) != null) {
+                screens.put("shrine", com.ucucraft.countries.menu.screen.ShrineScreen::new);
+            }
             if (me.pathsEnabled()) {
                 screens.put("paths", PathsScreen::new);
+                MenuData.Paths paths = context.data.paths(viewer);
+                for (MenuData.PathCard path : paths == null ? List.<MenuData.PathCard>of() : paths.all()) {
+                    screens.put("path " + path.id(), c -> new com.ucucraft.countries.menu.screen.PathScreen(c, path.id()));
+                }
+                if (context.data.tree(viewer) != null) {
+                    screens.put("branches", com.ucucraft.countries.menu.screen.PathTreeScreen::new);
+                }
             }
         }
         for (MenuData.CountryCard card : context.data.countries(viewer)) {

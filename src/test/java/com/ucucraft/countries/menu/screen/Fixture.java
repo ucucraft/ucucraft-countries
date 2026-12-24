@@ -65,7 +65,7 @@ final class Fixture implements MenuData {
         if (!member()) {
             return new Me(viewer, "Wanderer", null, null, false, false, false, false, stress ? 9 : 2, 0, false, true, true);
         }
-        return new Me(viewer, stress ? "WWWWWWWWWWWWWWWW" : "Steve", cards.getFirst(), leader() ? "Leader" : "Citizen",
+        return new Me(viewer, stress ? "WWWWWWWWWWWWWWWW" : "Steve", cards.getFirst(), leader() ? "<gold>Leader</gold>" : "<gray>Citizen</gray>",
                 leader(), leader(), leader(), leader(), 0, stress ? 12 : 2, leader(), true, true);
     }
 
@@ -83,7 +83,8 @@ final class Fixture implements MenuData {
     public List<Member> members(UUID country) {
         List<Member> members = new ArrayList<>();
         int count = stress ? 99 : 12;
-        String[] ranks = {"Leader", "Minister", "Citizen", "Citizen", "Recruit"};
+        // As in config.yml: rank names carry their colour.
+        String[] ranks = {"<gold>Leader</gold>", "<aqua>Minister</aqua>", "<gray>Citizen</gray>", "<gray>Citizen</gray>", "Recruit"};
         for (int i = 0; i < count; i++) {
             String name = i == 0 && member() ? (stress ? "WWWWWWWWWWWWWWWW" : "Steve") : (stress ? String.format("MMMMMMMMMMMMMM%02d", i) : "Player" + i);
             UUID id = i == 0 ? VIEWER : uuid(1000 + i);
@@ -98,7 +99,7 @@ final class Fixture implements MenuData {
         if (!leader() || viewer.equals(target)) {
             return new MemberActions(null, null, false, false, null);
         }
-        return new MemberActions("Minister", "Recruit", true, true, "Minister");
+        return new MemberActions("<aqua>Minister</aqua>", "Recruit", true, true, "<aqua>Minister</aqua>");
     }
 
     @Override
@@ -210,7 +211,8 @@ final class Fixture implements MenuData {
                     List.of(Component.text(stress ? "A description that goes on and on about bonuses and more bonuses for everyone"
                             : "Trade and prosper.")), i == 0));
         }
-        List<Ability> abilities = List.of(new Ability("rally", Component.text(stress ? "Rally of the Hundred Banners" : "Rally"), 0),
+        List<Ability> abilities = List.of(new Ability("rally", Component.text(stress ? "Rally of the Hundred Banners" : "Rally",
+                net.kyori.adventure.text.format.NamedTextColor.RED), 0),
                 new Ability("feast", Component.text("Feast"), 754));
         return new Paths(all.getFirst(), Component.text("Guild Hall"), Component.text("Medieval"), all, abilities);
     }
@@ -231,7 +233,7 @@ final class Fixture implements MenuData {
             for (int j = 0; j < (stress ? 8 : 2); j++) {
                 lines.add(Component.text(stress ? "+25% something rather wordy for tier " + i : "+10% trade " + j));
             }
-            tiers.add(new PathTier(Component.text("Tier " + (i + 1)), Component.text(i == 0 ? "Bronze" : "Medieval"), i == 0, lines));
+            tiers.add(new PathTier(Component.text("Tier " + (i + 1), net.kyori.adventure.text.format.NamedTextColor.GOLD), Component.text(i == 0 ? "Bronze" : "Medieval"), i == 0, lines));
         }
         return new PathDetail(card, tiers, leader() ? null : "ui-leader-only", true);
     }
@@ -255,6 +257,9 @@ final class Fixture implements MenuData {
                 {true, false, false, false, false, false, false, false},
                 {false, false, false, false, false, false, false, false}};
         String[] branches = {"Vanguard", "Bulwark", "Skirmisher"};
+        net.kyori.adventure.text.format.NamedTextColor[] colors = {net.kyori.adventure.text.format.NamedTextColor.RED,
+                net.kyori.adventure.text.format.NamedTextColor.GOLD, net.kyori.adventure.text.format.NamedTextColor.WHITE};
+        String[] icons = {"iron_sword", "clock", "iron_spear", "redstone", "iron_axe", "diamond_axe", "blaze_powder", "goat_horn"};
         int reached = 2;
         int points = 7;
         int spent = 0;
@@ -295,9 +300,10 @@ final class Fixture implements MenuData {
                 String name = stress ? names[b][n] + " of the Hundred Banners" : names[b][n];
                 nodes.add(new PathNode(names[b][n].toLowerCase().replace(' ', '-'), columns[n], Component.text(name),
                         List.of(Component.text(stress ? "+25% something rather wordy for this node and more" : "+10% " + name)),
-                        parentList, parentNames.isEmpty() ? null : Component.text(String.join(" or ", parentNames)), state));
+                        parentList, parentNames.isEmpty() ? null : Component.text(String.join(" or ", parentNames)), state,
+                        "minecraft:" + icons[n]));
             }
-            rows.add(new PathBranchRow(branches[b].toLowerCase(), Component.text(stress ? branches[b] + " of the Endless Horizon" : branches[b]),
+            rows.add(new PathBranchRow(branches[b].toLowerCase(), Component.text(stress ? branches[b] + " of the Endless Horizon" : branches[b], colors[b]),
                     count, nodes));
         }
         return new PathTree(paths.own().name(), milestones, rows, null, 5, left, points,
@@ -361,7 +367,9 @@ final class Fixture implements MenuData {
                     ? "A very long item name for " + id : id.replace('_', ' ')), recipe(id)));
         }
         List<EraUnlock> ships = index == 3 || stress
-                ? List.of(new EraUnlock(IconRef.of("minecraft:oak_boat"), Component.text(stress ? "Ship of the Line of Battle" : "Smallship")))
+                ? java.util.stream.Stream.of("Smallship", "Mirewood Punt", "Fjord Longship", "Dune Felucca")
+                        .map(name -> new EraUnlock(IconRef.of("minecraft:oak_boat"),
+                                Component.text(stress ? name + " of the Line of Battle" : name))).toList()
                 : List.of();
         List<Component> perks = new ArrayList<>();
         perks.add(Component.text(stress ? "Land: 99999 chunks, +9999 per citizen" : "Land: " + (10 + index * 5) + " chunks, +2 per citizen"));

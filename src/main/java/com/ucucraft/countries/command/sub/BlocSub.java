@@ -123,7 +123,7 @@ public final class BlocSub implements SubCommand {
         services.alliances.invite(alliance, target);
         services.messages.send(player, "alliance-invite-sent", "country", target.getName(),
                 "seconds", String.valueOf(services.config.allianceInviteSeconds()));
-        Diplo.notifyLeader(services, target, "alliance-invite-received", "alliance", alliance.getName(),
+        Diplo.notifyLeader(services, target, "alliance-invite-click", "alliance", alliance.getName(),
                 "country", own.getName());
     }
 
@@ -247,10 +247,8 @@ public final class BlocSub implements SubCommand {
             if (alliance == null) {
                 services.messages.send(player, "alliance-none-yet");
                 List<Alliance> waiting = own == null ? List.of() : services.alliances.invitesFor(own);
-                if (!waiting.isEmpty()) {
-                    List<String> names = new ArrayList<>();
-                    waiting.forEach(a -> names.add(a.getName()));
-                    services.messages.send(player, "alliance-invites-waiting", "alliances", String.join(", ", names));
+                for (Alliance invited : waiting) {
+                    services.messages.send(player, "alliance-invite-waiting-row", "alliance", invited.getName());
                 }
                 return;
             }
@@ -321,6 +319,8 @@ public final class BlocSub implements SubCommand {
             case OK -> services.messages.send(player, "alliance-unclaim-success", "alliance", alliance.getName(),
                     "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()));
             case WILDERNESS -> services.messages.send(player, "unclaim-wilderness");
+            case WOULD_SPLIT -> services.messages.send(player, "alliance-unclaim-would-split",
+                    "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()));
             default -> services.messages.send(player, "alliance-unclaim-not-ours");
         }
     }

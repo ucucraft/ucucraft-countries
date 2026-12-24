@@ -969,7 +969,7 @@ final class LiveMenuData implements MenuData {
                 Component needs = names.isEmpty() ? null : Component.text(String.join(
                         services.pathMessages.text("path-tree-or"), names));
                 nodes.add(new PathNode(node.getId(), column, services.messages.parse(node.getDisplay()), lines,
-                        parents, needs, state));
+                        parents, needs, state, node.getIcon().getKey().toString()));
             }
             rows.add(new PathBranchRow(branch.id(), services.messages.parse(branch.display()),
                     registry.picksIn(country, branch.id()), nodes));

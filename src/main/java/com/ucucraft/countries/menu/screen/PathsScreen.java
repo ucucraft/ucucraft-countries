@@ -60,7 +60,7 @@ public final class PathsScreen extends Screen {
         Box abilities = Box.row().gap(4).id("abilities").height(16);
         for (Ability ability : paths.abilities().subList(0, Math.min(4, paths.abilities().size()))) {
             boolean ready = ability.cooldownSeconds() <= 0;
-            abilities.add(kit.primary("a-" + ability.id(), ability.name(),
+            abilities.add(kit.primary("a-" + ability.id(), Component.text(FontMetrics.plain(ability.name())),
                     ready ? c.t("ui-paths-ability-ready") : c.t("ui-paths-ability-cooling", "time", time(ability.cooldownSeconds())),
                     ready ? () -> c.act(ui, "path", "use", ability.id()) : null).grow(1));
         }

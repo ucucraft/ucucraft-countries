@@ -39,9 +39,11 @@ client's first two bytes are a packet length and packet id 0, so a connection st
 connection passes on untouched. Set `overlay.pack.port` to a number to serve it on a separate
 port instead, or upload the pack elsewhere and set `overlay.pack.url`.
 
-The pack is offered with any other plugin's packs, not instead of them. Menus open only once it
-is loaded. A player still downloading it is asked to wait a moment; one who declined it, or
-whose download failed, is told so and offered it again. Losing the pack while a menu is open
+The pack is offered with any other plugin's packs, not instead of them, and it is required: a
+game that refuses it leaves the server. With `overlay.pack.required: false` players may refuse
+and stay, but no menu opens for them. Menus open only once it is loaded. A player still
+downloading it is asked to wait a moment; one who declined it, or whose download failed, is told
+so and offered it again. Losing the pack while a menu is open
 closes the menu. Only with `overlay.enabled: false` do menus open in the world, floating in
 front of the player, for everyone. `/country admin uitest` prints the pack's hash, where it is
 served from, and the sender's status.
@@ -248,7 +250,7 @@ apart. Change the `calibration:` values in that case, then confirm the result wi
 - **ScreensTest**: every screen for a wanderer, a leader, a citizen and a stress case
   (24-character names, 99 citizens, 12 countries). Each is drawn from fixture data and the real
   `en.yml` and checked by `VisualLint`. The lint looks for text overflowing its box, overlapping
-  or covered text, low contrast, anything outside the panel, small or overlapping click
+  or covered text, low contrast, colour tags printed as text, anything outside the panel, small or overlapping click
   targets, z-fighting, duplicate keys and the entity budget. The same checks run with every
   button hovered and after clicking every button (and confirming). It also tests that map
   panning stops at the range and that clicks claim or release the right chunk. It fails on

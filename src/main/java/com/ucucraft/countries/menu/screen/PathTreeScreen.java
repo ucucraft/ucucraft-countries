@@ -8,32 +8,44 @@ import com.ucucraft.countries.menu.view.MenuData;
 import com.ucucraft.countries.menu.view.MenuData.NodeState;
 import com.ucucraft.countries.menu.view.MenuData.PathBranchRow;
 import com.ucucraft.countries.menu.view.MenuData.PathNode;
+import com.ucucraft.ui.core.Argb;
 import com.ucucraft.ui.core.Box;
 import com.ucucraft.ui.core.FontMetrics;
+import com.ucucraft.ui.core.Icon;
+import com.ucucraft.ui.core.IconRef;
 import com.ucucraft.ui.core.Label;
 import com.ucucraft.ui.core.Node;
 import com.ucucraft.ui.core.Paragraph;
+import com.ucucraft.ui.core.Spacer;
 import com.ucucraft.ui.session.Kit;
 import com.ucucraft.ui.session.Screen;
 import com.ucucraft.ui.session.UiSession;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 
 /**
- * The country's branch trees, read left to right: a column per era row, a band per branch. Each
- * branch starts at its root, forks into routes and joins again at its capstone; lines show which
- * node needs which. Clicking a node shows it in full below, where the leader can take it. The bottom
- * row holds the points, the title and respec.
+ * The country's branch trees, drawn like the class trees in Skills: a column per era, a band per
+ * branch, every node a pill with its icon at its own spot, and links in the branch's colour along
+ * the way already taken. The bands that don't fit scroll into view with the wheel or W and S.
+ * Clicking a node shows it in the strip below, where the leader can take it.
  */
 public final class PathTreeScreen extends Screen {
 
-    static final float LABEL_W = 58;
-    static final float LANE_H = 12;
-    static final float LANE_GAP = 2;
-    static final float BAND_H = 2 * LANE_H + LANE_GAP;
-    static final float LINK_W = 8;
+    static final float PILL_W = 66;
+    static final float PILL_H = 16;
+    static final float HEAD_H = 18;
+    static final float ERAS_H = 10;
+    static final float DETAILS_H = 44;
+    static final float GAP = 5;
+    /** Free space under each branch, with a thin line in it. */
+    static final float BAND_GAP = 6;
+    /** Room one lane of a branch takes at least and at most. */
+    static final float LANE_MIN = 20;
+    static final float LANE_MAX = 28;
 
     private final MenuContext c;
+    private final Kit.Scroll scroll = new Kit.Scroll();
     private int selectedBranch = -1;
     private int selectedNode = -1;
 
@@ -48,103 +60,176 @@ public final class PathTreeScreen extends Screen {
     }
 
     @Override
+    public Component hints() {
+        return c.t("ui-tree-hints");
+    }
+
+    @Override
     public Node<?> render(UiSession ui, float width, float height) {
         Kit kit = c.kit;
         MenuData.PathTree tree = c.data.tree(c.viewer);
-        if (tree == null) {
+        if (tree == null || tree.branches().isEmpty()) {
             return Box.column(kit.muted(c.t("ui-tree-none"))).center().id("none");
         }
-        int columns = Math.max(1, tree.milestones().size());
-        if (selectedBranch < 0 || selectedBranch >= tree.branches().size()
+        int total = tree.branches().size();
+        float canvasH = height - HEAD_H - DETAILS_H - 2 * GAP - 8;
+        int visible = visible(tree, canvasH);
+        if (selectedBranch < 0 || selectedBranch >= total
                 || selectedNode >= tree.branches().get(selectedBranch).nodes().size()) {
             selectDefault(tree);
+            // Bring the chosen node's branch into view.
+            scroll.by(selectedBranch - visible + 1 - scroll.offset(), total, visible);
         }
-        float cellW = (width - LABEL_W - (columns - 1) * LINK_W) / columns;
+        int first = scroll.clampTo(total, visible);
+        Box canvas = kit.sunken().id("tree").height(canvasH + 8).padding(4, 4, 4, 6)
+                .add(Box.row(canvas(kit, tree, first, visible, width - 10 - 3 - 4, canvasH),
+                        kit.scrollbar(first, visible, total).height(canvasH).id("bar")).gap(4))
+                .onScroll(d -> scroll.by(d, total, visible));
+        return Box.column(head(ui, kit, tree), canvas, detail(ui, kit, tree, width)).gap(GAP).id("path-tree");
+    }
 
-        Box header = Box.row().id("milestones").height(10);
-        header.add(Box.row().width(LABEL_W).id("corner"));
+    @Override
+    public void onScroll(UiSession ui, int delta) {
+        scrollBy(delta);
+    }
+
+    /** W and S step through the branches. */
+    @Override
+    public void onMove(UiSession ui, int dx, int dy) {
+        scrollBy(dy);
+    }
+
+    private void scrollBy(int delta) {
+        MenuData.PathTree tree = c.data.tree(c.viewer);
+        if (tree != null) {
+            // The next render clamps this to what fits.
+            scroll.by(delta, tree.branches().size(), 1);
+        }
+    }
+
+    /** First branch in view. */
+    int first() {
+        return scroll.offset();
+    }
+
+    private static int visible(MenuData.PathTree tree, float canvasH) {
+        int lanes = tree.branches().stream().mapToInt(PathTreeScreen::lanes).max().orElse(1);
+        return Math.clamp((int) ((canvasH - ERAS_H) / (lanes * LANE_MIN)), 1, tree.branches().size());
+    }
+
+    /** Most nodes the branch has side by side in one era. */
+    private static int lanes(PathBranchRow branch) {
+        int most = 1;
+        for (PathNode node : branch.nodes()) {
+            most = Math.max(most, inColumn(branch, node.column()).size());
+        }
+        return most;
+    }
+
+    // ---- the tree ----
+
+    /** Era names on top, then the bands in view: links first, the pills over them. */
+    private Box canvas(Kit kit, MenuData.PathTree tree, int first, int visible, float w, float h) {
+        int columns = Math.max(1, tree.milestones().size());
+        float step = columns == 1 ? 0 : (w - PILL_W) / (columns - 1);
+        int lanes = tree.branches().stream().mapToInt(PathTreeScreen::lanes).max().orElse(1);
+        float bandH = Math.min((h - ERAS_H) / visible, lanes * LANE_MAX);
+        // START on both axes: each wrapper keeps its own size, so its padding is a plain offset.
+        Box layer = Box.stack().id("canvas").size(w, h).main(Box.Align.START).cross(Box.Align.START);
         for (int m = 0; m < tree.milestones().size(); m++) {
-            if (m > 0) {
-                header.add(Box.row().width(LINK_W).id("hl" + m));
+            Label era = Label.of(FontMetrics.plain(tree.milestones().get(m)))
+                    .color(kit.c(reached(tree, m) ? "accent" : "text-muted")).scale(0.7f).minScale(0.86f)
+                    .width(PILL_W).id("era" + m);
+            layer.add(at(m * step, 0, era));
+        }
+        for (int b = first; b < Math.min(tree.branches().size(), first + visible); b++) {
+            float top = ERAS_H + (b - first) * bandH;
+            if (b > first) {
+                layer.add(at(0, Math.round(top - BAND_GAP / 2), Box.row().size(w, 1).background(kit.c("surface"))));
             }
-            header.add(kit.muted(FontMetrics.plain(tree.milestones().get(m))).minScale(0.6f).width(cellW).id("m" + m));
+            band(layer, kit, tree.branches().get(b), b, step, top, bandH - BAND_GAP);
         }
-        Box grid = Box.column(header).gap(4).id("grid");
-        for (int b = 0; b < tree.branches().size(); b++) {
-            grid.add(band(kit, tree.branches().get(b), b, columns, cellW));
-        }
-        return Box.column(grid, detail(ui, kit, tree), bottom(ui, kit, tree)).gap(6).id("tree");
+        return layer;
     }
 
-    /** One branch: its label, then its nodes column by column with the links between them. */
-    private Node<?> band(Kit kit, PathBranchRow branch, int b, int columns, float cellW) {
-        Box row = Box.row().id("b-" + branch.id()).height(BAND_H);
-        row.add(Box.column(Label.of(branch.name()).minScale(0.6f).id("name"),
-                        kit.dim(c.raw("ui-tree-picks", "count", String.valueOf(branch.picks()))).id("picks"))
-                .width(LABEL_W).gap(1).main(Box.Align.CENTER).id("label"));
-        for (int m = 0; m < columns; m++) {
-            if (m > 0) {
-                row.add(links(kit, branch, m).id("l" + m));
-            }
-            Box column = Box.column().width(cellW).height(BAND_H).gap(LANE_GAP).id("c" + m);
-            List<Integer> here = inColumn(branch, m);
-            if (here.size() == 1) {
-                column.main(Box.Align.CENTER);
-            }
-            for (int index : here) {
-                column.add(cell(kit, branch.nodes().get(index), b, index, cellW, laneHeight(here.size())));
-            }
-            row.add(column);
-        }
-        return row;
-    }
-
-    /** The lines from column m - 1 into column m: muted first, then the live ones on top. */
-    private Box links(Kit kit, PathBranchRow branch, int m) {
-        Box stack = Box.stack().width(LINK_W).height(BAND_H);
-        List<Integer> before = inColumn(branch, m - 1);
-        List<Integer> here = inColumn(branch, m);
-        for (int pass = 0; pass < 2; pass++) {
-            for (int child : here) {
-                PathNode node = branch.nodes().get(child);
-                for (int parent : node.parents()) {
-                    int lane = before.indexOf(parent);
-                    if (lane < 0) {
+    private void band(Box layer, Kit kit, PathBranchRow branch, int b, float step, float top, float bandH) {
+        int color = color(branch.name(), kit.c("success"));
+        // Links on the way not taken go under the lit ones, so a taken path reads as one line.
+        for (boolean lit : new boolean[] {false, true}) {
+            for (int i = 0; i < branch.nodes().size(); i++) {
+                PathNode node = branch.nodes().get(i);
+                for (int p : node.parents()) {
+                    PathNode parent = branch.nodes().get(p);
+                    boolean on = parent.state() == NodeState.TAKEN && node.state() == NodeState.TAKEN;
+                    if (on != lit || parent.column() >= node.column()) {
                         continue;
                     }
-                    boolean live = branch.nodes().get(parent).state() == NodeState.TAKEN;
-                    if (live != (pass == 1)) {
-                        continue;
+                    int argb = on ? color : kit.c("text-dim");
+                    float x1 = parent.column() * step + PILL_W;
+                    float y1 = y(branch, p, top, bandH) + PILL_H / 2;
+                    float x2 = node.column() * step;
+                    float y2 = y(branch, i, top, bandH) + PILL_H / 2;
+                    float mid = x1 + Math.min(6, (x2 - x1) / 2);
+                    line(layer, x1, y1 - 1, mid - x1 + 1, 2, argb, on);
+                    if (y1 != y2) {
+                        line(layer, mid - 1, Math.min(y1, y2) - 1, 2, Math.abs(y2 - y1) + 2, argb, on);
                     }
-                    String color = !live ? "text-dim"
-                            : node.state() == NodeState.TAKEN ? "success"
-                            : node.state() == NodeState.OPEN ? "accent" : "text-muted";
-                    float y1 = center(lane, before.size());
-                    float y2 = center(here.indexOf(child), here.size());
-                    int argb = kit.c(color);
-                    float mid = LINK_W / 2;
-                    stack.add(segment(0, y1, mid, 1, argb));
-                    stack.add(segment(mid, Math.min(y1, y2), 1, Math.abs(y2 - y1) + 1, argb));
-                    stack.add(segment(mid, y2, LINK_W - mid, 1, argb));
+                    line(layer, mid - 1, y2 - 1, x2 - mid + 1 - 0.01f, 2, argb, on);
                 }
             }
         }
-        return stack;
+        // The root sits alone in the middle of its column, which leaves room for the branch's name over it.
+        layer.add(at(0, top, Label.of(branch.name()).color(color).scale(0.9f).minScale(0.67f)
+                .width(PILL_W).id("b-" + branch.id())));
+        layer.add(at(0, top + bandH - 7, Label.of(c.t("ui-tree-picks", "count", String.valueOf(branch.picks())))
+                .color(kit.c("text-muted")).scale(0.7f).minScale(0.86f).width(PILL_W).id("picks-" + branch.id())));
+        for (int i = 0; i < branch.nodes().size(); i++) {
+            PathNode node = branch.nodes().get(i);
+            layer.add(at(node.column() * step, y(branch, i, top, bandH), pill(kit, node, b, i, color)));
+        }
     }
 
-    private static Box segment(float x, float y, float w, float h, int argb) {
-        return Box.row(Box.row().size(w, h).background(argb)).padding(y, 0, 0, x);
+    private Box pill(Kit kit, PathNode node, int b, int index, int color) {
+        NodeState state = node.state();
+        boolean far = state == NodeState.LOCKED || state == NodeState.NEEDS_PARENT;
+        int text = kit.c(far ? "text-dim" : "text");
+        int background = state == NodeState.TAKEN ? tint(kit, color) : kit.c("surface");
+        Box pill = Box.row(Icon.of(IconRef.of(node.icon()), 11).id("icon"),
+                        // Long names (mostly Ukrainian) wrap to a second line rather than shrink.
+                        Paragraph.of(FontMetrics.plain(node.name())).color(text).scale(0.6f).maxLines(2)
+                                .preferredWidth(PILL_W - 20).grow(1).id("name"))
+                .id("n" + b + "-" + index).size(PILL_W, PILL_H).padding(0, 3).gap(3).cross(Box.Align.CENTER)
+                .background(background).hover(kit.c("surface-hover")).hoverAccent(kit.c("accent"))
+                .tooltip(Component.text(FontMetrics.plain(node.name()) + " · " + words(node)))
+                .onClick(() -> {
+                    selectedBranch = b;
+                    selectedNode = index;
+                });
+        if (b == selectedBranch && index == selectedNode) {
+            pill.border(kit.c("accent"), 2);
+        } else if (state == NodeState.TAKEN) {
+            pill.border(color, 1);
+        } else if (state == NodeState.OPEN) {
+            pill.border(kit.c("accent"), 1);
+        }
+        return pill;
     }
 
-    private static float laneHeight(int lanes) {
-        return lanes <= 1 ? LANE_H : (BAND_H - (lanes - 1) * LANE_GAP) / lanes;
+    /** The branch's colour laid over the surface, weaker for light colours so the text stays readable. */
+    private static int tint(Kit kit, int color) {
+        double share = 0.38;
+        int mixed = Argb.mix(kit.c("surface"), color, share);
+        while (share > 0.1 && Argb.contrast(kit.c("text"), mixed) < 4.5) {
+            share -= 0.04;
+            mixed = Argb.mix(kit.c("surface"), color, share);
+        }
+        return mixed;
     }
 
-    /** Vertical middle of the lane-th of lanes nodes in a column. */
-    private static float center(int lane, int lanes) {
-        float h = laneHeight(lanes);
-        float top = lanes <= 1 ? (BAND_H - h) / 2 : lane * (h + LANE_GAP);
-        return (float) Math.floor(top + h / 2);
+    private static float y(PathBranchRow branch, int index, float top, float bandH) {
+        List<Integer> here = inColumn(branch, branch.nodes().get(index).column());
+        float lane = bandH / here.size();
+        return Math.round(top + here.indexOf(index) * lane + (lane - PILL_H) / 2);
     }
 
     private static List<Integer> inColumn(PathBranchRow branch, int column) {
@@ -157,79 +242,49 @@ public final class PathTreeScreen extends Screen {
         return out;
     }
 
-    private Node<?> cell(Kit kit, PathNode node, int b, int index, float cellW, float h) {
-        boolean selected = b == selectedBranch && index == selectedNode;
-        String background = switch (node.state()) {
-            case TAKEN -> "surface-active";
-            case OPEN -> "surface-hover";
-            default -> "surface";
-        };
-        String text = switch (node.state()) {
-            case TAKEN -> "success";
-            case OPEN -> "title";
-            case NO_POINTS -> "text";
-            case NEEDS_PARENT, LOCKED -> "text-muted";
-        };
-        Box cell = Box.column(Label.of(FontMetrics.plain(node.name())).color(kit.c(text)).minScale(0.6f).id("name"))
-                .width(cellW).height(h).padding(1, 2, 1, 2).main(Box.Align.CENTER).id("n" + b + "-" + index)
-                .background(kit.c(background))
-                .hover(kit.c("surface-hover")).hoverAccent(kit.c("accent"))
-                .tooltip(c.t(stateKey(node.state())))
-                .onClick(() -> {
-                    selectedBranch = b;
-                    selectedNode = index;
-                });
-        if (selected) {
-            cell.border(kit.c("accent"), 1);
-        }
-        return cell;
+    /** Whether the country has reached the era of that column. */
+    private static boolean reached(MenuData.PathTree tree, int column) {
+        return tree.branches().stream().flatMap(b -> b.nodes().stream())
+                .anyMatch(n -> n.column() == column && n.state() != NodeState.LOCKED);
     }
 
-    private Node<?> detail(UiSession ui, Kit kit, MenuData.PathTree tree) {
-        PathBranchRow branch = tree.branches().get(selectedBranch);
-        Box card = kit.card().id("detail").height(44);
-        if (selectedNode < 0 || selectedNode >= branch.nodes().size()) {
-            return card.add(kit.muted(c.t("ui-tree-select")));
+    /** First colour set in the component, or the fallback. */
+    static int color(Component component, int fallback) {
+        TextColor color = component.color();
+        if (color != null) {
+            return 0xFF000000 | color.value();
         }
-        PathNode node = branch.nodes().get(selectedNode);
-        StringBuilder lines = new StringBuilder();
-        for (Component line : node.lines()) {
-            lines.append(lines.isEmpty() ? "" : " ").append(FontMetrics.plain(line));
+        for (Component child : component.children()) {
+            int found = color(child, 0);
+            if (found != 0) {
+                return found;
+            }
         }
-        String era = node.column() < tree.milestones().size() ? FontMetrics.plain(tree.milestones().get(node.column())) : "";
-        Component where = node.needs() == null
-                ? c.t("ui-tree-where", "branch", FontMetrics.plain(branch.name()), "era", era)
-                : c.t("ui-tree-where-after", "branch", FontMetrics.plain(branch.name()), "era", era,
-                        "parents", FontMetrics.plain(node.needs()));
-        Node<?> action;
-        if (node.state() == NodeState.OPEN && tree.lockedKey() == null) {
-            String id = node.id();
-            String name = FontMetrics.plain(node.name());
-            action = kit.primary("pick", c.t("ui-tree-pick"), c.t("ui-tree-pick-tip"),
-                    () -> ui.confirm(c.t("ui-tree-pick"), c.t("ui-tree-pick-body", "node", name), c.t("ui-tree-pick"), false,
-                            () -> c.act(ui, "path", "pick", id))).width(90);
-        } else if (node.state() == NodeState.OPEN) {
-            action = kit.button("pick", c.t("ui-tree-pick"), c.t(tree.lockedKey()), null).width(90);
-        } else {
-            int color = kit.c(node.state() == NodeState.TAKEN ? "success" : "text-muted");
-            action = kit.chip(c.t(chipKey(node.state())), color).id("state");
-        }
-        return card.add(Box.row(
-                        Box.column(Label.of(node.name()).color(kit.c("title")).id("name"),
-                                kit.muted(where).id("where"),
-                                Paragraph.of(lines.toString()).color(kit.c("text")).maxLines(2).id("lines"))
-                                .gap(2).grow(1).id("text"),
-                        action)
-                .gap(6).cross(Box.Align.CENTER).id("detail-row"));
+        return fallback;
     }
 
-    private Node<?> bottom(UiSession ui, Kit kit, MenuData.PathTree tree) {
-        Node<?> points = Label.of(c.t("ui-tree-points", "left", String.valueOf(tree.pointsLeft()),
-                        "total", String.valueOf(tree.points())))
-                .color(kit.c(tree.pointsLeft() > 0 ? "accent" : "text-muted")).minScale(0.7f).id("points");
+    /** Places a node at (x, y) inside a stack: a transparent wrapper whose padding is the offset. */
+    private static Box at(float x, float y, Node<?> node) {
+        return Box.row(node).padding(y, 0, 0, x);
+    }
+
+    /** A lit line is drawn one layer up, so it covers a grey one where they cross. */
+    private static void line(Box layer, float x, float y, float w, float h, int argb, boolean lit) {
+        Box bar = Box.row().size(Math.max(1, w), Math.max(1, h)).background(argb);
+        layer.add(at(x, y, lit ? bar.layerBoost(1) : bar));
+    }
+
+    // ---- above and below it ----
+
+    /** Points, the title and respec. */
+    private Box head(UiSession ui, Kit kit, MenuData.PathTree tree) {
+        Node<?> points = kit.chip(c.t("ui-tree-points", "left", String.valueOf(tree.pointsLeft()),
+                "total", String.valueOf(tree.points())), kit.c(tree.pointsLeft() > 0 ? "accent" : "text-muted")).id("points");
         Node<?> title = tree.title() != null
-                ? Label.of(c.t("ui-tree-title-held", "title", FontMetrics.plain(tree.title()))).color(kit.c("success")).minScale(0.7f).id("title")
-                : kit.muted(c.t("ui-tree-title-goal", "count", String.valueOf(tree.titlePicks()))).minScale(0.7f).id("title");
+                ? Label.of(c.t("ui-tree-title-held", "title", FontMetrics.plain(tree.title()))).color(kit.c("success"))
+                        .minScale(0.6f).shrink(true).id("title")
+                : kit.muted(c.t("ui-tree-title-goal", "count", String.valueOf(tree.titlePicks())))
+                        .minScale(0.6f).shrink(true).id("title");
         Component tip;
         Runnable action = null;
         if (tree.lockedKey() != null) {
@@ -247,15 +302,60 @@ public final class PathTreeScreen extends Screen {
             action = () -> ui.confirm(c.t("ui-tree-respec"), c.t("ui-tree-respec-body-paid", "cost", tree.respecCost()),
                     c.t("ui-tree-respec"), true, () -> c.act(ui, "path", "respec"));
         }
-        Node<?> respec = kit.button("respec", c.t("ui-tree-respec"), tip, action).width(90);
-        return Box.row(Box.row(points, title).gap(10).grow(1).cross(Box.Align.CENTER).id("title-box"), respec)
-                .gap(6).cross(Box.Align.CENTER).id("bottom");
+        Node<?> respec = kit.button("respec", c.t("ui-tree-respec"), tip, action).width(70);
+        return Box.row(points, title, Spacer.of(0).grow(1), respec).gap(6).height(HEAD_H).cross(Box.Align.CENTER).id("head");
+    }
+
+    /** The strip under the tree: the chosen node in full, with its Pick button. */
+    private Node<?> detail(UiSession ui, Kit kit, MenuData.PathTree tree, float width) {
+        PathBranchRow branch = tree.branches().get(selectedBranch);
+        Box card = kit.card().id("detail").height(DETAILS_H).padding(5, 8);
+        if (selectedNode < 0 || selectedNode >= branch.nodes().size()) {
+            return card.add(kit.muted(c.t("ui-tree-select")));
+        }
+        PathNode node = branch.nodes().get(selectedNode);
+        String era = node.column() < tree.milestones().size() ? FontMetrics.plain(tree.milestones().get(node.column())) : "";
+        Component where = node.needs() == null
+                ? c.t("ui-tree-where", "branch", FontMetrics.plain(branch.name()), "era", era)
+                : c.t("ui-tree-where-after", "branch", FontMetrics.plain(branch.name()), "era", era,
+                        "parents", FontMetrics.plain(node.needs()));
+        boolean open = node.state() == NodeState.OPEN;
+        Box name = Box.row(Label.of(FontMetrics.plain(node.name())).color(color(branch.name(), kit.c("title")))
+                .minScale(0.7f).shrink(true).id("name")).gap(6).cross(Box.Align.CENTER);
+        if (!open) {
+            name.add(kit.chip(c.t(chipKey(node.state())), kit.c(node.state() == NodeState.TAKEN ? "success" : "text-muted"))
+                    .id("state"));
+        }
+        Box row = Box.row(Icon.of(IconRef.of(node.icon()), 20).id("icon"),
+                        Box.column(name, kit.muted(where).scale(0.8f).minScale(0.76f).id("where"),
+                                Paragraph.of(words(node)).color(kit.c("text")).scale(0.8f).maxLines(2)
+                                        .preferredWidth(width - (open ? 130 : 50)).id("lines"))
+                                .gap(2).grow(1).shrink(true).id("text"))
+                .gap(8).cross(Box.Align.CENTER).id("detail-row");
+        if (open && tree.lockedKey() == null) {
+            String id = node.id();
+            String plain = FontMetrics.plain(node.name());
+            row.add(kit.primary("pick", c.t("ui-tree-pick"), c.t("ui-tree-pick-tip"),
+                    () -> ui.confirm(c.t("ui-tree-pick"), c.t("ui-tree-pick-body", "node", plain), c.t("ui-tree-pick"), false,
+                            () -> c.act(ui, "path", "pick", id))).width(70));
+        } else if (open) {
+            row.add(kit.button("pick", c.t("ui-tree-pick"), c.t(tree.lockedKey()), null).width(70));
+        }
+        return card.add(row);
+    }
+
+    private static String words(PathNode node) {
+        StringBuilder words = new StringBuilder();
+        for (Component line : node.lines()) {
+            words.append(words.isEmpty() ? "" : " ").append(FontMetrics.plain(line));
+        }
+        return words.toString();
     }
 
     /** First open node, else the last one taken, else the first root. */
     private void selectDefault(MenuData.PathTree tree) {
         selectedBranch = 0;
-        selectedNode = tree.branches().isEmpty() || tree.branches().getFirst().nodes().isEmpty() ? -1 : 0;
+        selectedNode = tree.branches().getFirst().nodes().isEmpty() ? -1 : 0;
         int taken = -1;
         int takenBranch = -1;
         for (int m = 0; m < tree.milestones().size(); m++) {
@@ -278,16 +378,6 @@ public final class PathTreeScreen extends Screen {
             selectedBranch = takenBranch;
             selectedNode = taken;
         }
-    }
-
-    private static String stateKey(NodeState state) {
-        return switch (state) {
-            case TAKEN -> "ui-tree-state-taken";
-            case OPEN -> "ui-tree-state-open";
-            case NO_POINTS -> "ui-tree-state-no-points";
-            case NEEDS_PARENT -> "ui-tree-state-needs";
-            case LOCKED -> "ui-tree-state-locked";
-        };
     }
 
     private static String chipKey(NodeState state) {

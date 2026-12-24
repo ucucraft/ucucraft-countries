@@ -6,13 +6,16 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
 import com.ucucraft.countries.config.Sections;
+import com.ucucraft.countries.config.StockPreset;
 import com.ucucraft.countries.era.Era;
 import com.ucucraft.countries.era.EraRegistry;
 import com.ucucraft.countries.model.Country;
@@ -29,6 +32,10 @@ import com.ucucraft.countries.path.buff.StandingBuff;
  * Holds no runtime state, so it can be handed to services built before the path manager.
  */
 public final class PathRegistry {
+
+    /** SHA-256 of earlier stock paths.yml files with skill trees. */
+    private static final Set<String> STOCK = Set.of(
+            "346d665a25c66c2620710ec142dad236b24b344669e9a0c48771ce999b37d630");
 
     private final Plugin plugin;
     private final List<Path> paths = new ArrayList<>();
@@ -49,6 +56,7 @@ public final class PathRegistry {
         if (!file.exists()) {
             plugin.saveResource("paths.yml", false);
         }
+        StockPreset.upgrade(plugin, file, STOCK);
         config = YamlConfiguration.loadConfiguration(file);
 
         BuffFactory factory = new BuffFactory(plugin.getLogger());
@@ -135,13 +143,45 @@ public final class PathRegistry {
                 nodes.add(new PathTier(lower, era.getId(), List.copyOf(requires), era.getIndex(),
                         ConfigText.display(nodeKey + ".display", node.getString("display", nodeId)),
                         ConfigText.lines(nodeKey + ".description", node.getStringList("description")),
-                        buffs(node, factory)));
+                        buffs(node, factory), icon(node, pathId + "/" + nodeId)));
             }
             branches.add(new PathBranch(id.toLowerCase(),
                     ConfigText.display(key + ".display", branch.getString("display", id)),
                     ConfigText.lines(key + ".description", branch.getStringList("description")), nodes));
         }
         return branches;
+    }
+
+    /** The node's icon, or one for its first effect when none is set. */
+    private Material icon(ConfigurationSection node, String where) {
+        String name = node.getString("icon");
+        if (name != null) {
+            Material icon = Material.matchMaterial(name);
+            if (icon != null && icon.isItem() && !icon.isAir()) {
+                return icon;
+            }
+            plugin.getLogger().warning("Path node " + where + " has an unknown icon '" + name + "'");
+        }
+        List<Map<?, ?>> effects = node.getMapList("effects");
+        return defaultIcon(effects.isEmpty() ? "" : String.valueOf(effects.getFirst().get("type")));
+    }
+
+    static Material defaultIcon(String effect) {
+        return switch (effect) {
+            case "attribute" -> Material.IRON_CHESTPLATE;
+            case "potion" -> Material.POTION;
+            case "damage" -> Material.IRON_SWORD;
+            case "drops" -> Material.IRON_PICKAXE;
+            case "on-kill" -> Material.REDSTONE;
+            case "claim-limit" -> Material.MAP;
+            case "era-cost" -> Material.GOLD_INGOT;
+            case "intrusion-stealth" -> Material.TRIPWIRE_HOOK;
+            case "standing" -> Material.NAME_TAG;
+            case "raid-terms" -> Material.SHIELD;
+            case "alliance" -> Material.WHITE_BANNER;
+            case "ability" -> Material.GOAT_HORN;
+            default -> Material.PAPER;
+        };
     }
 
     private static List<PathBuff> buffs(ConfigurationSection section, BuffFactory factory) {

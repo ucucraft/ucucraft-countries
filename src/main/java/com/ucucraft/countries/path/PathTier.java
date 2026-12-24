@@ -2,11 +2,13 @@ package com.ucucraft.countries.path;
 
 import java.util.List;
 
+import org.bukkit.Material;
+
 import com.ucucraft.countries.path.buff.PathBuff;
 
 /**
  * One trunk tier, or one node of a branch tree: the era that unlocks it and the buffs it grants.
- * A node also has an id, unique in its path, and the nodes it needs (any one of them).
+ * A node also has an id, unique in its path, the nodes it needs (any one of them) and an icon.
  */
 public final class PathTier {
 
@@ -17,13 +19,14 @@ public final class PathTier {
     private final String display;
     private final List<String> description;
     private final List<PathBuff> buffs;
+    private final Material icon;
 
     public PathTier(String eraId, int eraIndex, String display, List<String> description, List<PathBuff> buffs) {
-        this(eraId, eraId, List.of(), eraIndex, display, description, buffs);
+        this(eraId, eraId, List.of(), eraIndex, display, description, buffs, Material.PAPER);
     }
 
     public PathTier(String id, String eraId, List<String> requires, int eraIndex, String display,
-                    List<String> description, List<PathBuff> buffs) {
+                    List<String> description, List<PathBuff> buffs, Material icon) {
         this.id = id;
         this.requires = requires;
         this.eraId = eraId;
@@ -31,6 +34,7 @@ public final class PathTier {
         this.display = display;
         this.description = description;
         this.buffs = buffs;
+        this.icon = icon;
     }
 
     /** The node id; a trunk tier's id is its era id. */
@@ -61,5 +65,10 @@ public final class PathTier {
 
     public List<PathBuff> getBuffs() {
         return buffs;
+    }
+
+    /** The item drawn on the node in the menu. */
+    public Material getIcon() {
+        return icon;
     }
 }

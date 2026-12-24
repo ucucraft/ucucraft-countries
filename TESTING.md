@@ -16,6 +16,8 @@ No known bugs. Recent fixes covered menu icons facing the viewer, banners and he
 - [ ] Promote, demote and kick follow rank permissions from `config.yml`
 - [ ] Flags from a held banner and from `/country flag design`
 - [ ] Diplomacy: war and peace change PvP on claimed land in `war-only` mode
+- [ ] Invites and offers in chat have a button that works when clicked: ally invite, named alliance invite, peace offer, war notice
+- [ ] `/country war` on an ally is refused with an [End alliance] button, and the War button on their page is off
 
 ### Land claims and protection · #6
 
@@ -24,7 +26,7 @@ No known bugs. Recent fixes covered menu icons facing the viewer, banners and he
 - [ ] Claim, remote claim within `claim.remote-radius`, unclaim, the adjacency rule and the era-based chunk allowance
 - [ ] Protection for building, containers, buckets, explosions, fire and mob griefing
 - [ ] `/country map` and the Dynmap claims layer agree
-- [ ] `CountriesAPI#canBuild` answers correctly for Farming and Skills
+- [ ] Releasing a chunk that would cut the homeland, an outpost or alliance land in two is refused, from chat and from the land map; edge chunks release as before
 
 ### Raids, breach charges and social rating · #7
 
@@ -40,7 +42,8 @@ No known bugs. Recent fixes covered menu icons facing the viewer, banners and he
 
 **Kind:** Needs testing
 
-- [ ] Era requirements and the vault; `/country admin complete`, `revoke` and `setera`
+- [ ] Era requirements: `/country` → Progress lists them; items put in the vault fill them, and Advance moves the country on when all are met
+- [ ] As an operator: `/country admin setera <country> <era>` moves the country to any era; `/country admin complete <country> building:hut` counts the building the next era asks for, and `revoke` with the same words takes it back
 - [ ] BlockShips ship recipes unlocking by era
 - [ ] Each of the five paths: choose, buffs at Copper, Golden and Netherite, scopes such as own claims, night and sneaking, and `/path use`
 
@@ -52,7 +55,9 @@ Tried on a local server from the console: `paths.yml` loads with no warnings, an
 
 The branches became skill trees on 2026-12-22. Tried on a local server with a bot player: 5 points at the Golden Age; `/path pick` refuses a node without its parent, above the era, or with no points left; the title message at five nodes in Vanguard; the capstone reached through one route; `/path tree`; a free respec; Edge raising attack damage by 1; and old picks (Vanguard, Vanguard, Bulwark) becoming Edge and Tempo with the orphaned Bulwark pick dropped. The menu was checked only in the offline renderer.
 
-- [ ] The Branches screen as a tree: lines from each root to its two routes and from either route to the capstone, the colours of taken, open, out-of-points and locked nodes, the confirm, the points line
+The Branches screen was redrawn on 2026-12-25 in the style of the class trees, with an icon on every node and a list that scrolls. Checked in the offline renderer and by the in-game self-test with a bot, not seen in a real client.
+
+- [ ] The new Branches screen: icons, links and the taken, open and locked looks of nodes; the wheel and W / S scroll to every branch; clicking a node shows it below, and Pick takes it after a confirm
 - [ ] `/path respec`: free once per tree row reached, then 8 diamonds and 24 hours, refused at war or with a war pending
 - [ ] The point message on a real ascension (not `setera`), and the leader's reminder on login
 - [ ] A live country that had picks before the tree: its picks moved onto the tree on the first start, and the free respec back if one was dropped
@@ -69,20 +74,21 @@ The branches became skill trees on 2026-12-22. Tried on a local server with a bo
 
 - [ ] `/country`, the registry, the land map and the flag menu with mouse, keyboard and controller-like input
 - [ ] `/country ui size` and leaving a menu by walking, taking damage or teleporting
-- [ ] `/country admin uitest` finds no leftovers after switching to `/climate` and back
-- [ ] A player who declines the pack gets a clear message
+- [ ] `/country admin uitest` ends with "All menu checks passed", also after switching to `/climate` and back
+- [ ] The menu pack is required: a client that accepts it plays on, one that declines is disconnected with a clear reason
+- [ ] Ranks in `/country`, on a citizen's page and on the ranks screen are coloured, with no `<gold>`-like tags in the text
 
 ### Era crafts and recipe pages in a real client · #10
 
 **Kind:** Needs testing · **Environment:** live or scratch server with the menu pack loading, real client, English and Ukrainian
 
-`/country admin uitest` on a local server drew every era page and the first and last recipe of each from the real recipes (3 to 14 crafts per era) without visual errors. The menu itself was not seen: the local test client could not download the pack through the proxy.
+`/country admin uitest` on a local server drew every era page and the first and last recipe of each from the real recipes (3 to 14 crafts per era). On 2026-12-25 it passed with a copy of the live server's countries, after fixes to dark colours and to the row of ships. The menu itself was not seen: the local test client could not download the pack through the proxy.
 
 - [ ] Craft icons on an era page show the item and, on hover, its name and "Click for the recipe"
 - [ ] Clicking a craft opens its recipe; A / D and the arrows step through the era's crafts; sneak goes back
 - [ ] Grids look right for a shaped recipe, a shapeless one, one that makes several (iron door × 3) and a smithing one (netherite gear)
 - [ ] Ingredient names show in the client's language, with "or similar" / "чи подібне" for planks and the like
-- [ ] The Netherite Age's name and the Shadows path name are hard to read (uitest: contrast below 3); pick lighter colours in `eras.yml` and `paths.yml` if players agree
+- [ ] The Netherite Age's name, the Shadows path name and the ships on the Iron, Golden and Diamond Age pages are easy to read
 
 ### Twelve eras: crafting gates and the redstone use gate · #11
 
@@ -92,6 +98,7 @@ Tried on a local server with a real client: in the Stone Age redstone dust was r
 
 - [ ] The live server's `eras.yml` lists twelve eras after the update (or was customised and kept)
 - [ ] Crafting a gated item (bow in the Stone Age, iron pickaxe before Iron, rose gold before Golden) is refused with the right era named; smithing netherite gear before Netherite too
+- [ ] Netherite armour can't be smithed or worn in any era, and the message points to the blacksmith's Netherite Temper
 - [ ] Looted or traded gear above the era works: wearing, hitting, eating, shooting
 - [ ] Redstone parts can't be placed or clicked before the Age of Mechanisms, levers and hoppers found in the world included
 - [ ] Era pages show families once ("Copper Lantern or similar") and custom items with their own icon and recipe

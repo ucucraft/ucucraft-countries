@@ -426,6 +426,55 @@ class ScreensTest {
         assertTrue(run.actions.ran.isEmpty(), run.actions.ran.toString());
     }
 
+    /** The wheel over the tree, the wheel elsewhere and W / S all bring the other branches into view. */
+    @Test
+    void branchTreeScrollsThroughEveryBranch() {
+        Run run = new Run(Fixture.Kind.LEADER, new Named("path-tree", PathTreeScreen::new));
+        PathTreeScreen tree = (PathTreeScreen) run.session.top();
+        run.settle();
+        assertNotNull(run.frame().hitById("n2-0"), "the first open node is in view");
+        Hit area = run.frame().hitById("tree");
+        run.session.pointer(area.bounds().cx(), area.bounds().cy());
+        for (int i = 0; i < 5; i++) {
+            run.session.scroll(-1);
+        }
+        run.session.render();
+        assertEquals(0, tree.first());
+        assertNotNull(run.frame().hitById("n0-7"));
+        assertTrue(run.frame().hitById("n2-0") == null, "the last branch is scrolled out");
+        assertClean(run.frame(), "branches at the top");
+        for (int i = 0; i < 5; i++) {
+            run.session.move(0, 1);
+        }
+        run.session.render();
+        assertNotNull(run.frame().hitById("n2-7"));
+        assertClean(run.frame(), "branches at the bottom");
+        click(run, "pick");
+        assertTrue(run.session.hasModal(), "picking asks first");
+    }
+
+    /** Ranks carry their colour as tags in config.yml; no screen may print the tags. */
+    @Test
+    void ranksAreColouredNotPrinted() {
+        for (Named screen : screens()) {
+            for (var op : new Run(Fixture.Kind.LEADER, screen).frame().ops()) {
+                if (op instanceof com.ucucraft.ui.core.DrawOp.TextOp text) {
+                    assertTrue(!com.ucucraft.ui.core.FontMetrics.plain(text.text()).contains("<gold>"), screen + " " + op.key());
+                }
+            }
+        }
+    }
+
+    /** An ally can't be declared war on: the button is there but off. */
+    @Test
+    void warOnAnAllyIsOff() {
+        Run run = new Run(Fixture.Kind.LEADER, new Named("country-ally", c -> new CountryScreen(c, Fixture.uuid(101))));
+        run.settle();
+        Hit war = run.frame().hitById("war");
+        assertNotNull(war);
+        assertTrue(!war.clickable(), "war on an ally must be disabled");
+    }
+
     @Test
     void eraScreenStepsThroughTheLadder() {
         Run run = new Run(Fixture.Kind.LEADER, new Named("progress", ProgressScreen::new));

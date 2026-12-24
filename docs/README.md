@@ -34,7 +34,7 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/path tree [country]` | Show a country's branch tree and picks. |
 | `/path use <ability> [player]` | Fire an unlocked path ability (Amnesty names a citizen). |
 | `/country claim [x z]` | Claim the chunk you are standing in, or the given chunk within `claim.remote-radius`. |
-| `/country unclaim [x z]` | Release the chunk you are standing in, or the given chunk. |
+| `/country unclaim [x z]` | Release the chunk you are standing in, or the given chunk. Refused when it would cut the homeland or an outpost in two. |
 | `/country map` | Open the land map. |
 | `/country ally <invite\|accept\|disband\|list> [country]` | Propose, accept, end or list two-country alliances (leader only, except `list`). |
 | `/country ally access [country] [none\|doors\|build\|containers]` | Without arguments, list what each ally may do on your land; with them, set it for one ally (leader only). |
@@ -108,6 +108,8 @@ and `requirement.<id>` (main file). The bundled `uk` files translate all of them
   unlocks crafting: a vanilla item (`IRON_INGOT`), a family (`"*COPPER_LANTERN"`) or a UCUCraft
   Items custom item (`item:rose_gold_ingot`). Looted gear works for anyone; only the items in
   `settings.gate.use-and-place` (the redstone parts) also wait for their era to be placed or used.
+  Items in `settings.gate.never` (netherite armour) can't be made or worn in any era; a blacksmith
+  with Netherite Temper in the Skills plugin gets that protection from diamond armour instead.
   Seven eras also need a building (`buildings` at the end of the file, see [Era buildings](#era-buildings)).
 - `paths.yml` — the paths, the eras that unlock their tiers and every buff number
   (full reference: [PATHS.md](PATHS.md)).
@@ -154,7 +156,8 @@ dissolves and its land goes back to the wild; a disbanded country leaves its all
 
 Claimed land is protected out of the box (`claim.protection.*`: building, containers,
 buckets, explosions, fire, mob griefing, and PvP in `war-only` mode by default) and the same
-data is exposed through the API — use `CountriesAPI#canBuild` from other plugins.
+data is exposed through the API: another plugin asks `CountriesAPI#canBuild` whether a player may
+build at a spot before it changes blocks there.
 
 ### Raids
 
@@ -365,7 +368,7 @@ java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain 
 
 `/country` opens the Charter Hall on your screen, over the world. Move the mouse to point at a
 button and click it, sneak to go back, and press F to close. Menus need the small resource pack
-offered on joining; players who declined it are offered it again when they open one. Screens: the hall, the list of countries,
+sent on joining, which players have to accept (`overlay.pack.required` in `ui.yml`). Screens: the hall, the list of countries,
 each country's record and citizens, a draggable land map for claiming, diplomacy, era progress
 with a page for every era (its crafts open their recipes), the treasury, the flag designer and paths. Buttons run the same
 checks as the chat commands, and what a command would have said shows in the panel's status

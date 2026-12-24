@@ -64,7 +64,7 @@ public final class PeaceSub implements SubCommand {
         services.diplomacy.offer(target.getId(), Kind.PEACE, own.getId(), own.getName());
         services.messages.send(player, "peace-offered", "country", target.getName(),
                 "seconds", String.valueOf(services.diplomacy.durationSeconds(target.getId(), own.getId())));
-        Diplo.notifyLeader(services, target, "peace-received", "country", own.getName());
+        Diplo.notifyLeader(services, target, "peace-offer-click", "country", own.getName());
     }
 
     @Override

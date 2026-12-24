@@ -89,7 +89,7 @@ public final class CountryScreen extends Screen {
         for (Member m : members.subList(first, Math.min(members.size(), first + visible))) {
             Box row = Box.row(Icon.of(m.head(), 10),
                             Label.of(m.name()).color(kit.c(m.online() ? "success" : "text-muted")).grow(1).id("who"),
-                            kit.dim(m.rank()).right().id("rank").shrink(true))
+                            kit.dim(c.t("ui-hall-rank", "rank", m.rank())).right().id("rank").shrink(true))
                     .id("m-" + m.id()).height(ROW).padding(0, 4).gap(5).cross(Box.Align.CENTER);
             if (own && !m.id().equals(c.viewer)) {
                 row.background(kit.c("surface")).hover(kit.c("surface-hover"))
@@ -176,8 +176,9 @@ public final class CountryScreen extends Screen {
                         f.leader() ? c.t(f.peaceOffered() ? "ui-diplo-accept-peace-tip" : "ui-diplo-offer-peace-tip") : leaderOnly,
                         f.leader() ? () -> c.act(ui, "peace", name) : null));
             } else {
-                column.add(kit.danger("war", c.t("ui-diplo-war"), f.leader() ? c.t("ui-diplo-war-tip") : leaderOnly,
-                        f.leader() ? () -> ui.confirm(c.t("ui-diplo-war"), c.t("ui-diplo-war-body", "country", name),
+                Component tip = f.allied() ? c.t("ui-diplo-war-allied") : f.leader() ? c.t("ui-diplo-war-tip") : leaderOnly;
+                column.add(kit.danger("war", c.t("ui-diplo-war"), tip,
+                        f.leader() && !f.allied() ? () -> ui.confirm(c.t("ui-diplo-war"), c.t("ui-diplo-war-body", "country", name),
                                 c.t("ui-diplo-war-confirm"), true, () -> c.act(ui, "war", name)) : null));
             }
         }

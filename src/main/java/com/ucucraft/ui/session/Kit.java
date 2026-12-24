@@ -58,6 +58,10 @@ public final class Kit {
         return Label.of(Component.text(text)).color(c("text-dim"));
     }
 
+    public Label dim(Component text) {
+        return Label.of(text).color(c("text-dim"));
+    }
+
     public Label heading(Component text) {
         return Label.of(text).color(c("title"));
     }

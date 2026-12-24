@@ -51,7 +51,8 @@ public final class PathScreen extends Screen {
                 lines.append(lines.isEmpty() ? "" : "\n").append(FontMetrics.plain(line));
             }
             tiers.add(Box.column(
-                            Label.of(tier.name()).color(kit.c(tier.unlocked() ? "success" : "text")).id("name"),
+                            // Plain: the tier's own colour would hide whether it is unlocked, and may not show on the green.
+                            Label.of(FontMetrics.plain(tier.name())).color(kit.c(tier.unlocked() ? "success" : "text")).id("name"),
                             kit.muted(c.raw(tier.unlocked() ? "ui-path-unlocked" : "ui-path-locked",
                                     "era", FontMetrics.plain(tier.era()))).id("era"),
                             Paragraph.of(lines.toString()).color(kit.c("text-muted")).maxLines(5).id("lines"))

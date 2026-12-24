@@ -57,7 +57,8 @@ public final class WarSub implements SubCommand {
             return;
         }
         if (own.isAllied(target.getId())) {
-            services.countries.unally(own, target);
+            services.messages.send(player, "war-allied", "country", target.getName());
+            return;
         }
         services.diplomacy.take(own.getId(), Kind.PEACE, target.getId());
         services.diplomacy.take(target.getId(), Kind.PEACE, own.getId());
@@ -71,7 +72,7 @@ public final class WarSub implements SubCommand {
             } else {
                 services.messages.send(player, "war-declared-notice", "country", target.getName(), "time", time);
             }
-            Diplo.notifyLeader(services, target, "war-notice-received", "country", own.getName(), "time", time);
+            Diplo.notifyLeader(services, target, "war-notice-click", "country", own.getName(), "time", time);
             return;
         }
         services.countries.declareWar(own, target);

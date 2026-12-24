@@ -44,6 +44,7 @@ paths:
           <node-id>:        # lowercase id used by /path pick, unique in the path
             era: copper-age # the tree row: the node opens at this era
             requires: []    # node ids of this branch, any one of which must be taken; [] = root
+            icon: IRON_SWORD # optional: the item drawn on the node in the Branches screen
             display: "<red>Edge</red>"
             description:
               - "<gray>What this node gives."
@@ -343,7 +344,8 @@ ten from Copper to Netherite. Picking a node spends one. Ten points fill a whole
 and start another, or take a route in each of two branches and their capstones.
 
 The leader (anyone, with `leader-only: false`) takes a node with `/path pick <node>` or the
-Branches screen of the Charter Hall (Paths → your path → Branches). A pick needs:
+Branches screen of the Charter Hall (Paths → your path → Branches), which draws each branch as a
+tree growing from left to right by era and scrolls (wheel or W / S) between branches. A pick needs:
 
 - the node's era reached;
 - the node not taken yet;

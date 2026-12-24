@@ -102,7 +102,7 @@ path:
         description:
           - "<gray>-50% шкоди від вибухів на власній землі (стійкість до облоги)"
       netherite-age:
-        display: "<dark_red>Вершина</dark_red>"
+        display: "<#e87070>Вершина</#e87070>"
         description:
           - "<gray>Бойовий клич: підсилює всіх громадян у мережі під час війни"
     branches:
@@ -140,7 +140,7 @@ path:
             description:
               - "<gray>+1 до шкоди від атаки під час війни"
           charge:
-            display: "<dark_red>Натиск</dark_red>"
+            display: "<#e87070>Натиск</#e87070>"
             description:
               - "<gray>Натиск: Швидкість II і Сила I на 15 секунд (кожному громадянину, раз на 4 хвилини)"
       bulwark:
@@ -218,7 +218,7 @@ path:
             description:
               - "<gray>Полювання: Швидкість II і Стрибучість I на 20 секунд (кожному громадянину, раз на 3 хвилини)"
   shadows:
-    display: "<dark_purple>Шлях тіней</dark_purple>"
+    display: "<#b78cff>Шлях тіней</#b78cff>"
     description:
       - "<gray>Грабіжники й лазутчики: найшвидші в темряві, найнебезпечніші на чужій землі."
     tiers:
@@ -231,82 +231,82 @@ path:
         description:
           - "<gray>Нічне бачення після смеркання"
       netherite-age:
-        display: "<dark_purple>Вершина</dark_purple>"
+        display: "<#b78cff>Вершина</#b78cff>"
         description:
           - "<gray>Завіса: ховає громадян поруч на п'ять хвилин"
     branches:
       infiltrator:
-        display: "<dark_purple>Лазутчик</dark_purple>"
+        display: "<#b78cff>Лазутчик</#b78cff>"
         description:
           - "<gray>Скритність: увійти й вийти, перш ніж хтось помітить."
         nodes:
           soft-steps:
-            display: "<dark_purple>М'які кроки</dark_purple>"
+            display: "<#b78cff>М'які кроки</#b78cff>"
             description:
               - "<gray>Рух навпочіпки майже зі швидкістю ходьби"
           quiet-border:
-            display: "<dark_purple>Тихий кордон</dark_purple>"
+            display: "<#b78cff>Тихий кордон</#b78cff>"
             description:
               - "<gray>Сповіщення про вторгнення чекають на 25 секунд довше"
           catfall:
-            display: "<dark_purple>Котяче падіння</dark_purple>"
+            display: "<#b78cff>Котяче падіння</#b78cff>"
             description:
               - "<gray>Падіння на 3 блоки вище без шкоди"
           long-silence:
-            display: "<dark_purple>Довга тиша</dark_purple>"
+            display: "<#b78cff>Довга тиша</#b78cff>"
             description:
               - "<gray>Сповіщення про вторгнення чекають на 30 секунд довше"
           spring-step:
-            display: "<dark_purple>Пружний крок</dark_purple>"
+            display: "<#b78cff>Пружний крок</#b78cff>"
             description:
               - "<gray>Стрибаєте трохи вище"
           smoke-step:
-            display: "<dark_purple>Димовий крок</dark_purple>"
+            display: "<#b78cff>Димовий крок</#b78cff>"
             description:
               - "<gray>Швидкість I, коли крадетеся чужою землею"
           silent-run:
-            display: "<dark_purple>Тихий біг</dark_purple>"
+            display: "<#b78cff>Тихий біг</#b78cff>"
             description:
               - "<gray>Крадетеся з повною швидкістю ходьби на чужій землі"
           ghost:
-            display: "<dark_purple>Привид</dark_purple>"
+            display: "<#b78cff>Привид</#b78cff>"
             description:
               - "<gray>Невидимість навпочіпки на чужій землі"
       cutthroat:
-        display: "<dark_red>Різник</dark_red>"
+        display: "<#e87070>Різник</#e87070>"
         description:
           - "<gray>Засідка: вдарити з темряви й зникнути."
         nodes:
           night-blade:
-            display: "<dark_red>Нічне лезо</dark_red>"
+            display: "<#e87070>Нічне лезо</#e87070>"
             description:
               - "<gray>+10% завданої шкоди вночі"
           raider:
-            display: "<dark_red>Наїзник</dark_red>"
+            display: "<#e87070>Наїзник</#e87070>"
             description:
               - "<gray>+15% завданої шкоди на ворожій землі"
           quick-knife:
-            display: "<dark_red>Швидкий ніж</dark_red>"
+            display: "<#e87070>Швидкий ніж</#e87070>"
             description:
               - "<gray>+0,4 до швидкості атаки навпочіпки"
           vanish:
-            display: "<dark_red>Зникнення</dark_red>"
+            display: "<#e87070>Зникнення</#e87070>"
             description:
               - "<gray>Невидимість на 3 секунди після вбивства"
           backstab:
-            display: "<dark_red>Удар у спину</dark_red>"
+            display: "<#e87070>Удар у спину</#e87070>"
             description:
               - "<gray>+15% шкоди в ближньому бою, коли крадетеся"
           slip-away:
-            display: "<dark_red>Вислизнути</dark_red>"
+            display: "<#e87070>Вислизнути</#e87070>"
             description:
               - "<gray>Швидкість II на 5 секунд після вбивства"
           dirk:
-            display: "<dark_red>Кинджал</dark_red>"
+            display: "<#e87070>Кинджал</#e87070>"
             description:
               - "<gray>+1 до шкоди від атаки вночі"
           ambush:
-            display: "<dark_red>Засідка</dark_red>"
+            display: "<#e87070>Засідка</#e87070>"
             description:
               - "<gray>Засідка: Сила II на 6 секунд (кожному громадянину, раз на 2 хвилини)"
       smuggler:
@@ -737,14 +737,14 @@ path:
 
 # --- Назви здібностей з paths.yml (за id) ---
 ability:
-  charge: "<dark_red>Натиск</dark_red>"
+  charge: "<#e87070>Натиск</#e87070>"
   hold-the-line: "<gold>Тримати стрій</gold>"
   rally: "<red>Згуртування</red>"
   hunt: "<yellow>Полювання</yellow>"
-  warcry: "<dark_red>Бойовий клич</dark_red>"
-  ambush: "<dark_red>Засідка</dark_red>"
+  warcry: "<#e87070>Бойовий клич</#e87070>"
+  ambush: "<#e87070>Засідка</#e87070>"
   riptide-run: "<dark_aqua>Втеча з відпливом</dark_aqua>"
-  veil: "<dark_purple>Завіса</dark_purple>"
+  veil: "<#b78cff>Завіса</#b78cff>"
   feast: "<green>Бенкет</green>"
   foundry: "<gold>Ливарня</gold>"
   market-day: "<yellow>Ярмарок</yellow>"

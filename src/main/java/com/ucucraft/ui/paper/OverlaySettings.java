@@ -17,20 +17,21 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param reachDeg degrees the view turns to move the cursor from the panel's centre to its top edge
  * @param hideHud  hide the crosshair and hotbar while a menu is open (moves the seat by under 1/32 block)
  * @param prompt   text of the client's download prompt
+ * @param required players who refuse the pack are disconnected by their client
  */
 public record OverlaySettings(boolean enabled, String url, String host, String bind, int port, double reachDeg,
-                              boolean hideHud, String prompt) {
+                              boolean hideHud, String prompt, boolean required) {
 
     /** The port value that means the game port. */
     public static final int GAME_PORT = 0;
 
     public static OverlaySettings defaults() {
         return new OverlaySettings(true, "", "", "", GAME_PORT, 14, true,
-                "Countries menus: draws them on your screen.");
+                "Countries menus: draws them on your screen.", true);
     }
 
     public OverlaySettings withEnabled(boolean on) {
-        return new OverlaySettings(on, url, host, bind, port, reachDeg, hideHud, prompt);
+        return new OverlaySettings(on, url, host, bind, port, reachDeg, hideHud, prompt, required);
     }
 
     public static OverlaySettings load(ConfigurationSection root) {
@@ -45,12 +46,13 @@ public record OverlaySettings(boolean enabled, String url, String host, String b
         String bind = pack == null ? d.bind() : pack.getString("bind", d.bind());
         int port = pack == null ? d.port() : pack.getInt("port", d.port());
         String prompt = pack == null ? d.prompt() : pack.getString("prompt", d.prompt());
+        boolean required = pack == null ? d.required() : pack.getBoolean("required", d.required());
         return new OverlaySettings(
                 s.getBoolean("enabled", d.enabled()),
                 url == null ? "" : url.trim(), host == null ? "" : host.trim(), bind == null ? "" : bind.trim(),
                 Math.max(0, Math.min(65535, port)),
                 Math.max(5, Math.min(45, s.getDouble("pointer-reach", d.reachDeg()))),
                 s.getBoolean("hide-hud", d.hideHud()),
-                prompt == null ? "" : prompt);
+                prompt == null ? "" : prompt, required);
     }
 }

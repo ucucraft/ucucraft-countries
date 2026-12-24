@@ -29,6 +29,8 @@ public final class EraScreen extends Screen {
     static final int REQUIREMENTS_SHOWN = 6;
     static final int ITEM_COLUMNS = 8;
     static final float ITEM_CELL = 18;
+    /** Two lines of ship names. */
+    static final float SHIPS_H = 18;
 
     private final MenuContext c;
     private int index;
@@ -151,7 +153,7 @@ public final class EraScreen extends Screen {
         int columns = Math.max(1, Math.min(ITEM_COLUMNS, (int) ((width - 8 + 2) / (ITEM_CELL + 2))));
         // Rows of icons that fit under the title, the group titles, the ships and up to three perk lines.
         int groups = (crafts.isEmpty() ? 0 : 1) + (other.isEmpty() ? 0 : 1);
-        float fixed = 8 + 11 + groups * (4 + 10 + 4) + (era.ships().isEmpty() ? 0 : 4 + 14)
+        float fixed = 8 + 11 + groups * (4 + 10 + 4) + (era.ships().isEmpty() ? 0 : 4 + SHIPS_H)
                 + (era.perks().isEmpty() ? 0 : 4 + 30);
         int fit = Math.max(groups, (int) ((height - fixed + 2 * groups) / (ITEM_CELL + 2)));
         int craftRows = (crafts.size() + columns - 1) / columns;
@@ -166,14 +168,14 @@ public final class EraScreen extends Screen {
             column.add(itemGrid("other", "ui-era-other", other, columns, otherShown, otherScroll, null));
         }
         if (!era.ships().isEmpty()) {
-            Box ships = Box.row().gap(4).cross(Box.Align.CENTER).height(14).id("ships");
-            ships.add(kit.muted(c.t("ui-era-ships")).id("ships-label"));
-            for (int i = 0; i < Math.min(4, era.ships().size()); i++) {
-                EraUnlock ship = era.ships().get(i);
-                ships.add(Box.row(Icon.of(ship.icon(), 12), Label.of(ship.name()).color(kit.c("text")))
-                        .gap(2).cross(Box.Align.CENTER).id("ship" + i).tooltip(ship.name()));
-            }
-            column.add(ships);
+            // An era can bring several ships with long names, so they share one wrapped line of text.
+            List<String> names = era.ships().stream().map(ship -> FontMetrics.plain(ship.name())).toList();
+            String all = String.join(", ", names);
+            column.add(Box.row(Icon.of(era.ships().getFirst().icon(), 12).id("icon"),
+                            kit.muted(c.t("ui-era-ships")).id("ships-label"),
+                            Paragraph.of(all).color(kit.c("text")).scale(0.8f).maxLines(2).preferredWidth(100).grow(1)
+                                    .shrink(true).id("names"))
+                    .gap(4).cross(Box.Align.CENTER).height(SHIPS_H).id("ships").tooltip(Component.text(all)));
         }
         StringBuilder perks = new StringBuilder();
         for (Component perk : era.perks()) {

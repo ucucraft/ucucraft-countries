@@ -1,13 +1,8 @@
 package com.ucucraft.countries.era;
 
 import com.ucucraft.countries.config.ConfigText;
+import com.ucucraft.countries.config.StockPreset;
 import java.util.Set;
-import java.util.HexFormat;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.io.IOException;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.Files;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +23,17 @@ import com.ucucraft.countries.vault.VaultManager;
 
 public final class EraRegistry {
 
+    /** SHA-256 of every earlier stock eras.yml: the six-era, eight-era and twelve-era ladders and their revisions. */
+    private static final Set<String> STOCK = Set.of(
+            "0d07b9c99806b0fbbad500f54a8c22ea13c82cd262869210d3bbe0d1b602d5c8",
+            "98b61a5cc8b4017db38db9efd2d68577ecde92768232566e0052dbcdfcfa5ad0",
+            "cdc74c163e5132e527df7ba7ed530a69de7bd995b1717b22a5766411443363a8",
+            "ff21e792f63bcd1b54b49a207486b243d85a239e1aebfa0d717b504ffe9f9f77",
+            "673e3ccaad54979fa2bb8e9477900c5cd1d683f7b5e4c2105f256b1cb1fa0762",
+            "700548d515c20a84abc8f45a269ffce9396d2cd5851f1024f0f3efd00dada968",
+            "23e41002a9399baa700ca85778ef140672d1b619228f874119891b46e3121a13",
+            "bbcead94b5d672c1b751262e32166bec01a538a1e27fecdef0c759712337e4e1");
+
     private final Plugin plugin;
     private final VaultManager vaults;
     private final PathRegistry paths;
@@ -37,6 +43,8 @@ public final class EraRegistry {
     private final Map<Integer, List<Unlock>> entries = new HashMap<>();
     private final java.util.Set<Material> useGated = new java.util.HashSet<>();
     private final java.util.Set<String> useGatedItems = new java.util.HashSet<>();
+    private final java.util.Set<Material> never = new java.util.HashSet<>();
+    private final java.util.Set<String> neverItems = new java.util.HashSet<>();
     private FileConfiguration config;
     private com.ucucraft.countries.era.building.BuildingSpec.Groups buildingGroups =
             new com.ucucraft.countries.era.building.BuildingSpec.Groups(Map.of());
@@ -55,12 +63,14 @@ public final class EraRegistry {
         entries.clear();
         useGated.clear();
         useGatedItems.clear();
+        never.clear();
+        neverItems.clear();
 
         File file = new File(plugin.getDataFolder(), "eras.yml");
         if (!file.exists()) {
             plugin.saveResource("eras.yml", false);
         }
-        upgradeStockPreset(file);
+        StockPreset.upgrade(plugin, file, STOCK);
         config = YamlConfiguration.loadConfiguration(file);
 
         buildings.clear();
@@ -121,6 +131,12 @@ public final class EraRegistry {
             if (unlock.customId() != null) useGatedItems.add(unlock.customId());
             useGated.addAll(unlock.materials());
         }
+        for (String name : config.getStringList("settings.gate.never")) {
+            Unlock unlock = Unlock.parse(name, List.of(Material.values()), plugin.getLogger()::warning);
+            if (unlock == null) continue;
+            if (unlock.customId() != null) neverItems.add(unlock.customId());
+            never.addAll(unlock.materials());
+        }
         if (eras.isEmpty()) {
             plugin.getLogger().warning("No eras defined in eras.yml; era gating is disabled");
         }
@@ -146,35 +162,6 @@ public final class EraRegistry {
             if (material != null && material.isBlock() && material.isOccluding()) return material;
         }
         return Material.BOOKSHELF;
-    }
-
-    private void upgradeStockPreset(File file) {
-        try {
-            var path = file.toPath();
-            var bytes = Files.readAllBytes(path);
-            var hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-            // SHA-256 of every earlier stock eras.yml (six-era, eight-era and their revisions), replaced by the shipped ladder.
-            if (!Set.of("0d07b9c99806b0fbbad500f54a8c22ea13c82cd262869210d3bbe0d1b602d5c8",
-                    "98b61a5cc8b4017db38db9efd2d68577ecde92768232566e0052dbcdfcfa5ad0",
-                    "cdc74c163e5132e527df7ba7ed530a69de7bd995b1717b22a5766411443363a8",
-                    "ff21e792f63bcd1b54b49a207486b243d85a239e1aebfa0d717b504ffe9f9f77",
-                    "673e3ccaad54979fa2bb8e9477900c5cd1d683f7b5e4c2105f256b1cb1fa0762",
-                    "700548d515c20a84abc8f45a269ffce9396d2cd5851f1024f0f3efd00dada968",
-                    "23e41002a9399baa700ca85778ef140672d1b619228f874119891b46e3121a13").contains(hash)) return;
-            try (var preset = plugin.getResource("eras.yml")) {
-                if (preset == null) return;
-                var temp = Files.createTempFile(path.getParent(), "era-preset-", ".tmp");
-                try {
-                    Files.copy(preset, temp, StandardCopyOption.REPLACE_EXISTING);
-                    Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE,
-                            StandardCopyOption.REPLACE_EXISTING);
-                } finally {
-                    Files.deleteIfExists(temp);
-                }
-            }
-        } catch (IOException | NoSuchAlgorithmException ex) {
-            plugin.getLogger().warning("Could not upgrade the stock era preset: " + ex.getMessage());
-        }
     }
 
     void saveVaults() {
@@ -238,6 +225,13 @@ public final class EraRegistry {
     /** Minimum era index needed to place or use a block or item of this material. */
     public int usageIndex(Material material) {
         return useGated.contains(material) ? requiredIndex(material) : 0;
+    }
+
+    /** Whether {@code settings.gate.never} lists the stack: no era lets anyone make or wear it. */
+    public boolean forbidden(org.bukkit.inventory.ItemStack stack) {
+        if (stack == null) return false;
+        String id = Unlock.customId(stack);
+        return id != null ? neverItems.contains(id) : never.contains(stack.getType());
     }
 
     /** The era's unlocks as written, one entry per line, for the menus. */

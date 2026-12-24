@@ -90,6 +90,60 @@ class PathTreeTest {
     }
 
     @Test
+    void everyNodeHasAnItemIcon() {
+        ConfigurationSection paths = PATHS.getConfigurationSection("paths");
+        for (String id : paths.getKeys(false)) {
+            ConfigurationSection branches = paths.getConfigurationSection(id + ".branches");
+            for (String branch : branches.getKeys(false)) {
+                ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
+                Set<org.bukkit.Material> seen = new HashSet<>();
+                for (String node : nodes.getKeys(false)) {
+                    String name = nodes.getString(node + ".icon", "");
+                    org.bukkit.Material icon = org.bukkit.Material.matchMaterial(name);
+                    assertTrue(icon != null, id + "/" + branch + "/" + node + " icon " + name);
+                    assertTrue(seen.add(icon), branch + " uses " + name + " twice");
+                }
+            }
+        }
+        for (String type : TYPES) {
+            assertTrue(PathRegistry.defaultIcon(type) != org.bukkit.Material.PAPER, type + " has a default icon");
+        }
+    }
+
+    /** Names of eras, paths, branches and nodes stay readable on the menu's panels, by the same limit as VisualLint. */
+    @Test
+    void namesAreReadable() {
+        List<String> problems = new ArrayList<>();
+        int panel = 0xFF29333A;
+        for (YamlConfiguration file : List.of(PATHS, UK)) {
+            for (String key : file.getKeys(true)) {
+                if (key.endsWith("display")) {
+                    contrast(problems, panel, key, file.getString(key));
+                }
+            }
+        }
+        for (Map<?, ?> era : ERAS.getMapList("eras")) {
+            contrast(problems, panel, String.valueOf(era.get("id")), String.valueOf(era.get("display")));
+        }
+        ConfigurationSection uk = YamlConfiguration.loadConfiguration(new File("src/main/resources/lang/eras/uk.yml"))
+                .getConfigurationSection("era");
+        for (String id : uk.getKeys(false)) {
+            contrast(problems, panel, "uk " + id, uk.getString(id));
+        }
+        assertEquals(List.of(), problems);
+    }
+
+    private static void contrast(List<String> problems, int panel, String where, String display) {
+        var color = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(display).color();
+        if (color != null) {
+            double contrast = com.ucucraft.ui.core.Argb.contrast(0xFF000000 | color.value(), panel);
+            if (contrast < 3) {
+                problems.add(where + " " + display + " contrast " + Math.round(contrast * 10) / 10.0);
+            }
+        }
+    }
+
+    @Test
     void effectsUseKnownTypesAndScopes() {
         List<String> problems = new ArrayList<>();
         Set<String> abilities = new HashSet<>();

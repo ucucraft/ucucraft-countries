@@ -65,6 +65,9 @@ overlay:
     port: 0
     bind: ""
     prompt: "Countries menus: draws them on your screen."
+    # Players must accept the pack to stay on the server; their game leaves when they refuse it.
+    # false lets them play without it, but no menu opens for them.
+    required: true
 
 input:
   # Movement keys (map panning) repeat after this many ticks held, then every few ticks.

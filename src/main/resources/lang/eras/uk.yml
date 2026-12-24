@@ -7,6 +7,7 @@ era-not-ready: "<red>Ваша країна ще не виконала всіх �
 era-advanced: "<green>Ваша країна піднеслася до епохи <white>{era}</white>!"
 era-ascended-broadcast: "<yellow>{country}</yellow> <gray>піднеслася до епохи</gray> {era}<gray>!"
 era-locked: "<red>{item} відкриється лише в епоху <white>{era}</white>."
+era-never: "<red>{item} тут не виготовляють і не носять. <gray>Ремісник із навичкою «Незеритовий гарт» отримує такий захист від алмазної броні."
 era-no-country: "<red>Щоб поступати, потрібна країна. Без неї ви застрягли в першій епосі."
 era-none-defined: "<red>Жодної епохи не задано."
 
@@ -140,7 +141,7 @@ era:
   gunpowder-age: "<#f08a3c>Доба пороху</#f08a3c>"
   diamond-age: "<aqua>Діамантова доба</aqua>"
   relic-age: "<#5cc8b8>Доба реліквій</#5cc8b8>"
-  netherite-age: "<dark_red>Незеритова доба</dark_red>"
+  netherite-age: "<#d98ca0>Незеритова доба</#d98ca0>"
 
 building:
   hut: "Хата"

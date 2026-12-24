@@ -81,7 +81,7 @@ public final class AllianceSub implements SubCommand {
         services.diplomacy.offer(target.getId(), Kind.ALLY, own.getId(), own.getName());
         services.messages.send(player, "ally-invite-sent", "country", target.getName(),
                 "seconds", String.valueOf(services.diplomacy.durationSeconds(target.getId(), own.getId())));
-        Diplo.notifyLeader(services, target, "ally-invite-received", "country", own.getName());
+        Diplo.notifyLeader(services, target, "ally-invite-click", "country", own.getName());
     }
 
     private void accept(Player player, String[] args) {
@@ -100,6 +100,11 @@ public final class AllianceSub implements SubCommand {
         Offer offer = services.diplomacy.take(own.getId(), Kind.ALLY, target.getId());
         if (offer == null || offer.isExpired()) {
             services.messages.send(player, "ally-invite-none", "country", target.getName());
+            return;
+        }
+        // War may have been declared after the invitation was sent.
+        if (own.isAtWar(target.getId()) || services.countries.warPending(own, target)) {
+            services.messages.send(player, "ally-at-war", "country", target.getName());
             return;
         }
         services.countries.ally(own, target);

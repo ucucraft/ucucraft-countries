@@ -162,9 +162,10 @@ public interface MenuData {
      * @param column  index of its era among the tree's rows (milestones)
      * @param parents indexes, in the branch's node list, of the nodes it needs (any one)
      * @param needs   names of those nodes joined with "or"; null for a root
+     * @param icon    icon key, such as "minecraft:iron_sword"
      */
     record PathNode(String id, int column, Component name, List<Component> lines, List<Integer> parents,
-                    Component needs, NodeState state) {
+                    Component needs, NodeState state, String icon) {
     }
 
     record PathBranchRow(String id, Component name, int picks, List<PathNode> nodes) {
