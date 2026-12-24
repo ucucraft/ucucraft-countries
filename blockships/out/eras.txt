@@ -1,0 +1,7 @@
+mirewood_punt: iron-age
+fjord_longship: iron-age
+dune_felucca: iron-age
+verdigris_coaster: mechanism-age
+lanternport_cog: gold-age
+verdhollow_junk: gold-age
+marblehold_barge: diamond-age
