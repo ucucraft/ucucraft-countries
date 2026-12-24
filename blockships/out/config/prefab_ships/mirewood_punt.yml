@@ -7,6 +7,16 @@ water-float-offset: -1.0
 
 blocks:
 - block: MANGROVE_SLAB
+  transformation: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.5, 0.0, 0.0, 1.0, 1.5, 0.0, 0.0, 0.0, 1.0]
+  properties:
+    type: 'bottom'
+  collision:
+    enable: true
+    size: 0.9
+    offset: [0.0, -0.4, 0.0]
+  seat:
+    is_driver: true
+- block: MANGROVE_SLAB
   transformation: [1.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -2.0, 0.0, 0.0, 0.0, 1.0]
   properties:
     type: 'bottom'
@@ -144,16 +154,6 @@ blocks:
   transformation: [0.8, 0.0, 0.0, -0.4, 0.0, 0.5, 0.0, 1.4, 0.0, 0.0, 0.5, -3.3, 0.0, 0.0, 0.0, 1.0]
   collision:
     enable: false
-- block: MANGROVE_SLAB
-  transformation: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.5, 0.0, 0.0, 1.0, 1.5, 0.0, 0.0, 0.0, 1.0]
-  properties:
-    type: 'bottom'
-  collision:
-    enable: true
-    size: 0.9
-    offset: [0.0, -0.4, 0.0]
-  seat:
-    is_driver: true
 - block: MANGROVE_SLAB
   transformation: [1.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
   properties:

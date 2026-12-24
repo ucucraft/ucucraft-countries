@@ -201,7 +201,8 @@ class Ship:
                         w(line + "\n")
             w("\n")
         w("blocks:\n")
-        for p in self.parts:
+        # BlockShips wants the driver seat first among the seats; a stable sort keeps the rest in order.
+        for p in sorted(self.parts, key=lambda q: not (q.seat and q.seat.get("driver"))):
             w(f"- block: {p.block}\n")
             w(f"  transformation: [{', '.join(fmt(v) for v in p.m + [0, 0, 0, 1])}]\n")
             if p.props:

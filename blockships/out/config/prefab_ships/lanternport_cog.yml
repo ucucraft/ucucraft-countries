@@ -10,6 +10,18 @@ items:
   transformation: [6.0, 0.0, 0.0, 0.0, 0.0, 3.0, 0.0, 6.0, 0.0, 0.0, 1.2, -1.05, 0.0, 0.0, 0.0, 1.0]
 
 blocks:
+- block: OAK_STAIRS
+  transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 2.0, 0.0, 0.0, 1.0, 6.0, 0.0, 0.0, 0.0, 1.0]
+  properties:
+    facing: 'south'
+    half: 'bottom'
+    shape: 'straight'
+  collision:
+    enable: true
+    size: 0.9
+    offset: [0.0, 0.1, 0.0]
+  seat:
+    is_driver: true
 - block: OAK_PLANKS
   transformation: [1.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -7.0, 0.0, 0.0, 0.0, 1.0]
   collision:
@@ -940,18 +952,6 @@ blocks:
     hanging: 'true'
   collision:
     enable: false
-- block: OAK_STAIRS
-  transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 2.0, 0.0, 0.0, 1.0, 6.0, 0.0, 0.0, 0.0, 1.0]
-  properties:
-    facing: 'south'
-    half: 'bottom'
-    shape: 'straight'
-  collision:
-    enable: true
-    size: 0.9
-    offset: [0.0, 0.1, 0.0]
-  seat:
-    is_driver: true
 - block: OAK_FENCE
   transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 0.9, 0.0, 2.0, 0.0, 0.0, 0.3, 5.0, 0.0, 0.0, 0.0, 1.0]
   collision:

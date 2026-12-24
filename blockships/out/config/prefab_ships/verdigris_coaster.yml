@@ -6,6 +6,18 @@ collision-offset: [0.5, 0.75, 0.0]
 water-float-offset: -1.0
 
 blocks:
+- block: SPRUCE_STAIRS
+  transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 4.0, 0.0, 0.0, 0.0, 1.0]
+  properties:
+    facing: 'south'
+    half: 'bottom'
+    shape: 'straight'
+  collision:
+    enable: true
+    size: 0.9
+    offset: [0.0, 0.1, 0.0]
+  seat:
+    is_driver: true
 - block: SPRUCE_PLANKS
   transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -6.0, 0.0, 0.0, 0.0, 1.0]
   collision:
@@ -558,18 +570,6 @@ blocks:
     hanging: 'true'
   collision:
     enable: false
-- block: SPRUCE_STAIRS
-  transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 4.0, 0.0, 0.0, 0.0, 1.0]
-  properties:
-    facing: 'south'
-    half: 'bottom'
-    shape: 'straight'
-  collision:
-    enable: true
-    size: 0.9
-    offset: [0.0, 0.1, 0.0]
-  seat:
-    is_driver: true
 - block: WAXED_COPPER_BLOCK
   transformation: [0.6, 0.0, 0.0, -0.3, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.25, 3.3, 0.0, 0.0, 0.0, 1.0]
   collision:

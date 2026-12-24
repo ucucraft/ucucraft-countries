@@ -6,6 +6,18 @@ collision-offset: [0.5, 0.75, 0.0]
 water-float-offset: -1.0
 
 blocks:
+- block: BAMBOO_STAIRS
+  transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 2.0, 0.0, 0.0, 1.0, 5.5, 0.0, 0.0, 0.0, 1.0]
+  properties:
+    facing: 'south'
+    half: 'bottom'
+    shape: 'straight'
+  collision:
+    enable: true
+    size: 0.9
+    offset: [0.0, 0.1, 0.0]
+  seat:
+    is_driver: true
 - block: BAMBOO_PLANKS
   transformation: [1.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -6.0, 0.0, 0.0, 0.0, 1.0]
   collision:
@@ -501,18 +513,6 @@ blocks:
   transformation: [0.35, 0.0, 0.0, 1.9, 0.0, 0.5, 0.0, 3.4, 0.0, 0.0, 0.35, 4.75, 0.0, 0.0, 0.0, 1.0]
   collision:
     enable: false
-- block: BAMBOO_STAIRS
-  transformation: [1.0, 0.0, 0.0, -0.5, 0.0, 1.0, 0.0, 2.0, 0.0, 0.0, 1.0, 5.5, 0.0, 0.0, 0.0, 1.0]
-  properties:
-    facing: 'south'
-    half: 'bottom'
-    shape: 'straight'
-  collision:
-    enable: true
-    size: 0.9
-    offset: [0.0, 0.1, 0.0]
-  seat:
-    is_driver: true
 - block: STRIPPED_JUNGLE_LOG
   transformation: [0.2, 0.0, 0.0, -0.1, 0.0, 0.0666, -3.4, 2.5667, 0.0, 0.1886, 1.2, 6.1057, 0.0, 0.0, 0.0, 1.0]
   collision:
