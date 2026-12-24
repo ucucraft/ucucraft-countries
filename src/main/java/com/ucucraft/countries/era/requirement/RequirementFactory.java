@@ -17,11 +17,14 @@ public final class RequirementFactory {
 
     private final VaultManager vaults;
     private final PathRegistry paths;
+    private final Map<String, com.ucucraft.countries.era.building.BuildingSpec> buildings;
     private final Logger logger;
 
-    public RequirementFactory(VaultManager vaults, PathRegistry paths, Logger logger) {
+    public RequirementFactory(VaultManager vaults, PathRegistry paths,
+                              Map<String, com.ucucraft.countries.era.building.BuildingSpec> buildings, Logger logger) {
         this.vaults = vaults;
         this.paths = paths;
+        this.buildings = buildings;
         this.logger = logger;
     }
 
@@ -39,6 +42,14 @@ public final class RequirementFactory {
                 return new ActiveMinutesRequirement(Math.max(1, section.getInt("minutes", 1)));
             case "time_in_era":
                 return new TimeInEraRequirement(section.getLong("hours", 1));
+            case "building": {
+                var spec = buildings.get(section.getString("building", ""));
+                if (spec == null) {
+                    logger.warning("Building requirement names unknown building '" + section.getString("building") + "' in eras.yml");
+                    return null;
+                }
+                return new com.ucucraft.countries.era.building.BuildingRequirement(spec);
+            }
             case "members":
                 return new MembersRequirement(section.getInt("amount", 1));
             default:

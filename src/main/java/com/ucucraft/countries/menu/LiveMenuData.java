@@ -454,7 +454,8 @@ final class LiveMenuData implements MenuData {
                 duration(System.currentTimeMillis() - country.getEraSince()),
                 next == null ? null : services.messages.parse(next.getDisplay()),
                 next == null ? null : material(next.getIcon()),
-                readiness, requirements, unlocks, country.isLeader(viewer), services.eras.isReady(country));
+                readiness, requirements, unlocks, country.isLeader(viewer), services.eras.isReady(country),
+                services.buildings != null && !services.buildings.pending(country).isEmpty());
     }
 
     @Override

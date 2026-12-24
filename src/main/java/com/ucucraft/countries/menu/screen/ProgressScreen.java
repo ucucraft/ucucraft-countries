@@ -104,7 +104,10 @@ public final class ProgressScreen extends Screen {
     private Box actions(UiSession ui, EraView era) {
         Kit kit = c.kit;
         Box column = Box.column().gap(4).id("actions");
-        if (era.next() != null) {
+        if (era.building()) {
+            column.add(kit.primary("building", c.t("ui-progress-building"), c.t("ui-progress-building-tip"),
+                    () -> c.act(ui, "building")));
+        } else if (era.next() != null) {
             column.add(kit.primary("advance", c.t("ui-progress-advance"),
                     c.t(!era.leader() ? "ui-leader-only" : era.ready() ? "ui-progress-advance-tip" : "ui-progress-not-ready"),
                     era.leader() && era.ready() ? () -> c.act(ui, "era", "advance") : null));

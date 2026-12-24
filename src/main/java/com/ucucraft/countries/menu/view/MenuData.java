@@ -114,7 +114,7 @@ public interface MenuData {
      */
     record EraView(List<EraStep> ladder, Component current, IconRef currentIcon, String since, Component next,
                    IconRef nextIcon, double readiness, List<Requirement> requirements, List<String> unlocks,
-                   boolean leader, boolean ready) {
+                   boolean leader, boolean ready, boolean building) {
     }
 
     /**

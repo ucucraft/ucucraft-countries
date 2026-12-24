@@ -23,6 +23,8 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country flag` | Make the banner in your main hand the country flag (leader only). |
 | `/country flag design <base dye> [pattern:dye]...` | Set the flag from a base colour and up to 6 pattern layers, e.g. `white stripe_top:red border:black` (leader only; the flag menu uses this). |
 | `/country era` | Show era progress and requirements. |
+| `/country building` | Check the building you stand in against the next era's building (also **Check building** on the era progress screen). |
+| `/country building info` | What the next era's buildings need. |
 | `/path` | Show your path, its tiers and abilities. |
 | `/path list` | List every path with a short pitch. |
 | `/path info <path>` | Show all tiers and buffs of a path. |
@@ -63,7 +65,7 @@ from the console too. `uitest` checks the menus on the live server (see [UI.md](
 | --- | --- | --- |
 | `ucucraft.countries.use` | everyone | Player commands. |
 | `ucucraft.countries.admin` | op | Everything below. |
-| `ucucraft.countries.admin.criteria` | op | `/country admin complete` and `revoke` (admin era criteria). |
+| `ucucraft.countries.admin.criteria` | op | `/country admin complete` and `revoke` (admin era criteria, and `building:<id>` to approve or turn down a building that waits for staff). |
 | `ucucraft.countries.admin.setera` | op | `/country admin setera`. |
 | `ucucraft.countries.admin.setleader` | op | `/country admin setleader <country> <player>`: make a citizen the leader, for a country whose leader is gone. The old leader becomes Noble. |
 | `ucucraft.countries.admin.setpath` | op | `/country admin setpath`. |
@@ -106,6 +108,7 @@ and `requirement.<id>` (main file). The bundled `uk` files translate all of them
   unlocks crafting: a vanilla item (`IRON_INGOT`), a family (`"*COPPER_LANTERN"`) or a UCUCraft
   Items custom item (`item:rose_gold_ingot`). Looted gear works for anyone; only the items in
   `settings.gate.use-and-place` (the redstone parts) also wait for their era to be placed or used.
+  Seven eras also need a building (`buildings` at the end of the file, see [Era buildings](#era-buildings)).
 - `paths.yml` — the paths, the eras that unlock their tiers and every buff number
   (full reference: [PATHS.md](PATHS.md)).
 - `lang/<language>.yml`, `lang/eras/<language>.yml`, `lang/paths/<language>.yml` —
@@ -386,3 +389,41 @@ Current era payments and the regional enchanting-table recipe are in the [progre
 ## BlockShips fleet access
 
 Use the UCUCraft BlockShips build with DefCoreLib. The mapping under `blockships.eras` in Countries config applies to player recipes, claimed crafters, launch, assembly and piloting. Wilderness crafters and players without a country use the first era. Unknown configured era IDs lock their entries. Passengers can ride at any era. [Fleet tiers](https://github.com/ucucraft/ucucraft-map/blob/main/PROGRESSION.md#ships-on-the-current-ladder)
+
+## Era buildings
+
+Seven eras ask for a building as one of their requirements (`type: building` in `eras.yml`); the
+other five ask for none. A citizen stands inside it and runs `/country building`, or presses
+**Check building** on the era progress screen.
+
+The check fills the room from where the player stands, through open blocks. Doors, glass and
+furniture are solid, so they close a room off, and rooms joined by open doorways count as one
+building. A room with more air than `settings.buildings.max-volume` (4000) counts as open to the
+sky. Every column of the room must be on the country's own land. What the room holds is every block
+in it plus every solid block touching it; a door or bed counts once. Floor tiles are the columns
+the room covers, furniture included. The stone share is taken over the full wall, floor and roof
+blocks only.
+
+| To reach | Building | Needs | Checked |
+|---|---|---|---|
+| Settlement | Hut | 6 floor tiles, bed, door, crafting table | at once |
+| Foundry Age | Workshop | crafting table, 2 furnaces, a work station, 2 glass, 2 lights | at once |
+| Iron Age | Forge | blast furnace, smithing table, grindstone, 60% stone or brick | at once |
+| Age of Mechanisms | Townhouse ×2 | each: 24 floor tiles, 2 beds, 4 glass, chest or barrel | at once |
+| Golden Age | Town Hall | 48 floor tiles, bell, 2 banners, 6 glass, 50% stone or brick | by staff |
+| Age of Gunpowder | Library | 15 bookshelves, lectern, enchanting table | by staff |
+| Netherite Age | Citadel | 96 floor tiles, heavy core, enchanting table, 15 bookshelves, brewing stand, ender chest, 70% stone or brick | by staff |
+
+A building with `review: auto` counts the moment it passes. One with `review: staff` must pass the
+same check first; then the player runs `settings.buildings.ticket-command`
+(`ticket create country {message}`), so a Country progression ticket opens in their name with the
+country, the counts and the coordinates. Staff look at it and run
+`/country admin complete <country> building:<id>` to count it or
+`/country admin revoke <country> building:<id>` to turn it down; online citizens are told either
+way. Without UcucraftTickets, online staff with `ucucraft.countries.admin.criteria` get a chat line
+and the console logs it.
+
+Counted buildings are saved per country under `buildings.<id>` as the spot the check ran from.
+A second Townhouse must be a room that doesn't hold that spot. Buildings are not checked again
+later. `BuildingsTest` checks that each building's blocks can be crafted in the era before the
+one it opens.

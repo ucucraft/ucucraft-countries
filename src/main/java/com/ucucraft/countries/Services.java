@@ -37,6 +37,8 @@ public final class Services {
     public com.ucucraft.countries.relic.RelicManager relics;
     public com.ucucraft.countries.raid.BreachCharge breach;
     public com.ucucraft.countries.alliance.AllianceManager alliances;
+    /** Era buildings: the room check, staff tickets and approvals. */
+    public com.ucucraft.countries.era.building.BuildingService buildings;
 
     public Services(Plugin plugin, PluginConfig config, Messages messages, Messages eraMessages,
                     Messages pathMessages, CountryManager countries, InviteManager invites,

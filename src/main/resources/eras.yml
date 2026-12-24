@@ -32,6 +32,7 @@
 # The shipped ladder keeps every regional choice the ore provinces need: within a
 # resource_choice, one fully funded option pays.
 #   admin       id: <criteria-id>, display: "<text>"   (closed via /country admin complete)
+#   building    building: <id from 'buildings' at the end of this file>
 
 settings:
   # Index order used by saves from the six-era preset before era IDs were stored.
@@ -80,6 +81,16 @@ settings:
       - SCULK_SENSOR
       - CALIBRATED_SCULK_SENSOR
     message-cooldown-ms: 2000
+  # Era buildings. A citizen stands inside and runs /country building (or Check building in the
+  # era menu). The room is filled from where they stand; it must be closed in and on the country's land.
+  buildings:
+    # A room with more air than this counts as open to the sky.
+    max-volume: 4000
+    # Buildings with 'review: staff' that pass the check run this command as the player, so the
+    # ticket is theirs and staff replies reach them. {message} says what to approve and how.
+    # Without the plugin below, online staff are told in chat and the console logs it.
+    ticket-plugin: UcucraftTickets
+    ticket-command: "ticket create country {message}"
 
 eras:
   - id: stone-age
@@ -127,6 +138,8 @@ eras:
       - type: statistic
         statistic: ANIMALS_BRED
         amount: 6
+      - type: building
+        building: hut
     vault-caps: { copper: 64, iron: 16, gold: 8, diamond: 4 }
     base-chunk-limit: 6
     additional-chunks-per-player: 1
@@ -196,6 +209,8 @@ eras:
         items: { COPPER_INGOT: 128, BRICK: 192, SMOOTH_STONE: 192 }
       - type: resource_choice
         items: { CHARCOAL: 96, COAL: 96, DRIED_KELP_BLOCK: 32 }
+      - type: building
+        building: workshop
     vault-caps: { copper: 192, iron: 64, gold: 24, diamond: 12 }
     base-chunk-limit: 10
     additional-chunks-per-player: 2
@@ -259,6 +274,8 @@ eras:
       - type: statistic
         statistic: MOB_KILLS
         amount: 100
+      - type: building
+        building: forge
     vault-caps: { copper: 256, iron: 192, gold: 48, diamond: 16 }
     base-chunk-limit: 12
     additional-chunks-per-player: 2
@@ -314,6 +331,8 @@ eras:
         items: { IRON_INGOT: 128, LEATHER: 160, COOKED_COD: 256 }
       - type: resource
         items: { STRING: 64 }
+      - type: building
+        building: townhouse
     vault-caps: { copper: 320, iron: 256, gold: 64, diamond: 24 }
     base-chunk-limit: 14
     additional-chunks-per-player: 2
@@ -364,6 +383,8 @@ eras:
       - type: statistic
         statistic: FISH_CAUGHT
         amount: 100
+      - type: building
+        building: town_hall
     vault-caps: { copper: 384, iron: 384, gold: 128, diamond: 32 }
     base-chunk-limit: 16
     additional-chunks-per-player: 3
@@ -424,6 +445,8 @@ eras:
         statistic: KILL_ENTITY
         entity: CREEPER
         amount: 25
+      - type: building
+        building: library
     vault-caps: { copper: 512, iron: 512, gold: 224, diamond: 64 }
     base-chunk-limit: 19
     additional-chunks-per-player: 3
@@ -528,5 +551,85 @@ eras:
         items: { DIAMOND: 64, EMERALD: 256, AMETHYST_BLOCK: 128, GOLD_BLOCK: 48 }
       - type: resource
         items: { BLAZE_ROD: 32 }
+      - type: building
+        building: citadel
     base-chunk-limit: 24
     additional-chunks-per-player: 4
+
+# Blocks a building can ask for, by group. A name may hold * for any run of letters (*_BED is
+# every bed). The 'stone' group decides what counts as stone or brick for a building's 'stone' share.
+building-blocks:
+  bed: ["*_BED"]
+  door: ["*_DOOR"]
+  iron_door: [IRON_DOOR]
+  crafting_table: [CRAFTING_TABLE]
+  furnace: [FURNACE]
+  station: [LOOM, SMOKER, FLETCHING_TABLE, CARTOGRAPHY_TABLE, COMPOSTER, STONECUTTER, SMITHING_TABLE, GRINDSTONE]
+  glass: ["*GLASS", "*GLASS_PANE"]
+  light: [TORCH, WALL_TORCH, SOUL_TORCH, SOUL_WALL_TORCH, COPPER_TORCH, COPPER_WALL_TORCH, "*LANTERN", "*CANDLE",
+          CAMPFIRE, SOUL_CAMPFIRE, GLOWSTONE, SHROOMLIGHT, "*FROGLIGHT", END_ROD, REDSTONE_LAMP]
+  chest: [CHEST, TRAPPED_CHEST, BARREL]
+  blast_furnace: [BLAST_FURNACE]
+  smithing_table: [SMITHING_TABLE]
+  grindstone: [GRINDSTONE]
+  bell: [BELL]
+  banner: ["*_BANNER"]
+  bookshelf: [BOOKSHELF]
+  lectern: [LECTERN]
+  enchanting_table: [ENCHANTING_TABLE]
+  heavy_core: [HEAVY_CORE]
+  brewing_stand: [BREWING_STAND]
+  ender_chest: [ENDER_CHEST]
+  stone: [STONE, COBBLESTONE, MOSSY_COBBLESTONE, SMOOTH_STONE, "*STONE_BRICKS", BRICKS, MUD_BRICKS,
+          DEEPSLATE, COBBLED_DEEPSLATE, POLISHED_DEEPSLATE, CHISELED_DEEPSLATE, "*DEEPSLATE_BRICKS", "*DEEPSLATE_TILES",
+          ANDESITE, DIORITE, GRANITE, POLISHED_ANDESITE, POLISHED_DIORITE, POLISHED_GRANITE,
+          TUFF, POLISHED_TUFF, CHISELED_TUFF, "*TUFF_BRICKS", BLACKSTONE, POLISHED_BLACKSTONE,
+          CHISELED_POLISHED_BLACKSTONE, GILDED_BLACKSTONE, "*SANDSTONE", "*NETHER_BRICKS",
+          PRISMARINE, PRISMARINE_BRICKS, DARK_PRISMARINE, "*QUARTZ_BLOCK", QUARTZ_BRICKS, QUARTZ_PILLAR]
+
+# Buildings an era can ask for. Only the eras that list one need it.
+#   review   auto: counts the moment the check passes. staff: a passed check opens a ticket and
+#            counts once staff approve it with /country admin complete <country> building:<id>
+#            (/country admin revoke ... turns it down).
+#   count    how many separate buildings of this kind (default 1)
+#   floor    floor tiles: how many columns the room covers, furniture included
+#   stone    share of the full wall, floor and roof blocks that must be stone or brick, in percent
+#   needs    block group: how many the room must hold or touch
+# Rooms joined by open doorways count as one building; a door closes a room off.
+buildings:
+  hut:
+    display: "Hut"
+    review: auto
+    floor: 6
+    needs: { bed: 1, door: 1, crafting_table: 1 }
+  workshop:
+    display: "Workshop"
+    review: auto
+    needs: { crafting_table: 1, furnace: 2, station: 1, glass: 2, light: 2 }
+  forge:
+    display: "Forge"
+    review: auto
+    stone: 60
+    needs: { blast_furnace: 1, smithing_table: 1, grindstone: 1 }
+  townhouse:
+    display: "Townhouse"
+    review: auto
+    count: 2
+    floor: 24
+    needs: { bed: 2, glass: 4, chest: 1 }
+  town_hall:
+    display: "Town Hall"
+    review: staff
+    floor: 48
+    stone: 50
+    needs: { bell: 1, banner: 2, glass: 6 }
+  library:
+    display: "Library"
+    review: staff
+    needs: { bookshelf: 15, lectern: 1, enchanting_table: 1 }
+  citadel:
+    display: "Citadel"
+    review: staff
+    floor: 96
+    stone: 70
+    needs: { heavy_core: 1, enchanting_table: 1, bookshelf: 15, brewing_stand: 1, ender_chest: 1 }

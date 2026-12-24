@@ -81,6 +81,20 @@ public final class CountryStorage {
                 country.getWars().add(UUID.fromString(war));
             }
             country.getCompletedCriteria().addAll(section.getStringList("completed-criteria"));
+            ConfigurationSection sites = section.getConfigurationSection("buildings");
+            if (sites != null) {
+                for (String building : sites.getKeys(false)) {
+                    country.getBuildingSites().put(building, new ArrayList<>(sites.getStringList(building)));
+                }
+            }
+            ConfigurationSection reviews = section.getConfigurationSection("building-reviews");
+            if (reviews != null) {
+                for (String building : reviews.getKeys(false)) {
+                    country.getBuildingReviews().put(building, new Country.BuildingReview(
+                            reviews.getString(building + ".site", ""), reviews.getLong(building + ".at"),
+                            reviews.getString(building + ".player", "")));
+                }
+            }
             int oldIndex = section.getInt("era", 0);
             String eraId = section.getString("era-id");
             List<String> legacy = eras.config().getStringList("settings.legacy-era-order");
@@ -176,6 +190,15 @@ public final class CountryStorage {
             yaml.set(path + ".allies", toStrings(country.getAllies()));
             yaml.set(path + ".wars", toStrings(country.getWars()));
             yaml.set(path + ".completed-criteria", new ArrayList<>(country.getCompletedCriteria()));
+            for (Map.Entry<String, List<String>> site : country.getBuildingSites().entrySet()) {
+                yaml.set(path + ".buildings." + site.getKey(), new ArrayList<>(site.getValue()));
+            }
+            for (Map.Entry<String, Country.BuildingReview> review : country.getBuildingReviews().entrySet()) {
+                String at = path + ".building-reviews." + review.getKey();
+                yaml.set(at + ".site", review.getValue().site());
+                yaml.set(at + ".at", review.getValue().at());
+                yaml.set(at + ".player", review.getValue().player());
+            }
             yaml.set(path + ".era", country.getEraIndex());
             var era = eras.byIndex(country.getEraIndex());
             if (era != null) yaml.set(path + ".era-id", era.getId());

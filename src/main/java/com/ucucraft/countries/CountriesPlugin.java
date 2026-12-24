@@ -114,6 +114,7 @@ public final class CountriesPlugin extends JavaPlugin {
 
         Services services = new Services(this, config, messages, eraMessages, pathMessages,
                 countries, invites, diplomacy, eras, paths, vaults, claims, ranks);
+        services.buildings = new com.ucucraft.countries.era.building.BuildingService(services);
         services.alliances = new com.ucucraft.countries.alliance.AllianceManager(this, config, countries, claims);
         services.alliances.load();
 

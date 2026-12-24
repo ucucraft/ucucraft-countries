@@ -38,6 +38,9 @@ public final class EraRegistry {
     private final java.util.Set<Material> useGated = new java.util.HashSet<>();
     private final java.util.Set<String> useGatedItems = new java.util.HashSet<>();
     private FileConfiguration config;
+    private com.ucucraft.countries.era.building.BuildingSpec.Groups buildingGroups =
+            new com.ucucraft.countries.era.building.BuildingSpec.Groups(Map.of());
+    private final Map<String, com.ucucraft.countries.era.building.BuildingSpec> buildings = new java.util.LinkedHashMap<>();
 
     public EraRegistry(Plugin plugin, VaultManager vaults, PathRegistry paths) {
         this.plugin = plugin;
@@ -60,7 +63,19 @@ public final class EraRegistry {
         upgradeStockPreset(file);
         config = YamlConfiguration.loadConfiguration(file);
 
-        RequirementFactory factory = new RequirementFactory(vaults, paths, plugin.getLogger());
+        buildings.clear();
+        buildingGroups = com.ucucraft.countries.era.building.BuildingSpec.Groups.read(
+                config.getConfigurationSection("building-blocks"), List.of(Material.values()), plugin.getLogger()::warning);
+        ConfigurationSection buildingSection = config.getConfigurationSection("buildings");
+        if (buildingSection != null) {
+            for (String id : buildingSection.getKeys(false)) {
+                ConfigurationSection one = buildingSection.getConfigurationSection(id);
+                if (one == null) continue;
+                buildings.put(id, com.ucucraft.countries.era.building.BuildingSpec.read(id, one, buildingGroups,
+                        ConfigText.display("building." + id, one.getString("display", id)), plugin.getLogger()::warning));
+            }
+        }
+        RequirementFactory factory = new RequirementFactory(vaults, paths, buildings, plugin.getLogger());
         List<Map<?, ?>> raw = config.getMapList("eras");
         int index = 0;
         for (Map<?, ?> entry : raw) {
@@ -111,6 +126,14 @@ public final class EraRegistry {
         }
     }
 
+    public com.ucucraft.countries.era.building.BuildingSpec.Groups buildingGroups() {
+        return buildingGroups;
+    }
+
+    public Map<String, com.ucucraft.countries.era.building.BuildingSpec> buildings() {
+        return buildings;
+    }
+
     /** Guesses an icon for eras.yml files written before eras had one. */
     private static Material defaultIcon(String id, List<String> unlocks) {
         String lower = id.toLowerCase();
@@ -132,6 +155,7 @@ public final class EraRegistry {
             var hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
             // SHA-256 of every earlier stock eras.yml (six-era, eight-era and their revisions), replaced by the shipped ladder.
             if (!Set.of("0d07b9c99806b0fbbad500f54a8c22ea13c82cd262869210d3bbe0d1b602d5c8",
+                    "98b61a5cc8b4017db38db9efd2d68577ecde92768232566e0052dbcdfcfa5ad0",
                     "cdc74c163e5132e527df7ba7ed530a69de7bd995b1717b22a5766411443363a8",
                     "ff21e792f63bcd1b54b49a207486b243d85a239e1aebfa0d717b504ffe9f9f77",
                     "673e3ccaad54979fa2bb8e9477900c5cd1d683f7b5e4c2105f256b1cb1fa0762",

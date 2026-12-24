@@ -84,6 +84,13 @@ public final class AdminCommand implements TabExecutor {
             return;
         }
         String id = args[args.length - 1];
+        if (id.toLowerCase().startsWith(com.ucucraft.countries.era.building.BuildingService.CRITERIA_PREFIX)) {
+            String building = id.substring(com.ucucraft.countries.era.building.BuildingService.CRITERIA_PREFIX.length());
+            boolean done = complete ? services.buildings.approve(target, building) : services.buildings.reject(target, building);
+            services.eraMessages.send(sender, !done ? "admin-criteria-not-found" : complete ? "admin-criteria-completed"
+                    : "admin-criteria-revoked", "criteria", id, "country", target.getName());
+            return;
+        }
         if (complete) {
             if (!hasCriteria(target, id)) {
                 services.eraMessages.send(sender, "admin-criteria-not-found", "criteria", id);
@@ -545,8 +552,14 @@ public final class AdminCommand implements TabExecutor {
                 }
             }
             case "grace", "shield" -> ids.add("end");
-            case "complete" -> ids.addAll(criteriaIds(target));
-            case "revoke" -> ids.addAll(target.getCompletedCriteria());
+            case "complete" -> {
+                ids.addAll(criteriaIds(target));
+                ids.addAll(services.buildings.completable(target));
+            }
+            case "revoke" -> {
+                ids.addAll(target.getCompletedCriteria());
+                ids.addAll(services.buildings.revocable(target));
+            }
             default -> {
             }
         }

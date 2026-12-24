@@ -156,3 +156,17 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] The Raids screen's counts match `/country raid`, and the charge bars turn red at the cap
 - [ ] A raider's boss bar shows their charges on that land and "digging at 33%"
 - [ ] With Skills installed the hall has eight tiles in four rows and a Classes tile; disabling Skills removes it
+
+### Era buildings and staff tickets · #18
+
+**Kind:** Needs testing · **Environment:** scratch Paper 26.4 server with UcucraftTickets, two real clients in one country
+
+`BuildingsTest` checks the room fill, door and bed counting, open roofs and doorways, foreign land, the stone share and that each building's blocks are craftable in time. Nothing was tried in game.
+
+- [ ] A Stone Age country builds a closed 3 × 3 hut with a bed, a door and a crafting table; `/country building` counts it and Settlement follows when the rest is done
+- [ ] A hole in the roof, an open doorway, or a wall on unclaimed land each give their own refusal; a missing block lists what's short
+- [ ] The second Townhouse refuses the first room and counts a separate one
+- [ ] The Town Hall check opens a Country progression ticket in the player's name with the counts and coordinates; a second check says it's already waiting
+- [ ] `/country admin complete <country> building:town_hall` counts it and tells online citizens; `revoke` turns it down; tab completion offers both ids
+- [ ] **Check building** replaces Advance on the era progress screen while a building is missing, and its toast shows the result; the Ukrainian label fits
+- [ ] On the live server, an unchanged stock `eras.yml` is replaced by the new one with the buildings

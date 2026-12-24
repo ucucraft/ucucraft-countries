@@ -29,6 +29,10 @@ public final class Country {
     private final Map<Integer, ItemStack> relics = new java.util.TreeMap<>();
     private final Map<Integer, Long> relicEmptied = new java.util.TreeMap<>();
     private final Map<UUID, Long> pendingWars = new LinkedHashMap<>();
+    /** Building id to the sites that count for it, each "world;x;y;z" (or "staff" when approved without a site). */
+    private final Map<String, List<String>> buildingSites = new LinkedHashMap<>();
+    /** Building id to a check that passed and now waits for staff. */
+    private final Map<String, BuildingReview> buildingReviews = new LinkedHashMap<>();
     private int pathRespecFreeUsed = -1;
     private long pathRespecAt;
     private final Map<UUID, String> ranks = new LinkedHashMap<>();
@@ -143,6 +147,22 @@ public final class Country {
 
     public boolean isAtWar(UUID countryId) {
         return wars.contains(countryId);
+    }
+
+    /** A building that passed its check and waits for staff: where it stands, when and who asked. */
+    public record BuildingReview(String site, long at, String player) {
+    }
+
+    public Map<String, List<String>> getBuildingSites() {
+        return buildingSites;
+    }
+
+    public List<String> sitesOf(String building) {
+        return buildingSites.getOrDefault(building, List.of());
+    }
+
+    public Map<String, BuildingReview> getBuildingReviews() {
+        return buildingReviews;
     }
 
     public Set<String> getCompletedCriteria() {

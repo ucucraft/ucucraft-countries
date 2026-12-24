@@ -22,7 +22,7 @@ class LangFilesTest {
 
     private static final String[] FOLDERS = {"lang", "lang/eras", "lang/paths"};
     private static final String[] LANGS = {"uk"};
-    private static final Set<String> OVERRIDES = Set.of("era", "path", "ability", "rank", "rating-tier", "requirement");
+    private static final Set<String> OVERRIDES = Set.of("era", "path", "ability", "rank", "rating-tier", "requirement", "building");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z_]+)}");
     private static final Pattern USAGE = Pattern.compile("(.*[.-])?(help|usage).*");
 

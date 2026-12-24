@@ -195,7 +195,7 @@ final class Fixture implements MenuData {
                 ? List.of("netherite upgrade smithing template", "a very long item name", "another", "+40 more")
                 : List.of("crossbow", "shield", "iron door");
         return new EraView(ladder, ladder.get(2).name(), ladder.get(2).icon(), stress ? "999d 23h" : "3d 4h",
-                ladder.get(3).name(), ladder.get(3).icon(), 0.62, requirements, unlocks, leader(), false);
+                ladder.get(3).name(), ladder.get(3).icon(), 0.62, requirements, unlocks, leader(), false, true);
     }
 
     @Override
