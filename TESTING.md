@@ -171,7 +171,7 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] **Check building** replaces Advance on the era progress screen while a building is missing, and its toast shows the result; the Ukrainian label fits
 - [ ] On the live server, an unchanged stock `eras.yml` is replaced by the new one with the buildings
 
-### Breach charges fizzle on closed land
+### Breach charges fizzle on closed land · #19
 
 **Kind:** Needs testing · **Environment:** scratch Paper 26.4 server, two real clients in two countries
 
