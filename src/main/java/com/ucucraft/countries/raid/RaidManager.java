@@ -216,7 +216,8 @@ public final class RaidManager {
     /** True while a breach charge would fizzle on this land. */
     public boolean breachBlocked(Country owner) {
         RaidState state = state(owner);
-        return settings.enabled() && (state == RaidState.GRACE || state == RaidState.SHIELD);
+        return settings.enabled() && (state == RaidState.GRACE || state == RaidState.SHIELD
+                || state == RaidState.CLOSED && !settings.breach().closedLand());
     }
 
     /** Who a charge counts against: the placer's country, or the placer when they have none. */

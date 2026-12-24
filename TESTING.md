@@ -170,3 +170,11 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] `/country admin complete <country> building:town_hall` counts it and tells online citizens; `revoke` turns it down; tab completion offers both ids
 - [ ] **Check building** replaces Advance on the era progress screen while a building is missing, and its toast shows the result; the Ukrainian label fits
 - [ ] On the live server, an unchanged stock `eras.yml` is replaced by the new one with the buildings
+
+### Breach charges fizzle on closed land
+
+**Kind:** Needs testing · **Environment:** scratch Paper 26.4 server, two real clients in two countries
+
+- [ ] With every citizen of the target offline, far away or AFK for 5 minutes, a charge on their land fizzles with "no one from … is around", stays in the hand and isn't counted against the daily or per-raid caps
+- [ ] With a citizen nearby who isn't AFK, the charge blows as before; 5 minutes after they leave or go AFK it fizzles again
+- [ ] `breach.closed-land: true` brings back charges on closed land

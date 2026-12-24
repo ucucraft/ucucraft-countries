@@ -163,8 +163,9 @@ on it or within 7 chunks, and for 5 minutes after the last one leaves, outsiders
 place blocks (three times slower than usual) and use doors. Chests stay locked. Citizens get an anonymous "someone is
 intruding" alert when an outsider steps on their land; the Shadows path and the Thief class
 delay it. New countries get 72 hours of grace, a raided country a 2-hour shield, and raid
-damage comes back 30 minutes after the raid. A crafted **breach charge** breaks into closed
-land too, but never chests, and the owners hear it. Chests within 3 blocks crack instead and
+damage comes back 30 minutes after the raid. A crafted **breach charge** breaks blocks on open
+land, where plain TNT does nothing, but never chests, and the owners hear it. On closed land, with
+every citizen away or AFK, it fizzles. Chests within 3 blocks crack instead and
 spill a tenth of what they hold, which the raiders keep. Charges are capped: 3 per raid on one
 country, 2 per player and 4 crafted per country each day. A **social rating** drops for griefing
 (more for the War path) and comes back with time, defending and peace; it lengthens or

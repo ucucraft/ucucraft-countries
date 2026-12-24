@@ -202,6 +202,9 @@ breach:
   fuse-ticks: 60
   # Explosion power; vanilla TNT is 4.
   power: 2.0
+  # false: a charge only works on open land, where a citizen who isn't AFK is around; on closed
+  # land it fizzles and stays in the hand. true: it breaks into closed land too.
+  closed-land: false
   immune: [BEDROCK, OBSIDIAN, CRYING_OBSIDIAN, REINFORCED_DEEPSLATE, RESPAWN_ANCHOR, BARRIER, END_PORTAL_FRAME]
   # Containers never break. Each one within loot.radius blocks of the blast cracks instead: this
   # share of its items, picked at random item by item, spills out next to it, once per container

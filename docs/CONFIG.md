@@ -441,6 +441,7 @@ breach:
 | `breach.enabled` | `true` | `false` stops crafting and placing it. |
 | `breach.fuse-ticks` | `60` | Ticks from placing to the blast (3 s). |
 | `breach.power` | `2.0` | Explosion power, 0.5–8. Vanilla TNT is 4. |
+| `breach.closed-land` | `false` | `false`: a charge only works on open land and fizzles on closed land, so AFK or absent owners are safe. `true`: it breaks into closed land too. |
 | `breach.immune` | see above | Blocks it never breaks. |
 | `breach.loot.percent` | `10` | Share of a cracked container's items that spills out, 0–100. `0` turns cracking off. |
 | `breach.loot.radius` | `3` | Containers this many blocks from the blast crack, 0–8. |

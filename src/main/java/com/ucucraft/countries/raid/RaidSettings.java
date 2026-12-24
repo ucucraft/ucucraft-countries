@@ -38,7 +38,8 @@ public record RaidSettings(
     /** The breach charge. */
     public record Breach(boolean enabled, int fuseTicks, float power, Set<Material> immune, String era,
                          List<String> shape, java.util.Map<Character, Material> ingredients,
-                         double lootPercent, int lootRadius, Set<Material> lootNever, Limits limits) {
+                         double lootPercent, int lootRadius, Set<Material> lootNever, Limits limits,
+                         boolean closedLand) {
     }
 
     /** Caps on breach charges; 0 means no cap. */
@@ -125,7 +126,8 @@ public record RaidSettings(
                 (float) Math.max(0.5, Math.min(8, s.getDouble("power", 2.0))), Set.copyOf(immune),
                 s.getString("era", ""), List.copyOf(shape), java.util.Map.copyOf(ingredients),
                 Math.max(0, Math.min(100, s.getDouble("loot.percent", 10))),
-                Math.max(0, Math.min(8, s.getInt("loot.radius", 3))), never, limits);
+                Math.max(0, Math.min(8, s.getInt("loot.radius", 3))), never, limits,
+                s.getBoolean("closed-land", false));
     }
 
     /** Materials by name; {@code *_SHULKER_BOX} style patterns match every material ending in the rest. */

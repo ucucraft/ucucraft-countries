@@ -43,9 +43,10 @@ import com.ucucraft.countries.era.Era;
 import com.ucucraft.countries.model.Country;
 
 /**
- * A small, costly TNT that lights the moment it is placed and works on protected land, closed
- * or open. It never breaks containers or immune blocks, and fizzles on land in grace or under a
- * shield. The owners get an alert naming the raider's country.
+ * A small, costly TNT that lights the moment it is placed and breaks blocks on open foreign land,
+ * where vanilla TNT does nothing. It never breaks containers or immune blocks, and fizzles on land
+ * that is closed (no citizen around who isn't AFK, unless {@code breach.closed-land}), in grace or
+ * under a shield. The owners get an alert naming the raider's country.
  *
  * <p>Containers in the blast crack instead: a share of what they hold spills out, once per
  * container per raid. Charges are capped per raid on one target, per player per day and, for
@@ -213,8 +214,13 @@ public final class BreachCharge implements Listener {
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
         Country owner = ownerId != null ? services.countries.getById(ownerId) : null;
         if (owner != null && !owner.isMember(player.getUniqueId()) && services.raids.breachBlocked(owner)) {
-            services.messages.send(player, "breach-fizzle", "country", owner.getName(),
-                    "state", services.messages.text("raid-state-" + services.raids.state(owner).id()));
+            RaidState state = services.raids.state(owner);
+            if (state == RaidState.CLOSED) {
+                services.messages.send(player, "breach-fizzle-closed", "country", owner.getName());
+            } else {
+                services.messages.send(player, "breach-fizzle", "country", owner.getName(),
+                        "state", services.messages.text("raid-state-" + state.id()));
+            }
             return;
         }
         RaidSettings.Limits limits = settings().limits();
