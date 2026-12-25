@@ -188,7 +188,7 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] With a citizen nearby who isn't AFK, the charge blows as before; 5 minutes after they leave or go AFK it fizzles again
 - [ ] `breach.closed-land: true` brings back charges on closed land
 
-### Battles: siege ladders, camp, lives, white flag and prize
+### Battles: siege ladders, camp, lives, white flag and prize · #20
 
 **Kind:** Needs testing · **Environment:** scratch Paper 26.4 server, two countries at war, at least two real clients on each side
 
