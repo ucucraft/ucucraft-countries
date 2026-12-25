@@ -30,7 +30,15 @@ import net.kyori.adventure.text.Component;
 /** Reads the plugin's managers into the records the screens draw. Main thread only. */
 final class LiveMenuData implements MenuData {
 
-    private static final int UNLOCKS_SHOWN = 12;
+    /** The metals eras cap in the vault, as the item that stands for each. */
+    private static final java.util.Map<String, Material> CAPPED = new java.util.LinkedHashMap<>();
+
+    static {
+        CAPPED.put("copper", Material.COPPER_INGOT);
+        CAPPED.put("iron", Material.IRON_INGOT);
+        CAPPED.put("gold", Material.GOLD_INGOT);
+        CAPPED.put("diamond", Material.DIAMOND);
+    }
 
     private final Services services;
     private final MapColors colors;
@@ -429,23 +437,17 @@ final class LiveMenuData implements MenuData {
         }
         List<Requirement> requirements = new ArrayList<>();
         double readiness = 1;
-        List<String> unlocks = new ArrayList<>();
+        List<EraUnlock> unlocks = new ArrayList<>();
         if (next != null) {
             double sum = 0;
             for (com.ucucraft.countries.era.requirement.Requirement requirement : next.getRequirements()) {
-                double fraction = requirement.fraction(country);
-                sum += fraction;
-                requirements.add(new Requirement(
-                        services.messages.parse(requirement.describe(services.eraMessages, country)),
-                        fraction, requirement.isMet(country)));
+                Requirement shown = requirement(requirement, country, EraState.NEXT);
+                sum += shown.fraction();
+                requirements.add(shown);
             }
             readiness = next.getRequirements().isEmpty() ? 1 : sum / next.getRequirements().size();
-            List<com.ucucraft.countries.era.Unlock> lines = services.eras.registry().entries(next.getIndex());
-            for (var line : lines.subList(0, Math.min(UNLOCKS_SHOWN, lines.size()))) {
-                unlocks.add(plain(unlockName(line)));
-            }
-            if (lines.size() > UNLOCKS_SHOWN) {
-                unlocks.add(services.messages.text("ui-progress-more", "count", String.valueOf(lines.size() - UNLOCKS_SHOWN)));
+            for (var line : services.eras.registry().entries(next.getIndex())) {
+                unlocks.add(new EraUnlock(unlockIcon(line), unlockName(line)));
             }
         }
         return new EraView(ladder,
@@ -473,10 +475,7 @@ final class LiveMenuData implements MenuData {
                 : index == at + 1 ? EraState.NEXT : EraState.FUTURE;
         List<Requirement> requirements = new ArrayList<>();
         for (com.ucucraft.countries.era.requirement.Requirement requirement : era.getRequirements()) {
-            boolean done = state == EraState.PAST || state == EraState.CURRENT;
-            requirements.add(new Requirement(
-                    services.messages.parse(requirement.describe(services.eraMessages, country)),
-                    done ? 1 : requirement.fraction(country), done || requirement.isMet(country)));
+            requirements.add(requirement(requirement, country, state));
         }
         List<EraUnlock> items = new ArrayList<>();
         for (var line : services.eras.registry().entries(index)) {
@@ -498,16 +497,6 @@ final class LiveMenuData implements MenuData {
                     "per", String.valueOf(era.getAdditionalChunksPerPlayer()))
                     : services.messages.component("ui-era-perk-land", "chunks", String.valueOf(era.getBaseChunkLimit())));
         }
-        List<String> caps = new ArrayList<>();
-        for (String family : List.of("copper", "iron", "gold", "diamond")) {
-            int cap = era.vaultCap(family);
-            if (cap >= 0) {
-                caps.add(family + " " + cap);
-            }
-        }
-        if (!caps.isEmpty()) {
-            perks.add(services.messages.component("ui-era-perk-caps", "caps", String.join(" · ", caps)));
-        }
         if (services.paths.enabled()) {
             Path path = services.paths.pathOf(country);
             if (path != null) {
@@ -521,7 +510,82 @@ final class LiveMenuData implements MenuData {
             }
         }
         return new EraDetail(index, services.eras.registry().size(), services.messages.parse(era.getDisplay()),
-                material(era.getIcon()), state, requirements, items, ships, perks);
+                material(era.getIcon()), state, requirements, items, ships, caps(era), perks);
+    }
+
+    /** An era requirement as the menus show it: items and buildings in full, the rest as a line of text. */
+    private Requirement requirement(com.ucucraft.countries.era.requirement.Requirement requirement, Country country,
+                                    EraState state) {
+        boolean done = state == EraState.PAST || state == EraState.CURRENT;
+        boolean met = done || requirement.isMet(country);
+        List<ItemNeed> items = new ArrayList<>();
+        boolean choice = false;
+        Building building = null;
+        if (requirement instanceof com.ucucraft.countries.era.requirement.ResourceRequirement resource) {
+            choice = resource.isChoice();
+            var vault = services.vaults.get(country);
+            resource.getItems().forEach((material, amount) -> {
+                int need = resource.required(country, amount);
+                items.add(new ItemNeed(material(material), itemName(material),
+                        state == EraState.NEXT ? Math.min(vault.count(material), need) : -1, need));
+            });
+        } else if (requirement instanceof com.ucucraft.countries.era.building.BuildingRequirement asked) {
+            building = building(asked.spec(), country, met);
+        }
+        return new Requirement(services.messages.parse(requirement.describe(services.eraMessages, country)),
+                done ? 1 : requirement.fraction(country), met, items, choice, building);
+    }
+
+    private Building building(com.ucucraft.countries.era.building.BuildingSpec spec, Country country, boolean met) {
+        List<BuildingPart> parts = new ArrayList<>();
+        var groups = services.eras.registry().buildingGroups();
+        for (String group : spec.needs().keySet()) {
+            List<EraUnlock> accepts = blocks(groups.of(group));
+            // Named in the menu's language: a name the client translates has another width and would sit off its place.
+            parts.add(new BuildingPart(PartKind.BLOCKS, typical(accepts), Component.text(partName(group)),
+                    spec.needs().get(group), accepts));
+        }
+        IconRef icon = parts.isEmpty() ? material(Material.BRICKS) : parts.getFirst().icon();
+        if (spec.stone() > 0) {
+            parts.addFirst(new BuildingPart(PartKind.STONE, material(Material.STONE_BRICKS), Component.text(partName("stone")),
+                    spec.stone(), blocks(groups.of("stone"))));
+        }
+        if (spec.floor() > 0) {
+            parts.addFirst(new BuildingPart(PartKind.FLOOR, material(Material.OAK_PLANKS), Component.text(partName("floor")),
+                    spec.floor(), List.of()));
+        }
+        int counted = met ? spec.count() : Math.min(spec.count(), country.sitesOf(spec.id()).size());
+        return new Building(spec.id(), services.messages.parse(spec.display()), icon, counted, spec.count(), spec.staff(),
+                !met && country.getBuildingReviews().containsKey(spec.id()), services.buildings.maxVolume(), parts);
+    }
+
+    /** The blocks of a group that can be held, so a torch on the wall isn't listed beside the torch. */
+    private static List<EraUnlock> blocks(java.util.Collection<Material> group) {
+        return group.stream().filter(Material::isItem).map(m -> new EraUnlock(material(m), itemName(m))).toList();
+    }
+
+    /** The block that stands for a group: the one with the shortest id, so glass, a torch, a chest or an oak door. */
+    private static IconRef typical(List<EraUnlock> blocks) {
+        return blocks.stream().map(EraUnlock::icon).min(Comparator.comparingInt(icon -> icon.key().length()))
+                .orElse(material(Material.BARRIER));
+    }
+
+    private String partName(String what) {
+        String name = plain(services.messages.parse(services.buildings.name(what)));
+        return name.isEmpty() ? name : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + name.substring(1);
+    }
+
+    /** What the era lets the vault hold of each metal; empty when it caps nothing. */
+    private static List<ItemAmount> caps(Era era) {
+        List<ItemAmount> caps = new ArrayList<>();
+        if (era != null) {
+            CAPPED.forEach((family, material) -> {
+                if (era.vaultCap(family) >= 0) {
+                    caps.add(new ItemAmount(material(material), itemName(material), era.vaultCap(family)));
+                }
+            });
+        }
+        return caps;
     }
 
     private static String plain(Component component) {
@@ -536,13 +600,18 @@ final class LiveMenuData implements MenuData {
 
     /** One line of an era's unlocks: its icon, its name (a family adds "or similar") and its recipe. */
     private EraUnlock unlock(com.ucucraft.countries.era.Unlock line) {
-        if (line.customId() != null) {
-            ItemStack stack = customStack(line.customId());
-            IconRef icon = stack == null ? IconRef.of("minecraft:barrier") : new IconRef("ucucraft:" + line.customId(), stack);
-            return new EraUnlock(icon, unlockName(line), stack == null ? null : recipe(stack.getType(), line.customId()));
+        ItemStack stack = line.customId() == null ? null : customStack(line.customId());
+        Recipe recipe = line.customId() == null ? recipe(line.shown(), null)
+                : stack == null ? null : recipe(stack.getType(), line.customId());
+        return new EraUnlock(unlockIcon(line), unlockName(line), recipe);
+    }
+
+    private IconRef unlockIcon(com.ucucraft.countries.era.Unlock line) {
+        if (line.customId() == null) {
+            return material(line.shown());
         }
-        Material shown = line.shown();
-        return new EraUnlock(material(shown), unlockName(line), recipe(shown, null));
+        ItemStack stack = customStack(line.customId());
+        return stack == null ? IconRef.of("minecraft:barrier") : new IconRef("ucucraft:" + line.customId(), stack);
     }
 
     private Component unlockName(com.ucucraft.countries.era.Unlock line) {
@@ -689,20 +758,6 @@ final class LiveMenuData implements MenuData {
                 stacks.add(new VaultStack(i, stackIcon(stack), Component.text(stackName(stack)), stack.getAmount()));
             }
         }
-        List<Component> caps = new ArrayList<>();
-        Era era = erasEnabled() ? services.eras.eraOf(country) : null;
-        if (era != null) {
-            List<String> parts = new ArrayList<>();
-            for (String family : List.of("copper", "iron", "gold", "diamond")) {
-                int cap = era.vaultCap(family);
-                if (cap >= 0) {
-                    parts.add(family + " " + cap);
-                }
-            }
-            if (!parts.isEmpty()) {
-                caps.add(services.messages.component("ui-treasury-caps", "caps", String.join(" · ", parts)));
-            }
-        }
         List<CarriedStack> carried = new ArrayList<>();
         Player player = Bukkit.getPlayer(viewer);
         if (player != null) {
@@ -713,7 +768,8 @@ final class LiveMenuData implements MenuData {
                 }
             }
         }
-        return new Treasury(country.getName(), current, pages, perPage, stacks, used, vault.size(), caps,
+        return new Treasury(country.getName(), current, pages, perPage, stacks, used, vault.size(),
+                caps(erasEnabled() ? services.eras.eraOf(country) : null),
                 services.ranks.can(country, viewer, RankPermission.WITHDRAW), country.isLeader(viewer), carried);
     }
 
@@ -985,6 +1041,8 @@ final class LiveMenuData implements MenuData {
         return new PathTree(services.messages.parse(path.getDisplay()), milestones, rows,
                 title != null ? services.messages.parse(title.display()) : null, registry.titlePicks(),
                 left, registry.points(country), locked, services.paths.freeRespec(country), services.paths.costText(),
+                services.paths.cost().stream().map(stack -> new ItemAmount(material(stack.getType()), itemName(stack.getType()),
+                        stack.getAmount())).toList(),
                 services.paths.respecCooldownLeft(country), blocked);
     }
 

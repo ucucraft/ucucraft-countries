@@ -186,17 +186,77 @@ final class Fixture implements MenuData {
             ladder.add(new EraStep(Component.text(stress ? eras[i] + " of Extremely Long Names" : eras[i]),
                     IconRef.of(icons[i]), i <= 2, i == 2));
         }
-        List<Requirement> requirements = new ArrayList<>();
-        for (int i = 0; i < (stress ? 14 : 6); i++) {
-            String text = stress ? "Deliver 99999 blocks of the most expensive item in the game " + i
-                    : "Store " + (i + 1) * 64 + " iron ingots";
-            requirements.add(new Requirement(Component.text(text), Math.min(1, i / 5.0), i >= 5));
+        String[] unlocked = {"crossbow", "shield", "iron_door", "anvil", "blast_furnace", "chain", "lantern", "bell", "spyglass",
+                "compass", "clock", "minecart", "rail", "piston", "observer", "hopper"};
+        List<EraUnlock> unlocks = new ArrayList<>();
+        for (int i = 0; i < (stress ? 16 : 5); i++) {
+            unlocks.add(slot(unlocked[i]));
         }
-        List<String> unlocks = stress
-                ? List.of("netherite upgrade smithing template", "a very long item name", "another", "+40 more")
-                : List.of("crossbow", "shield", "iron door");
         return new EraView(ladder, ladder.get(2).name(), ladder.get(2).icon(), stress ? "999d 23h" : "3d 4h",
-                ladder.get(3).name(), ladder.get(3).icon(), 0.62, requirements, unlocks, leader(), false, true);
+                ladder.get(3).name(), ladder.get(3).icon(), 0.62, requirements(EraState.NEXT), unlocks, leader(), false, true);
+    }
+
+    /** The shapes a requirement takes in the stock ladder; under stress, twice over with the largest numbers. */
+    private List<Requirement> requirements(EraState state) {
+        boolean live = state == EraState.NEXT;
+        boolean done = state == EraState.PAST || state == EraState.CURRENT;
+        List<Requirement> out = new ArrayList<>();
+        for (int round = 0; round < (stress ? 2 : 1); round++) {
+            out.add(new Requirement(Component.text(stress ? "Active country minutes in this era of very long names: 99999/99999"
+                    : "Active country minutes in this era: 240/240"), done || live ? 1 : 0, done || live));
+            out.add(new Requirement(Component.text("Spend 6h in this era (2h/6h)"), done ? 1 : live ? 0.33 : 0, done));
+            out.add(new Requirement(Component.text("Deposit any one of these"), done ? 1 : live ? 0.21 : 0, done, List.of(
+                    need("cobblestone", live ? 40 : -1, 192), need("cobbled_deepslate", live ? 0 : -1, 192),
+                    need("sandstone", live ? 0 : -1, 96), need("gravel", live ? 12 : -1, 192)), true, null));
+            out.add(new Requirement(Component.text("Resources"), done ? 1 : live ? 1 : 0, done || live,
+                    List.of(need("furnace", live ? 6 : -1, 6)), false, null));
+            out.add(new Requirement(Component.text("Build a Hut"), done ? 1 : 0, done, List.of(), false, hut(done)));
+            if (stress) {
+                List<ItemNeed> many = new ArrayList<>();
+                for (String id : List.of("prismarine_shard", "nautilus_shell", "echo_shard", "breeze_rod", "heart_of_the_sea", "diamond", "emerald")) {
+                    many.add(need(id, live ? 99999 : -1, 99999));
+                }
+                out.add(new Requirement(Component.text("Deposit any one of these"), done || live ? 1 : 0, done || live, many, true, null));
+                out.add(new Requirement(Component.text("Build a Citadel"), 0.5, done, List.of(), false, citadel(done, live && round == 1)));
+            }
+        }
+        return out;
+    }
+
+    private ItemNeed need(String id, int have, int need) {
+        return new ItemNeed(IconRef.of("minecraft:" + id), Component.text(stress ? "A very long item name for " + id : id.replace('_', ' ')),
+                have, need);
+    }
+
+    private static BuildingPart part(String name, int need, String... accepts) {
+        List<EraUnlock> blocks = java.util.Arrays.stream(accepts).map(Fixture::slot).toList();
+        return new BuildingPart(PartKind.BLOCKS, blocks.getFirst().icon(), Component.text(name), need, blocks);
+    }
+
+    private static final BuildingPart FLOOR = new BuildingPart(PartKind.FLOOR, IconRef.of("minecraft:oak_planks"),
+            Component.text("Floor tiles"), 6, List.of());
+
+    private static Building hut(boolean done) {
+        return new Building("hut", Component.text("Hut"), IconRef.of("minecraft:white_bed"), done ? 1 : 0, 1, false, false, 4000,
+                List.of(FLOOR, part("Bed", 1, "white_bed", "orange_bed", "magenta_bed", "light_blue_bed", "yellow_bed", "lime_bed",
+                                "pink_bed", "gray_bed", "light_gray_bed", "cyan_bed", "purple_bed", "blue_bed", "brown_bed", "green_bed",
+                                "red_bed", "black_bed"),
+                        part("Door", 1, "oak_door", "spruce_door", "birch_door", "iron_door"), part("Crafting table", 1, "crafting_table")));
+    }
+
+    /** More of everything than any stock building: all part kinds, long names and a group of sixty blocks. */
+    private Building citadel(boolean done, boolean waiting) {
+        String[] stones = new String[60];
+        for (int i = 0; i < stones.length; i++) {
+            stones[i] = "stone_kind_" + i;
+        }
+        return new Building("citadel" + (waiting ? "-waiting" : ""), Component.text("The Grand Citadel of a Hundred Banners"),
+                IconRef.of("minecraft:heavy_core"), done ? 2 : 1, 2, true, waiting, 99999,
+                List.of(FLOOR, new BuildingPart(PartKind.STONE, IconRef.of("minecraft:stone_bricks"), Component.text("Stone or brick"), 70,
+                                java.util.Arrays.stream(stones).map(Fixture::slot).toList()),
+                        part("Heavy core", 1, "heavy_core"), part("Enchanting table with a long name", 9999, "enchanting_table"),
+                        part("Bookshelf", 15, "bookshelf"), part("Brewing stand", 1, "brewing_stand"), part("Ender chest", 1, "ender_chest"),
+                        part("Light", 99, "torch", "lantern"), part("Banner", 2, "white_banner", "red_banner")));
     }
 
     @Override
@@ -307,7 +367,8 @@ final class Fixture implements MenuData {
                     count, nodes));
         }
         return new PathTree(paths.own().name(), milestones, rows, null, 5, left, points,
-                leader() ? null : "ui-leader-only", true, "8 Diamond", 0, null);
+                leader() ? null : "ui-leader-only", stress, "8 Diamond",
+                List.of(new ItemAmount(IconRef.of("minecraft:diamond"), Component.text("diamond"), 8)), 0, null);
     }
 
     /** Grass with a river along z = 1 and a sand bank; chunks far east were never generated. */
@@ -351,10 +412,7 @@ final class Fixture implements MenuData {
         }
         EraStep step = view.ladder().get(index);
         EraState state = index < 2 ? EraState.PAST : index == 2 ? EraState.CURRENT : index == 3 ? EraState.NEXT : EraState.FUTURE;
-        List<Requirement> requirements = index == 0 ? List.of()
-                : state == EraState.NEXT ? view.requirements()
-                : view.requirements().stream().map(r -> new Requirement(r.text(), state == EraState.FUTURE ? 0 : 1,
-                state != EraState.FUTURE)).toList();
+        List<Requirement> requirements = index == 0 ? List.of() : requirements(state);
         String[] items = {"crossbow", "shield", "iron_door", "anvil", "blast_furnace", "chain", "lantern", "bell",
                 "netherite_sword", "spyglass", "compass", "clock", "minecart", "rail", "piston",
                 "observer", "hopper", "dropper", "dispenser", "comparator", "repeater", "target", "lectern", "loom",
@@ -373,11 +431,21 @@ final class Fixture implements MenuData {
                 : List.of();
         List<Component> perks = new ArrayList<>();
         perks.add(Component.text(stress ? "Land: 99999 chunks, +9999 per citizen" : "Land: " + (10 + index * 5) + " chunks, +2 per citizen"));
-        perks.add(Component.text("Vault reserve caps: iron " + (index + 1) * 64 + " · gold " + index * 32));
         if (stress) {
             perks.add(Component.text("Path of the Endless Horizon: Tier of the Hundred Banners and Many Words"));
         }
-        return new EraDetail(index, view.ladder().size(), step.name(), step.icon(), state, requirements, unlocks, ships, perks);
+        return new EraDetail(index, view.ladder().size(), step.name(), step.icon(), state, requirements, unlocks, ships, caps(), perks);
+    }
+
+    private List<ItemAmount> caps() {
+        List<ItemAmount> out = new ArrayList<>();
+        int[] amounts = {768, 256, 64, 16};
+        String[] metals = {"copper_ingot", "iron_ingot", "gold_ingot", "diamond"};
+        for (int i = 0; i < metals.length; i++) {
+            out.add(new ItemAmount(IconRef.of("minecraft:" + metals[i]), Component.text(metals[i].replace('_', ' ')),
+                    stress ? 9999 : amounts[i]));
+        }
+        return out;
     }
 
     @Override
@@ -406,10 +474,8 @@ final class Fixture implements MenuData {
                         stress ? 64 : 1 + slot));
             }
         }
-        List<Component> caps = List.of(Component.text(stress ? "Reserve caps this era: copper 99999 · iron 99999 · gold 99999 · diamond 99999"
-                : "Reserve caps this era: iron 256 · gold 64"));
         return new Treasury(cards.getFirst().name(), current, pages, perPage, stacks, stress ? 405 : 13,
-                pages * perPage, caps, leader(), leader(), carried);
+                pages * perPage, caps(), leader(), leader(), carried);
     }
 
     @Override

@@ -6,7 +6,6 @@ import com.ucucraft.countries.menu.view.MenuContext;
 import com.ucucraft.countries.menu.view.MenuData.EraDetail;
 import com.ucucraft.countries.menu.view.MenuData.EraState;
 import com.ucucraft.countries.menu.view.MenuData.EraUnlock;
-import com.ucucraft.countries.menu.view.MenuData.Requirement;
 import com.ucucraft.ui.core.Box;
 import com.ucucraft.ui.core.FontMetrics;
 import com.ucucraft.ui.core.Icon;
@@ -26,21 +25,24 @@ import net.kyori.adventure.text.Component;
  */
 public final class EraScreen extends Screen {
 
-    static final int REQUIREMENTS_SHOWN = 6;
+    static final float REQUIREMENTS_W = 190;
     static final int ITEM_COLUMNS = 8;
     static final float ITEM_CELL = 18;
     /** Two lines of ship names. */
-    static final float SHIPS_H = 18;
+    static final float SHIPS_H = 16;
+    private static final float GAP = 3;
+    private static final float PERKS_SCALE = 0.8f;
 
     private final MenuContext c;
     private int index;
-    private final Kit.Scroll requirementScroll = new Kit.Scroll();
+    private final RequirementList rows;
     private final Kit.Scroll itemScroll = new Kit.Scroll();
     private final Kit.Scroll otherScroll = new Kit.Scroll();
 
     public EraScreen(MenuContext context, int index) {
         this.c = context;
         this.index = index;
+        this.rows = new RequirementList(context);
     }
 
     public int index() {
@@ -55,7 +57,7 @@ public final class EraScreen extends Screen {
 
     private void go(int to) {
         index = to;
-        requirementScroll.by(-Integer.MAX_VALUE / 2, 0, 0);
+        rows.reset();
         itemScroll.by(-Integer.MAX_VALUE / 2, 0, 0);
         otherScroll.by(-Integer.MAX_VALUE / 2, 0, 0);
     }
@@ -67,9 +69,10 @@ public final class EraScreen extends Screen {
         if (era == null) {
             return Box.column(kit.muted(c.t("ui-progress-none"))).center().id("none");
         }
-        float left = 176;
+        float body = height - 26 - 5;
         return Box.column(header(era),
-                        Box.row(requirements(era).width(left), unlocks(ui, era, width - left - 6, height - 26 - 5).grow(1)).gap(6).grow(1))
+                        Box.row(requirements(ui, era, body).width(REQUIREMENTS_W),
+                                unlocks(ui, era, width - REQUIREMENTS_W - 6, body).grow(1)).gap(6).grow(1))
                 .gap(5).id("era");
     }
 
@@ -102,59 +105,41 @@ public final class EraScreen extends Screen {
                 .gap(6).cross(Box.Align.CENTER).height(26).padding(0, 4).background(kit.c("surface")).id("header");
     }
 
-    private Box requirements(EraDetail era) {
+    private Box requirements(UiSession ui, EraDetail era, float height) {
         Kit kit = c.kit;
         Box list = Box.column(Label.of(c.t("ui-progress-requirements")).color(kit.c("title")).height(11).id("title"))
-                .id("requirements").padding(4).gap(4).background(kit.c("surface-sunken"));
-        List<Requirement> all = era.requirements();
-        if (all.isEmpty()) {
+                .id("requirements").padding(4).gap(RequirementList.GAP).background(kit.c("surface-sunken"));
+        if (era.requirements().isEmpty()) {
             list.add(kit.muted(c.t(era.index() == 0 ? "ui-era-start" : "ui-progress-no-requirements")).id("empty"));
             return list;
         }
-        int first = requirementScroll.clampTo(all.size(), REQUIREMENTS_SHOWN);
-        boolean live = era.state() == EraState.NEXT;
-        for (int i = first; i < Math.min(all.size(), first + REQUIREMENTS_SHOWN); i++) {
-            Requirement r = all.get(i);
-            boolean met = era.state() == EraState.PAST || era.state() == EraState.CURRENT || r.met();
-            String mark = met ? "✔" : live ? "✘" : "·";
-            String markToken = met ? "success" : live ? "danger" : "text-dim";
-            Box line = Box.row(Label.of(Component.text(mark)).color(kit.c(markToken)).width(10),
-                            Paragraph.of(FontMetrics.plain(r.text())).color(kit.c(met || live ? "text" : "text-muted"))
-                                    .maxLines(1).grow(1).id("text"))
-                    .gap(3).cross(Box.Align.CENTER).height(10);
-            if (live) {
-                line.add(Label.of(Component.text(Math.round(r.fraction() * 100) + "%"))
-                        .color(kit.c(r.met() ? "success" : "text-muted")).right().width(24));
-            }
-            Box item = Box.column(line).id("r" + i).gap(2).tooltip(r.text());
-            if (live) {
-                item.add(kit.bar(r.fraction(), 2).id("bar"));
-            }
-            list.add(item);
-        }
-        if (all.size() > REQUIREMENTS_SHOWN) {
-            list.onScroll(d -> requirementScroll.by(d, all.size(), REQUIREMENTS_SHOWN));
-            list.add(kit.dim(c.raw("ui-era-scroll", "count", String.valueOf(all.size()))).id("more"));
-        }
+        rows.fill(list, era.requirements(), era.state(), REQUIREMENTS_W - 8, height - 8 - 11 - RequirementList.GAP,
+                building -> ui.push(new BuildingScreen(c, era.index(), building.id())));
         return list;
     }
 
     private Box unlocks(UiSession ui, EraDetail era, float width, float height) {
         Kit kit = c.kit;
         Box column = Box.column(Label.of(c.t("ui-era-unlocks")).color(kit.c("title")).height(11).id("title"))
-                .id("unlocks").padding(4).gap(4).background(kit.c("surface-sunken"));
+                .id("unlocks").padding(4).gap(GAP).background(kit.c("surface-sunken"));
         List<EraUnlock> items = era.items();
-        if (items.isEmpty() && era.ships().isEmpty() && era.perks().isEmpty()) {
+        if (items.isEmpty() && era.ships().isEmpty() && era.caps().isEmpty() && era.perks().isEmpty()) {
             column.add(kit.muted(c.t("ui-era-unlocks-none")).id("empty"));
             return column;
         }
         List<EraUnlock> crafts = RecipeScreen.crafts(era);
         List<EraUnlock> other = items.stream().filter(u -> u.recipe() == null).toList();
         int columns = Math.max(1, Math.min(ITEM_COLUMNS, (int) ((width - 8 + 2) / (ITEM_CELL + 2))));
-        // Rows of icons that fit under the title, the group titles, the ships and up to three perk lines.
+        StringBuilder perks = new StringBuilder();
+        for (Component perk : era.perks()) {
+            perks.append(perks.isEmpty() ? "" : "\n").append("• ").append(FontMetrics.plain(perk));
+        }
+        int perkLines = perks.isEmpty() ? 0 : Math.min(3, FontMetrics.wrap(perks.toString(), (int) ((width - 8) / PERKS_SCALE), false).size());
+        // Rows of icons that fit under the title, the group titles, the ships, the caps and the perks.
         int groups = (crafts.isEmpty() ? 0 : 1) + (other.isEmpty() ? 0 : 1);
-        float fixed = 8 + 11 + groups * (4 + 10 + 4) + (era.ships().isEmpty() ? 0 : 4 + SHIPS_H)
-                + (era.perks().isEmpty() ? 0 : 4 + 30);
+        float fixed = 8 + 11 + groups * (GAP + 10 + 2) + (era.ships().isEmpty() ? 0 : GAP + SHIPS_H)
+                + (era.caps().isEmpty() ? 0 : GAP + 12)
+                + (perkLines == 0 ? 0 : GAP + perkLines * FontMetrics.LINE_HEIGHT * PERKS_SCALE);
         int fit = Math.max(groups, (int) ((height - fixed + 2 * groups) / (ITEM_CELL + 2)));
         int craftRows = (crafts.size() + columns - 1) / columns;
         int otherRows = (other.size() + columns - 1) / columns;
@@ -177,12 +162,12 @@ public final class EraScreen extends Screen {
                                     .shrink(true).id("names"))
                     .gap(4).cross(Box.Align.CENTER).height(SHIPS_H).id("ships").tooltip(Component.text(all)));
         }
-        StringBuilder perks = new StringBuilder();
-        for (Component perk : era.perks()) {
-            perks.append(perks.isEmpty() ? "" : "\n").append("• ").append(FontMetrics.plain(perk));
+        if (!era.caps().isEmpty()) {
+            column.add(Parts.amounts(kit, c.t("ui-reserve-caps"), era.caps(), width - 8).id("caps"));
         }
         if (!perks.isEmpty()) {
-            column.add(Box.column(Paragraph.of(perks.toString()).color(kit.c("text-muted")).maxLines(3).id("text"))
+            column.add(Box.column(Paragraph.of(perks.toString()).color(kit.c("text-muted")).scale(PERKS_SCALE)
+                            .maxLines(3).id("text"))
                     .id("perks").tooltip(Component.text(perks.toString())));
         }
         return column;
@@ -217,15 +202,12 @@ public final class EraScreen extends Screen {
         return Box.column(Box.row(kit.muted(c.t(titleKey, "count", String.valueOf(items.size()))).grow(1),
                                 rowsTotal > rows ? kit.dim(c.raw("ui-era-items-scroll")) : null)
                         .height(10).id(id + "-title"),
-                grid).gap(4).id(id + "-group");
+                grid).gap(2).id(id + "-group");
     }
 
     @Override
     public void onScroll(UiSession ui, int delta) {
-        EraDetail era = c.data.eraDetail(c.viewer, index);
-        if (era != null) {
-            requirementScroll.by(delta, era.requirements().size(), REQUIREMENTS_SHOWN);
-        }
+        rows.by(delta);
     }
 
     @Override

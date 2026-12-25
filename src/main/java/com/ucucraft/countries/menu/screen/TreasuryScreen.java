@@ -152,12 +152,12 @@ public final class TreasuryScreen extends Screen {
 
     private Box info(UiSession ui, Treasury t) {
         Kit kit = c.kit;
-        StringBuilder text = new StringBuilder(c.raw(t.canWithdraw() ? "ui-treasury-help" : "ui-treasury-help-store"));
-        for (Component cap : t.caps()) {
-            text.append('\n').append(FontMetrics.plain(cap));
-        }
-        Box box = Box.column(Paragraph.of(text.toString()).color(kit.c("text-muted")).maxLines(3).id("help"))
+        Box box = Box.column(Paragraph.of(c.raw(t.canWithdraw() ? "ui-treasury-help" : "ui-treasury-help-store"))
+                        .color(kit.c("text-muted")).maxLines(2).id("help"))
                 .gap(3).grow(1).id("info");
+        if (!t.caps().isEmpty()) {
+            box.add(Parts.amounts(kit, c.t("ui-reserve-caps"), t.caps(), COLUMNS * (CELL + GAP) - GAP).id("caps"));
+        }
         if (t.leader()) {
             box.add(kit.button("stewards", c.t("ui-treasury-stewards"), c.t("ui-treasury-stewards-tip"),
                     () -> ui.push(new StewardsScreen(c))));

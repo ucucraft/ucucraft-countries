@@ -30,6 +30,11 @@ public final class ResourceRequirement implements Requirement {
         return items;
     }
 
+    /** Whether any one of the items is enough. */
+    public boolean isChoice() {
+        return choice;
+    }
+
     /** Configured amount after the country's path discount. */
     public int required(Country country, int amount) {
         return Math.max(1, (int) Math.ceil(amount * paths.eraCostMultiplier(country)));

@@ -398,7 +398,8 @@ Use the UCUCraft BlockShips build with DefCoreLib. The mapping under `blockships
 
 Seven eras ask for a building as one of their requirements (`type: building` in `eras.yml`); the
 other five ask for none. A citizen stands inside it and runs `/country building`, or presses
-**Check building** on the era progress screen.
+**Check building** on the era progress screen. Clicking the building there, or on any era's page,
+shows what its room needs and every block that counts.
 
 The check fills the room from where the player stands, through open blocks. Doors, glass and
 furniture are solid, so they close a room off, and rooms joined by open doorways count as one

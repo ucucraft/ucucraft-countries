@@ -177,6 +177,8 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] `/country admin complete <country> building:town_hall` counts it and tells online citizens; `revoke` turns it down; tab completion offers both ids
 - [ ] **Check building** replaces Advance on the era progress screen while a building is missing, and its toast shows the result; the Ukrainian label fits
 - [ ] On the live server, an unchanged stock `eras.yml` is replaced by the new one with the buildings
+- [ ] `/country` → Progress and every era page show items as icons with their amounts (needed resources, reserve caps, what the era unlocks); hovering an icon names it in the status bar
+- [ ] Clicking a building requirement opens its page: what the room needs, which blocks count for the chosen line, and the rules; **Check building** there works like `/country building`
 
 ### Breach charges fizzle on closed land · #19
 

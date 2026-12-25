@@ -88,7 +88,7 @@ public final class BuildingService {
             lang().send(player, "building-all-done");
             return;
         }
-        int maxVolume = Math.max(64, settings().getInt("max-volume", 4000));
+        int maxVolume = maxVolume();
         Location at = player.getLocation();
         BuildingSpec.Groups groups = services.eras.registry().buildingGroups();
         RoomScanner.Room room = RoomScanner.scan(grid(at.getWorld(), country.getId()),
@@ -226,7 +226,13 @@ public final class BuildingService {
         return String.join(", ", parts);
     }
 
-    private String name(String what) {
+    /** The most blocks of air a room may hold before it counts as open. */
+    public int maxVolume() {
+        return Math.max(64, settings().getInt("max-volume", 4000));
+    }
+
+    /** What players call a block group, or "floor" or "stone". */
+    public String name(String what) {
         return switch (what) {
             case "floor" -> lang().text("building-floor");
             case "stone" -> lang().text("building-stone");

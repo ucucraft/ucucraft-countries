@@ -1,8 +1,11 @@
 package com.ucucraft.countries.menu.screen;
 
+import java.util.List;
+
 import com.ucucraft.countries.menu.view.MenuContext;
 import com.ucucraft.countries.menu.view.MenuData;
 import com.ucucraft.countries.menu.view.MenuData.CountryCard;
+import com.ucucraft.countries.menu.view.MenuData.ItemAmount;
 import com.ucucraft.ui.core.Box;
 import com.ucucraft.ui.core.Icon;
 import com.ucucraft.ui.core.IconRef;
@@ -66,6 +69,24 @@ final class Parts {
                 .background(kit.c("surface")).hover(kit.c("surface-hover")).hoverAccent(color)
                 .tooltip(c.t("ui-card-tip", "country", card.name(), "relation", c.raw(relationKey(card.relation()))))
                 .onClick(onClick);
+    }
+
+    /** A label with item icons and their numbers after it, such as what the vault may hold of each metal. */
+    static Box amounts(Kit kit, Component label, List<ItemAmount> amounts, float width) {
+        Box row = Box.row(kit.muted(label).minScale(0.6f).shrink(true).grow(1).id("label"))
+                .gap(4).size(width, 12).cross(Box.Align.CENTER);
+        for (int i = 0; i < amounts.size(); i++) {
+            row.add(amount(kit, amounts.get(i)).id("a" + i));
+        }
+        return row;
+    }
+
+    /** One item icon with its number; the name shows in the status bar. */
+    static Box amount(Kit kit, ItemAmount item) {
+        String number = String.valueOf(item.amount());
+        return Box.row(Icon.of(item.icon(), 12), Label.of(Component.text(number)).color(kit.c("text")).scale(0.75f).shrink(false).id("n"))
+                .gap(1).cross(Box.Align.CENTER).height(12)
+                .tooltip(Component.empty().append(item.name()).append(Component.text(": " + number)));
     }
 
     static Node<?> flag(IconRef flag, float size) {

@@ -25,7 +25,7 @@ import org.bukkit.configuration.ConfigurationSection;
 public record BuildingSpec(String id, String display, boolean staff, int count, int floor, int stone,
                            Map<String, Integer> needs) {
 
-    /** The groups a building may ask for, read from {@code building-blocks}. */
+    /** The groups a building may ask for, read from {@code building-blocks}; each keeps its blocks in the order listed. */
     public record Groups(Map<String, Set<Material>> groups) {
 
         public Set<Material> of(String group) {
@@ -47,7 +47,7 @@ public record BuildingSpec(String id, String display, boolean staff, int count, 
                         if (found.isEmpty()) warn.accept("Block pattern '" + pattern + "' in building-blocks." + group + " matches nothing");
                         set.addAll(found);
                     }
-                    map.put(group, Set.copyOf(set));
+                    map.put(group, java.util.Collections.unmodifiableSet(set));
                 }
             }
             return new Groups(map);

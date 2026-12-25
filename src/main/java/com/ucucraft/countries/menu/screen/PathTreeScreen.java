@@ -287,6 +287,7 @@ public final class PathTreeScreen extends Screen {
                         .minScale(0.6f).shrink(true).id("title");
         Component tip;
         Runnable action = null;
+        Box price = null;
         if (tree.lockedKey() != null) {
             tip = c.t(tree.lockedKey());
         } else if (tree.respecBlockedKey() != null) {
@@ -301,9 +302,13 @@ public final class PathTreeScreen extends Screen {
             tip = c.t("ui-tree-respec-cost", "cost", tree.respecCost());
             action = () -> ui.confirm(c.t("ui-tree-respec"), c.t("ui-tree-respec-body-paid", "cost", tree.respecCost()),
                     c.t("ui-tree-respec"), true, () -> c.act(ui, "path", "respec"));
+            price = Box.row().gap(4).cross(Box.Align.CENTER).id("price");
+            for (int i = 0; i < tree.respecItems().size(); i++) {
+                price.add(Parts.amount(kit, tree.respecItems().get(i)).id("a" + i));
+            }
         }
         Node<?> respec = kit.button("respec", c.t("ui-tree-respec"), tip, action).width(70);
-        return Box.row(points, title, Spacer.of(0).grow(1), respec).gap(6).height(HEAD_H).cross(Box.Align.CENTER).id("head");
+        return Box.row(points, title, Spacer.of(0).grow(1), price, respec).gap(6).height(HEAD_H).cross(Box.Align.CENTER).id("head");
     }
 
     /** The strip under the tree: the chosen node in full, with its Pick button. */

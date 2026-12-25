@@ -104,20 +104,30 @@ only. The setting is kept between sessions.
 - **Diplomacy**: offers waiting for an answer, allies and wars, and a link to every country.
 - **Progress**: the era ladder, the current and next era, every requirement with its progress,
   what the next era unlocks, and the advance button. Every ladder icon and both era cards open
-  that era's page.
+  that era's page. Items are drawn as icons, not named: a resource requirement shows each item
+  with how many the vault holds of how many it takes ("One of" marks a choice), and the status
+  bar names the item under the cursor. A building requirement shows the blocks it needs and
+  opens the building's page.
 - **Era**: one era in full: requirements (ticked for passed eras, live progress for the next
-  one), what it unlocks (from `eras.yml`), ships (from `blockships.eras`), land allowance,
-  vault reserve caps and the path tiers it brings. Unlocked items are split into **Crafts**,
+  one), what it unlocks (from `eras.yml`), ships (from `blockships.eras`), vault reserve caps as
+  icons, land allowance and the path tiers it brings. Item requirements drop to the needed
+  amounts where the row is too narrow for both numbers. Unlocked items are split into **Crafts**,
   those with a crafting or smithing recipe on the server, and **To place or use**, the rest.
   The icon rows fit the space left by the ships and perks and scroll when there are more. The
   arrows or A / D step through the ladder.
+- **Building**: opened from a building requirement. On the left, everything the room must have:
+  floor tiles, the share of stone, and each block group with its amount. Clicking a line (or
+  W / S) shows on the right every block that counts for it, from `building-blocks` in `eras.yml`,
+  over the rules: closed walls and roof, the most air a room may hold, own land, how many separate
+  rooms, and whether staff look at it. **Check building** is there while the building belongs to
+  the next era and doesn't count yet.
 - **Recipe**: opened by clicking a craft on an era page. It shows the crafting grid (or the
   smithing table's template, base and addition) and the result with its count, for the
   server's own recipe: vanilla or a plugin's, preferring the one keyed like the item. An
   ingredient that accepts several items (any planks) shows the oak one and says "or similar".
   The arrows or A / D step through the era's crafts.
 - **Treasury**: the vault page and the viewer's inventory side by side. Click moves a whole
-  stack, right-click half. The leader's Access button opens **Vault access**, a list of
+  stack, right-click half. The era's reserve caps are icons under the inventory. The leader's Access button opens **Vault access**, a list of
   citizens where clicking one grants or revokes withdrawals.
 - **Flag**: the banner preview, its layers, a dye palette and every banner pattern. The leader
   picks a base colour, adds up to 6 layers and raises it (`/country flag design`); "From hand"

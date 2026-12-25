@@ -75,7 +75,6 @@ public interface MenuData {
 
     enum EraState { PAST, CURRENT, NEXT, FUTURE }
 
-    /** Something an era unlocks: an item that becomes craftable and usable, or a ship. */
     /** An item, ship or perk an era brings; recipe is how to craft it, or null when it has none. */
     record EraUnlock(IconRef icon, Component name, Recipe recipe) {
         public EraUnlock(IconRef icon, Component name) {
@@ -98,22 +97,79 @@ public interface MenuData {
      * One era in full: what reaching it takes and what it brings.
      *
      * @param requirements met for past eras, live progress for the next one, the bare goals beyond
-     * @param perks        other things the era changes: land allowance, reserve caps, path tiers
+     * @param caps         how much of each metal the vault may hold in reserve
+     * @param perks        other things the era changes: land allowance, path tiers
      */
     record EraDetail(int index, int count, Component name, IconRef icon, EraState state, List<Requirement> requirements,
-                     List<EraUnlock> items, List<EraUnlock> ships, List<Component> perks) {
+                     List<EraUnlock> items, List<EraUnlock> ships, List<ItemAmount> caps, List<Component> perks) {
     }
 
-    record Requirement(Component text, double fraction, boolean met) {
+    /** An item and a number that goes with it: a cap, a price. */
+    record ItemAmount(IconRef icon, Component name, int amount) {
+    }
+
+    /**
+     * An item the vault must hold for an era.
+     *
+     * @param have how many are there already, no more than need; -1 when the era isn't the next one
+     */
+    record ItemNeed(IconRef icon, Component name, int have, int need) {
+
+        public boolean tracked() {
+            return have >= 0;
+        }
+
+        public boolean met() {
+            return have >= need;
+        }
+    }
+
+    /**
+     * One thing an era asks for.
+     *
+     * @param text     the whole requirement in words
+     * @param items    the items it takes, drawn as icons in place of the words; empty for the rest
+     * @param choice   whether any one of the items is enough
+     * @param building the building it asks for, or null
+     */
+    record Requirement(Component text, double fraction, boolean met, List<ItemNeed> items, boolean choice,
+                       Building building) {
+        public Requirement(Component text, double fraction, boolean met) {
+            this(text, fraction, met, List.of(), false, null);
+        }
+    }
+
+    enum PartKind { FLOOR, STONE, BLOCKS }
+
+    /**
+     * One thing a building's room must have.
+     *
+     * @param need    floor tiles, percent of stone, or how many blocks
+     * @param accepts the blocks that count, one or many; empty for floor tiles
+     */
+    record BuildingPart(PartKind kind, IconRef icon, Component name, int need, List<EraUnlock> accepts) {
+    }
+
+    /**
+     * A building an era asks for and what its room must have.
+     *
+     * @param counted   how many the country has already, of count
+     * @param staff     whether staff look at it before it counts
+     * @param waiting   whether one waits for staff now
+     * @param maxVolume the most air a room may hold before it counts as open
+     */
+    record Building(String id, Component name, IconRef icon, int counted, int count, boolean staff, boolean waiting,
+                    int maxVolume, List<BuildingPart> parts) {
     }
 
     /**
      * Era progress of the viewer's country.
      *
-     * @param next null when the last era is reached
+     * @param next    null when the last era is reached
+     * @param unlocks what the next era lets the country craft and use, without recipes
      */
     record EraView(List<EraStep> ladder, Component current, IconRef currentIcon, String since, Component next,
-                   IconRef nextIcon, double readiness, List<Requirement> requirements, List<String> unlocks,
+                   IconRef nextIcon, double readiness, List<Requirement> requirements, List<EraUnlock> unlocks,
                    boolean leader, boolean ready, boolean building) {
     }
 
@@ -181,12 +237,13 @@ public interface MenuData {
      * @param lockedKey   lang key explaining why the viewer can't pick or respec; null when they can
      * @param respecFree  the next respec is free
      * @param respecCost  what a paid respec costs, as text
+     * @param respecItems the same cost as items
      * @param respecWait  seconds until a paid respec is possible
      * @param respecBlockedKey lang key explaining why no respec is possible now (war, nothing picked); null when it is
      */
     record PathTree(Component path, List<Component> milestones, List<PathBranchRow> branches, Component title,
                     int titlePicks, int pointsLeft, int points, String lockedKey, boolean respecFree,
-                    String respecCost, long respecWait, String respecBlockedKey) {
+                    String respecCost, List<ItemAmount> respecItems, long respecWait, String respecBlockedKey) {
     }
 
     record Ability(String id, Component name, long cooldownSeconds) {
@@ -203,10 +260,10 @@ public interface MenuData {
     /**
      * One page of the country's vault and the viewer's own inventory.
      *
-     * @param caps reserve caps of the current era, as text
+     * @param caps reserve caps of the current era
      */
     record Treasury(String country, int page, int pages, int perPage, List<VaultStack> stacks, int used, int size,
-                    List<Component> caps, boolean canWithdraw, boolean leader, List<CarriedStack> carried) {
+                    List<ItemAmount> caps, boolean canWithdraw, boolean leader, List<CarriedStack> carried) {
     }
 
     /** A shrine slot: the relic in it (null for none), its effect text, and millis before an empty slot takes one. */

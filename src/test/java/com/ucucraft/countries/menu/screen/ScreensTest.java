@@ -95,6 +95,10 @@ class ScreensTest {
                 new Named("era-past", c -> new EraScreen(c, 1)),
                 new Named("era-next", c -> new EraScreen(c, 3)),
                 new Named("era-future", c -> new EraScreen(c, 7)),
+                new Named("building", c -> new BuildingScreen(c, 3, "hut")),
+                new Named("building-later", c -> new BuildingScreen(c, 5, "hut")),
+                new Named("building-large", c -> new BuildingScreen(c, 3, "citadel")),
+                new Named("building-waiting", c -> new BuildingScreen(c, 3, "citadel-waiting")),
                 new Named("recipe", c -> new RecipeScreen(c, 3, 0)),
                 new Named("recipe-smithing", c -> new RecipeScreen(c, 3, 6)),
                 new Named("treasury", TreasuryScreen::new),
@@ -500,6 +504,89 @@ class ScreensTest {
         assertEquals(0, screen.index());
         era.session.render();
         assertClean(era.frame(), "first era");
+    }
+
+    /** Items are drawn, not named: no requirement row spells out what its icons show. */
+    @Test
+    void itemRequirementsAreIcons() {
+        for (String name : List.of("progress", "era-next")) {
+            Named screen = screens().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow();
+            Frame frame = new Run(Fixture.Kind.LEADER, screen).frame();
+            for (String item : List.of("cobblestone", "cobbled_deepslate", "sandstone", "gravel", "furnace", "white_bed", "crafting_table")) {
+                assertTrue(frame.ops().stream().anyMatch(op -> op instanceof com.ucucraft.ui.core.DrawOp.ItemOp icon
+                        && icon.icon().key().equals("minecraft:" + item)), name + " shows no " + item);
+            }
+            assertTrue(!name.equals("progress") || texts(frame).contains("40/192"), texts(frame).toString());
+            assertTrue(texts(frame).stream().noneMatch(t -> t.contains("cobblestone")), texts(frame).toString());
+        }
+    }
+
+    private static List<String> texts(Frame frame) {
+        return frame.ops().stream().filter(op -> op instanceof com.ucucraft.ui.core.DrawOp.TextOp)
+                .map(op -> com.ucucraft.ui.core.FontMetrics.plain(((com.ucucraft.ui.core.DrawOp.TextOp) op).text())).toList();
+    }
+
+    @Test
+    void requirementsScrollToTheLast() {
+        for (String name : List.of("progress", "era-next")) {
+            Named screen = screens().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow();
+            Run run = new Run(Fixture.Kind.STRESS, screen);
+            run.settle();
+            assertNotNull(run.frame().hitById("r0"), name);
+            for (int i = 0; i < 20; i++) {
+                run.session.top().onScroll(run.session, 1);
+                run.session.invalidate();
+                run.session.render();
+                assertClean(run.frame(), name + " scrolled by " + (i + 1));
+            }
+            assertNotNull(run.frame().hitById("r13"), name + " reaches the last requirement");
+        }
+    }
+
+    @Test
+    void buildingRequirementOpensItsPage() {
+        Run run = new Run(Fixture.Kind.LEADER, new Named("progress", ProgressScreen::new));
+        run.settle();
+        click(run, "r4");
+        assertTrue(run.session.top() instanceof BuildingScreen, "the building row opens the building");
+        BuildingScreen screen = (BuildingScreen) run.session.top();
+        click(run, "part1");
+        assertEquals(1, screen.selected());
+        assertNotNull(run.frame().hitById("b15"), "all sixteen beds are shown");
+        run.session.move(0, 1);
+        assertEquals(2, screen.selected());
+        for (int i = 0; i < 9; i++) {
+            run.session.move(0, 1);
+        }
+        assertEquals(3, screen.selected());
+        click(run, "check");
+        assertEquals("building", run.actions.ran.getLast());
+        Run later = new Run(Fixture.Kind.LEADER, new Named("later", c -> new BuildingScreen(c, 5, "hut")));
+        assertTrue(later.frame().hitById("check") == null, "only the next era's building can be checked");
+    }
+
+    @Test
+    void largeBuildingScrollsPartsAndBlocks() {
+        Run run = new Run(Fixture.Kind.STRESS, new Named("building", c -> new BuildingScreen(c, 3, "citadel")));
+        run.settle();
+        for (int i = 0; i < 8; i++) {
+            run.session.move(0, 1);
+            run.session.render();
+            assertNotNull(run.frame().hitById("part" + (i + 1)), "line " + (i + 1) + " is in view once chosen");
+            assertClean(run.frame(), "large building, line " + (i + 1));
+        }
+        for (int i = 0; i < 8; i++) {
+            run.session.move(0, -1);
+        }
+        run.session.move(0, 1);
+        run.session.render();
+        for (int i = 0; i < 20; i++) {
+            run.session.top().onScroll(run.session, 1);
+        }
+        run.session.invalidate();
+        run.session.render();
+        assertNotNull(run.frame().hitById("b59"), "the last of sixty blocks");
+        assertClean(run.frame(), "large building, scrolled blocks");
     }
 
     @Test
