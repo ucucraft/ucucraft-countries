@@ -151,7 +151,7 @@ in it. With `alliances.land.min-members` members it may claim **common land**, u
 touch alliance land or a member's land. Citizens of every member country may build and open chests
 there, and no one else may; it is never raided, breach charges don't harm it, explosions, fire and
 mob griefing are blocked, and PvP follows `claim.protection.pvp`. Alliance land shows on the land
-map (green for members), on Dynmap and as an entry title. An alliance left with one member
+map (blue for members, like an ally's), on Dynmap and as an entry title. An alliance left with one member
 dissolves and its land goes back to the wild; a disbanded country leaves its alliance.
 
 Claimed land is protected out of the box (`claim.protection.*`: building, containers,

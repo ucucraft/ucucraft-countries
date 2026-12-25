@@ -87,6 +87,7 @@ public final class UiSession {
     private float drawnY = Float.NaN;
     /** What was hovered when the latest results arrived; hovering anything else shows its tooltip again. */
     private String toastHover;
+    private float toastX, toastY;
     private Interrupt closeReason;
     private int renders;
 
@@ -483,6 +484,8 @@ public final class UiSession {
         }
         if (!lines.isEmpty()) {
             toastHover = hovered;
+            toastX = pointerX;
+            toastY = pointerY;
             dirty = true;
         }
     }
@@ -575,6 +578,14 @@ public final class UiSession {
     }
 
     /**
+     * Whether the pointer hasn't really moved since the result came up. A dialog that closes leaves
+     * the pointer over something else, which must not hide what the dialog's button did.
+     */
+    private boolean pointerAtToast() {
+        return pointerValid && Math.abs(pointerX - toastX) < 8 && Math.abs(pointerY - toastY) < 8;
+    }
+
+    /**
      * The status bar: why the menu is paused, else the results of the last action, else what the
      * hovered thing does, else the controls. Results sit here rather than over the content so
      * they never hide a button; hovering something new brings tooltips back.
@@ -586,7 +597,7 @@ public final class UiSession {
         boolean result = false;
         if (state == State.SUSPENDED) {
             status = texts.suspended();
-        } else if (!toasts.isEmpty() && (!tooltip || java.util.Objects.equals(hovered, toastHover))) {
+        } else if (!toasts.isEmpty() && (!tooltip || java.util.Objects.equals(hovered, toastHover) || pointerAtToast())) {
             status = toastLine();
             result = true;
         } else if (tooltip) {

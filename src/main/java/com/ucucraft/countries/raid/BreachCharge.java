@@ -213,6 +213,12 @@ public final class BreachCharge implements Listener {
         Block block = event.getBlockPlaced();
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
         Country owner = ownerId != null ? services.countries.getById(ownerId) : null;
+        var alliance = ownerId != null ? null
+                : services.alliances.byId(services.claims.allianceOf(ChunkPos.of(block.getLocation())));
+        if (alliance != null && !unlimited(player)) {
+            services.messages.send(player, "breach-fizzle-alliance", "alliance", alliance.getName());
+            return;
+        }
         if (owner != null && !owner.isMember(player.getUniqueId()) && services.raids.breachBlocked(owner)) {
             RaidState state = services.raids.state(owner);
             if (state == RaidState.CLOSED) {

@@ -18,20 +18,21 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param hideHud  hide the crosshair and hotbar while a menu is open (moves the seat by under 1/32 block)
  * @param prompt   text of the client's download prompt
  * @param required players who refuse the pack are disconnected by their client
+ * @param assumeLoaded a proxy already gives every player this pack: never send it, and treat it as loaded
  */
 public record OverlaySettings(boolean enabled, String url, String host, String bind, int port, double reachDeg,
-                              boolean hideHud, String prompt, boolean required) {
+                              boolean hideHud, String prompt, boolean required, boolean assumeLoaded) {
 
     /** The port value that means the game port. */
     public static final int GAME_PORT = 0;
 
     public static OverlaySettings defaults() {
         return new OverlaySettings(true, "", "", "", GAME_PORT, 14, true,
-                "Countries menus: draws them on your screen.", true);
+                "Countries menus: draws them on your screen.", true, false);
     }
 
     public OverlaySettings withEnabled(boolean on) {
-        return new OverlaySettings(on, url, host, bind, port, reachDeg, hideHud, prompt, required);
+        return new OverlaySettings(on, url, host, bind, port, reachDeg, hideHud, prompt, required, assumeLoaded);
     }
 
     public static OverlaySettings load(ConfigurationSection root) {
@@ -53,6 +54,7 @@ public record OverlaySettings(boolean enabled, String url, String host, String b
                 Math.max(0, Math.min(65535, port)),
                 Math.max(5, Math.min(45, s.getDouble("pointer-reach", d.reachDeg()))),
                 s.getBoolean("hide-hud", d.hideHud()),
-                prompt == null ? "" : prompt, required);
+                prompt == null ? "" : prompt, required,
+                pack != null && pack.getBoolean("assume-loaded", d.assumeLoaded()));
     }
 }

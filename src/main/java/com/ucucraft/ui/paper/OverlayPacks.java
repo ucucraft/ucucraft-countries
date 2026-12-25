@@ -112,6 +112,9 @@ final class OverlayPacks implements Listener {
 
     /** Whether this player's client has the overlay pack loaded right now. */
     boolean ready(Player player) {
+        if (settings.enabled() && settings.assumeLoaded()) {
+            return true;
+        }
         return offered() && status.get(player.getUniqueId()) == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED;
     }
 
@@ -128,7 +131,7 @@ final class OverlayPacks implements Listener {
             InetSocketAddress joined = player.getVirtualHost();
             String host = settings.host();
             if (host.isBlank()) {
-                host = joined == null ? "" : joined.getHostString();
+                host = joined == null ? "" : joinedHost(joined.getHostString());
             }
             if (host.isBlank()) {
                 host = plugin.getServer().getIp();
@@ -148,6 +151,20 @@ final class OverlayPacks implements Listener {
         return base + (base.contains("?") ? "&" : "?") + "v=" + pack.sha1();
     }
 
+    /** The address without what clients and proxies append to it: Minecraft 26.4 adds "?_o=..." to one it looked up. */
+    static String joinedHost(String address) {
+        for (char end : new char[] {'\0', '?'}) {
+            int cut = address.indexOf(end);
+            if (cut >= 0) {
+                address = address.substring(0, cut);
+            }
+        }
+        while (address.endsWith(".")) {
+            address = address.substring(0, address.length() - 1);
+        }
+        return address.matches("[A-Za-z0-9._:\\-\\[\\]]*") ? address : "";
+    }
+
     /** Sends the pack unless it was already sent since the player joined and no answer came yet. */
     void sendOnce(Player player) {
         if (!sent.contains(player.getUniqueId())) {
@@ -156,7 +173,7 @@ final class OverlayPacks implements Listener {
     }
 
     void send(Player player) {
-        if (!offered()) {
+        if (!offered() || settings.assumeLoaded()) {
             return;
         }
         sent.add(player.getUniqueId());

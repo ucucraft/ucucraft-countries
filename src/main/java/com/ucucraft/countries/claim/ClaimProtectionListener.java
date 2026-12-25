@@ -393,7 +393,14 @@ public final class ClaimProtectionListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onEntityDamage(EntityDamageByEntityEvent event) {
         Entity damager = event.getDamager();
+        if (damager instanceof org.bukkit.entity.Projectile projectile
+                && projectile.getShooter() instanceof Player shooter) {
+            damager = shooter;
+        }
         Entity victim = event.getEntity();
+        if (damager.equals(victim)) {
+            return;
+        }
 
         if (damager instanceof Player attacker && victim instanceof Player defender) {
             onPvp(event, attacker, defender);
@@ -432,7 +439,10 @@ public final class ClaimProtectionListener implements Listener {
         Country owner = services.countries.getById(ownerId);
         Country attackerCountry = services.countries.getByPlayer(attacker.getUniqueId());
 
-        if (owner != null && attackerCountry != null && owner.getId().equals(attackerCountry.getId())) {
+        Country defenderCountry = services.countries.getByPlayer(defender.getUniqueId());
+
+        if (owner != null && attackerCountry != null && owner.getId().equals(attackerCountry.getId())
+                && (defenderCountry == null || !owner.isAtWar(defenderCountry.getId()))) {
             if (!services.config.claimPvpFriendlyFire()) {
                 event.setCancelled(true);
                 notify(attacker, owner, "claim-protected-pvp");
@@ -444,7 +454,10 @@ public final class ClaimProtectionListener implements Listener {
         boolean allowed = switch (mode) {
             case "always-allowed" -> true;
             case "always-blocked" -> false;
-            default -> owner != null && attackerCountry != null && owner.isAtWar(attackerCountry.getId());
+            // Raiders may fight on the land of a country they are at war with, and anyone at war with a
+            // raider may hit back, on their own land or an ally's.
+            default -> attackerCountry != null && (owner != null && owner.isAtWar(attackerCountry.getId())
+                    || defenderCountry != null && attackerCountry.isAtWar(defenderCountry.getId()));
         };
         if (!allowed) {
             event.setCancelled(true);

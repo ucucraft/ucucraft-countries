@@ -44,10 +44,8 @@ public final class PathBuffTask implements Runnable {
         attributes.keySet().removeIf(uuid -> Bukkit.getPlayer(uuid) == null);
         potions.keySet().removeIf(uuid -> Bukkit.getPlayer(uuid) == null);
         for (Player player : Bukkit.getOnlinePlayers()) {
+            // Also without a path of their own: an ally may share its buffs on its land.
             Country country = countries.getByPlayer(player.getUniqueId());
-            if (country != null && !country.hasPath() && !country.hasRelics()) {
-                country = null;
-            }
             applyAttributes(player, country);
             applyPotions(player, country);
         }
@@ -103,6 +101,12 @@ public final class PathBuffTask implements Runnable {
                 "path." + attribute.getKey().getKey() + "." + operation.name().toLowerCase());
     }
 
+    /** Long enough to last until the refresh after next; night vision never drops under the 10 seconds where it flickers. */
+    private int duration(PotionEffectType type) {
+        int ticks = (int) paths.registry().effectIntervalTicks() * 2 + 20;
+        return type.equals(PotionEffectType.NIGHT_VISION) ? ticks + 200 : ticks;
+    }
+
     private void applyPotions(Player player, Country country) {
         Map<PotionEffectType, Integer> wanted = new LinkedHashMap<>();
         if (country != null) {
@@ -110,15 +114,15 @@ public final class PathBuffTask implements Runnable {
                 wanted.merge(buff.type(), buff.amplifier(), Math::max);
             }
         }
-        int duration = (int) paths.registry().effectIntervalTicks() * 2 + 20;
         UUID uuid = player.getUniqueId();
         for (PotionEffectType type : potions.getOrDefault(uuid, Set.of())) {
             PotionEffect current = player.getPotionEffect(type);
-            if (!wanted.containsKey(type) && current != null && current.getDuration() <= duration) {
+            if (!wanted.containsKey(type) && current != null && current.getDuration() <= duration(type)) {
                 player.removePotionEffect(type);
             }
         }
         for (Map.Entry<PotionEffectType, Integer> entry : wanted.entrySet()) {
+            int duration = duration(entry.getKey());
             PotionEffect current = player.getPotionEffect(entry.getKey());
             if (current != null && (current.getAmplifier() > entry.getValue()
                     || current.getDuration() > duration)) {

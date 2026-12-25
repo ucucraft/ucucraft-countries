@@ -68,6 +68,9 @@ overlay:
     # Players must accept the pack to stay on the server; their game leaves when they refuse it.
     # false lets them play without it, but no menu opens for them.
     required: true
+    # true when a proxy already gives every player this pack: this server then neither sends it
+    # nor waits for the player's client to confirm it.
+    assume-loaded: false
 
 input:
   # Movement keys (map panning) repeat after this many ticks held, then every few ticks.

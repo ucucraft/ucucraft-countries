@@ -35,7 +35,7 @@ public final class PathEventListener implements Listener {
             return;
         }
         Country country = countries.getByPlayer(killer.getUniqueId());
-        if (country == null || !country.hasPath() && !country.hasRelics()) {
+        if (country == null) {
             return;
         }
         PathRegistry registry = paths.registry();
