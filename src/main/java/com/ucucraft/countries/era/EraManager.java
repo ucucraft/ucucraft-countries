@@ -2,6 +2,9 @@ package com.ucucraft.countries.era;
 
 import com.ucucraft.countries.era.requirement.ActiveMinutesRequirement;
 import org.bukkit.GameMode;
+import java.util.function.Predicate;
+import java.util.function.BiConsumer;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.Collection;
 import java.util.ArrayList;
@@ -31,6 +34,9 @@ public final class EraManager {
     }
 
     /** Set once at startup; ascension then reports the path tier the new era unlocks. */
+    private Predicate<Country> sealed = country -> false;
+    private BiConsumer<Country, Map<Material, Integer>> paid = (country, cost) -> { };
+
     public void setPaths(PathManager paths) {
         this.paths = paths;
     }
@@ -120,15 +126,20 @@ public final class EraManager {
     /** Advances when every requirement is met. Returns true when the country ascended. */
     public boolean tryAdvance(Country country) {
         Era next = nextEra(country);
-        if (next == null || !unmet(country).isEmpty()) {
+        if (next == null || sealed.test(country) || !unmet(country).isEmpty()) {
             return false;
         }
+        Map<Material, Integer> cost = registry.vaultOf(country).summary();
         for (Requirement requirement : next.getRequirements()) {
             requirement.consume(country);
             if (requirement instanceof AdminRequirement admin) {
                 country.getCompletedCriteria().remove(admin.getId());
             }
         }
+        Map<Material, Integer> left = registry.vaultOf(country).summary();
+        cost.replaceAll((material, before) -> before - left.getOrDefault(material, 0));
+        cost.values().removeIf(n -> n <= 0);
+        paid.accept(country, cost);
         country.setEraIndex(next.getIndex());
         country.setActiveEraMinutes(0);
         country.setEraSince(System.currentTimeMillis());
@@ -142,6 +153,24 @@ public final class EraManager {
             paths.announceUnlock(country);
         }
         return true;
+    }
+
+    /** Puts the country one era back; false when it is in the first already. */
+    public boolean dropBack(Country country) {
+        if (country.getEraIndex() <= 0) {
+            return false;
+        }
+        country.setEraIndex(country.getEraIndex() - 1);
+        country.setActiveEraMinutes(0);
+        country.setEraSince(System.currentTimeMillis());
+        countries.save();
+        return true;
+    }
+
+    /** {@code sealed}: whose vault nothing may leave now. {@code paid}: told what an advance cost. */
+    public void setBattleHooks(Predicate<Country> sealed, BiConsumer<Country, Map<Material, Integer>> paid) {
+        this.sealed = sealed;
+        this.paid = paid;
     }
 
     /** Called once per minute. Multiple active members share one country clock. */

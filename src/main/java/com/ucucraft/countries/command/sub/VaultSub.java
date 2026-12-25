@@ -111,6 +111,10 @@ public final class VaultSub implements SubCommand {
             services.vaults.save();
             services.eraMessages.send(player, "vault-deposited",
                     "amount", String.valueOf(stored), "item", pretty(toStore.getType()));
+            int owed = services.battles.spoils().pay(country);
+            if (owed > 0) {
+                services.messages.send(player, "battle-debt-went", "amount", String.valueOf(owed));
+            }
             services.eras.checkAuto(country);
         }
         if (capRefused > 0) {
@@ -126,6 +130,10 @@ public final class VaultSub implements SubCommand {
     private void withdraw(Player player, Country country, String[] args) {
         if (!services.ranks.can(country, player.getUniqueId(), RankPermission.WITHDRAW)) {
             services.eraMessages.send(player, "vault-no-withdraw");
+            return;
+        }
+        if (services.battles.spoils().sealed(country)) {
+            services.messages.send(player, "battle-vault-sealed");
             return;
         }
         if (args.length < 2) {

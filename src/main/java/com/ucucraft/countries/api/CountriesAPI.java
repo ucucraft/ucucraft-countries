@@ -90,6 +90,26 @@ public interface CountriesAPI {
     /** Whether Countries counts this player as away from the keyboard. */
     boolean isAfk(Player player);
 
+    /** Arranging battles from another plugin; null in builds before battles. */
+    default BattleService battles() {
+        return null;
+    }
+
+    /** Picking locks on other countries' land; null in builds before it. */
+    default LockService locks() {
+        return null;
+    }
+
+    /** True when the raid rules let this player raid the country that owns this spot right now. */
+    default boolean isOpenFor(Player player, Location location) {
+        return false;
+    }
+
+    /** True inside the zone of a battle being fought now, where raid rules rest. */
+    default boolean isBattleZone(Location location) {
+        return false;
+    }
+
     /**
      * Degrees Celsius the weather this player feels moves towards mild, from their country's
      * shrine relics (Hearth Ember, Sun Urn) where their scope holds, usually in the country's own

@@ -68,6 +68,7 @@ public final class CountryCommand implements TabExecutor {
         register(new WarSub(services));
         register(new PeaceSub(services));
         register(new com.ucucraft.countries.command.sub.RaidSub(services));
+        register(new com.ucucraft.countries.command.sub.BattleSub(services));
         register(new com.ucucraft.countries.command.sub.RatingSub(services));
         register(new RankSub(services, true));
         register(new RankSub(services, false));
@@ -149,7 +150,7 @@ public final class CountryCommand implements TabExecutor {
         services.messages.sendRaw(player, "help-header");
         for (String key : new String[]{"create", "invite", "accept", "leave",
                 "disband", "rename", "info", "list", "registry", "promote", "demote", "kick", "transfer", "flag",
-                "era", "building", "path", "claim", "unclaim", "map", "vault", "relic", "ally", "alliance", "war", "peace", "raid", "rating"}) {
+                "era", "building", "path", "claim", "unclaim", "map", "vault", "relic", "ally", "alliance", "war", "peace", "raid", "battle", "rating"}) {
             services.messages.sendRaw(player, "help-" + key);
         }
         if (player.hasPermission(AdminCommand.ADMIN)) {

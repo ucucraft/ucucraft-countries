@@ -187,3 +187,18 @@ Tested with a probe plugin on a scratch server on 2026-12-23: a charge cracks ev
 - [ ] With every citizen of the target offline, far away or AFK for 5 minutes, a charge on their land fizzles with "no one from … is around", stays in the hand and isn't counted against the daily or per-raid caps
 - [ ] With a citizen nearby who isn't AFK, the charge blows as before; 5 minutes after they leave or go AFK it fizzles again
 - [ ] `breach.closed-land: true` brings back charges on closed land
+
+### Battles: siege ladders, camp, lives, white flag and prize
+
+**Kind:** Needs testing · **Environment:** scratch Paper 26.4 server, two countries at war, at least two real clients on each side
+
+Tested with bots and one real client on a scratch server on 2026-12-25: arranging, the camp rules, the start, ladders, digging, TNT and charge caps, lives, respawns, the camp falling, every ending, a restart mid-battle, allies, an outpost battle, both prizes, a debt paid and a debt that cost an era. `/ticket battle` has its own entry in ucucraft-tickets.
+
+- [ ] A full battle with people on both sides: is it fun, are 3 lives, 12-block ladders, 6 charges and 128 TNT the right numbers
+- [ ] A TNT cannon outside the land breaks a wall inside it; nothing but TNT and charges breaks blocks
+- [ ] Ways in that skip the walls: ender pearls, elytra, boats, tunnels dug from the band, water and lava buckets, pistons
+- [ ] The defenders' own machines, beds and doors keep working during the battle
+- [ ] A side in the middle of a fight sees the boss bar, titles and messages clearly, in English and Ukrainian
+- [ ] The white flag can't leave its carrier through any container, bundle or trade
+- [ ] The winner's leader offline at the end: they get the prize on joining, or random stacks after 10 minutes
+- [ ] The siege ladder, camp banner and white flag use vanilla looks; models belong in ucucraft-items

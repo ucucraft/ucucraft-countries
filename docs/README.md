@@ -45,6 +45,7 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country alliance claim [x z]` / `unclaim [x z]` | Claim or release common alliance land (needs the `claim` rank permission). |
 | `/country war <country>` / `/country peace <country>` | Declare war / offer or accept peace (leader only). |
 | `/country raid` | Whether your land can be raided right now: state, grace or shield time left, defenders, intruders, damage waiting to be restored. Then your breach charges: lit today, crafted by your country today, when the counts start again, and your charges in each raid running now. The Raids tile in `/country` shows the same. |
+| `/country battle [prize]` | Your country's planned or running battle: start, camp, fighters, your lives, charges and TNT used, and any debt from a lost one. `prize` opens the winner's choice. |
 | `/country rating [player]` | A player's social rating and their country's. |
 | `/country ui size <0.5-1.5>` | Make your own menu panel smaller or larger. |
 
@@ -70,7 +71,7 @@ from the console too. `uitest` checks the menus on the live server (see [UI.md](
 | `ucucraft.countries.admin.setleader` | op | `/country admin setleader <country> <player>`: make a citizen the leader, for a country whose leader is gone. The old leader becomes Noble. |
 | `ucucraft.countries.admin.setpath` | op | `/country admin setpath`. |
 | `ucucraft.countries.admin.reload` | op | `/country admin reload` and `uitest`. |
-| `ucucraft.countries.admin.raids` | op | `/country admin rating`, `grace`, `shield` and `breach`. |
+| `ucucraft.countries.admin.raids` | op | `/country admin rating`, `grace`, `shield`, `breach` and `battle`. |
 | `ucucraft.countries.admin.bypassclaim` | op | Build, fight and open containers on any land; never counts as an intruder. |
 
 What a citizen may do inside their own country (invite, claim, withdraw…) is set by rank
@@ -174,6 +175,12 @@ country, 2 per player and 4 crafted per country each day. A **social rating** dr
 (more for the War path) and comes back with time, defending and peace; it lengthens or
 shortens grace and shields and colours names through placeholders. Full reference:
 [CONFIG.md](CONFIG.md#raids).
+
+### Battles
+
+Two countries at war can also fight an arranged **battle** for the homeland or an outpost: a camp,
+siege ladders, capped explosives, three lives each, a white flag to give up, and a prize for the
+winner. Leaders arrange them with `/ticket battle` (UcucraftTickets). See [CONFIG.md](CONFIG.md#battles).
 
 ### Paths
 
@@ -316,6 +323,8 @@ String tier = api.getRatingTier(player.getUniqueId()); // hostile .. revered
 String colour = api.getRatingColor(player.getUniqueId()); // dark_red, gray, #hex ...
 String state = api.getRaidState(countryId);            // open / closed / grace / shield
 boolean away = api.isAfk(player);
+boolean battle = api.isBattleZone(location);           // raid rules rest here
+boolean open = api.isOpenFor(player, location);        // may this player raid here now
 
 // Era gates keyed by stable era id (Fishing checks rods this way)
 boolean reached = api.getCountryOf(player).map(CountryView::eraIndex).orElse(0)
@@ -326,6 +335,15 @@ boolean reached = api.getCountryOf(player).map(CountryView::eraIndex).orElse(0)
 know about open land. To soften intrusion alerts from another plugin, register an
 `IntrusionStealth` with the `ServicesManager`; Countries adds up every provider's delay. The
 Skills plugin registers one for the Thief class.
+
+Three more hooks serve the sibling plugins; each is null in older builds:
+
+- `api.locks()` (`LockService`): whether a container is locked for a player, why its lock can't be
+  picked now, and what a try and a picked lock cost. UcucraftSkills runs the lockpick on it.
+- `api.battles()` (`BattleService`): arrange, answer, move and cancel battles. What happens in one
+  arrives as a `BattleEvent`; `last()` marks the final event of a battle. UcucraftTickets uses both.
+- `LeaderCheck`, registered with the `ServicesManager`: asked before a leader declares war while
+  battles are on. It returns what the leader still has to do, or null.
 
 `CountriesProvider.get()` is a thin wrapper over the Bukkit `ServicesManager`, so
 `Bukkit.getServicesManager().getRegistration(CountriesAPI.class)` works too.

@@ -293,6 +293,7 @@ public final class BlocSub implements SubCommand {
                     "limit", String.valueOf(limit));
             case WORLD_DISABLED -> services.messages.send(player, "claim-world-disabled", "world", pos.world());
             case ALREADY_OWNED -> services.messages.send(player, "alliance-claim-already");
+            case HELD_BY_BATTLE -> services.messages.send(player, "battle-land-held");
             case TAKEN -> services.messages.send(player, "claim-taken", "country", Claims.landName(services, pos));
             case ALLIANCE_TOO_SMALL -> services.messages.send(player, "alliance-claim-too-small",
                     "min", String.valueOf(services.config.allianceMinMembers()));
@@ -319,6 +320,7 @@ public final class BlocSub implements SubCommand {
             case OK -> services.messages.send(player, "alliance-unclaim-success", "alliance", alliance.getName(),
                     "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()));
             case WILDERNESS -> services.messages.send(player, "unclaim-wilderness");
+            case HELD_BY_BATTLE -> services.messages.send(player, "battle-land-held");
             case WOULD_SPLIT -> services.messages.send(player, "alliance-unclaim-would-split",
                     "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()));
             default -> services.messages.send(player, "alliance-unclaim-not-ours");

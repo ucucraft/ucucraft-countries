@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.ucucraft.countries.Services;
+import com.ucucraft.countries.api.BattleService;
 import com.ucucraft.countries.api.ChunkPos;
 import com.ucucraft.countries.api.CountriesAPI;
 import com.ucucraft.countries.api.CountryView;
@@ -16,9 +17,13 @@ import com.ucucraft.countries.model.Country;
 public final class CountriesAPIImpl implements CountriesAPI {
 
     private final Services services;
+    private final BattleService battles;
+    private final LockServiceImpl locks;
 
     public CountriesAPIImpl(Services services) {
         this.services = services;
+        this.battles = new BattleServiceImpl(services);
+        this.locks = new LockServiceImpl(services);
     }
 
     private Optional<CountryView> wrap(Country country) {
@@ -159,6 +164,26 @@ public final class CountriesAPIImpl implements CountriesAPI {
     public String getRaidState(UUID countryId) {
         Country country = services.countries.getById(countryId);
         return country != null ? services.raids.state(country).id() : "closed";
+    }
+
+    @Override
+    public BattleService battles() {
+        return battles;
+    }
+
+    @Override
+    public com.ucucraft.countries.api.LockService locks() {
+        return locks;
+    }
+
+    @Override
+    public boolean isOpenFor(org.bukkit.entity.Player player, org.bukkit.Location location) {
+        return locks.open(player, location.getBlock());
+    }
+
+    @Override
+    public boolean isBattleZone(org.bukkit.Location location) {
+        return services.battles != null && services.battles.at(location) != null;
     }
 
     @Override

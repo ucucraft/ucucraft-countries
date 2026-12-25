@@ -216,6 +216,10 @@ public final class Menus implements Listener, MenuHost {
                 services.eraMessages.send(player, "vault-no-withdraw");
                 return;
             }
+            if (services.battles.spoils().sealed(country)) {
+                services.messages.send(player, "battle-vault-sealed");
+                return;
+            }
             CountryVault vault = services.vaults.get(country);
             ItemStack stack = slot >= 0 && slot < vault.size() ? vault.get(slot) : null;
             if (stack == null || !LiveMenuData.stackIcon(stack).key().equals(expected)) {

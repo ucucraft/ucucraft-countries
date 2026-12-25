@@ -151,7 +151,7 @@ raid:
   allow:
     break: true
     place: true
-    # Opening chests, barrels, furnaces and the like. A Thief's lockpick works regardless.
+    # Opening chests, barrels, furnaces and the like. A lockpick (UcucraftSkills) works regardless.
     containers: false
     # Off so a raider can't spill a chest by breaking it.
     break-containers: false
@@ -232,6 +232,99 @@ breach:
       B: BLAZE_POWDER
       I: IRON_BLOCK
       O: OBSIDIAN
+
+# Battles: a fight between two countries at war, over the defenders' homeland or one outpost, at an
+# hour both sides know. The attackers can't dig or build there; they climb in with siege ladders and
+# blast in with TNT and breach charges, and the damage stays. Full guide: docs/CONFIG.md#battles
+battle:
+  enabled: true
+  # A battle is arranged at least this long ahead, and at most max-ahead-days.
+  notice-hours: 24
+  max-ahead-days: 7
+  # The defenders' leader may answer once with another time: this soon after the battle was
+  # arranged, and at most within-hours earlier or later than the time proposed.
+  counter:
+    hours: 12
+    within-hours: 48
+  # It may start between these times in time-zone (empty for the server's own zone).
+  hours:
+    from: "18:00"
+    to: "23:00"
+  time-zone: Europe/Kyiv
+  # A country that was attacked in a battle can't be again for this long.
+  cooldown-hours: 72
+  # Both sides are reminded this many minutes before the start.
+  reminder-minutes: [60, 10, 1]
+  # Deaths (and logouts) in the zone each player may have before they are out.
+  lives: 3
+  # A side that hasn't come this long after the start has lost.
+  show-up-minutes: 15
+  # So has a side with nobody with lives left in the zone for this long.
+  empty-seconds: 120
+  # After this long the battle is a draw.
+  max-minutes: 180
+  # The zone is the land plus this many chunks around it, plus the camp. Outsiders are kept out.
+  zone-band-chunks: 2
+  # Whether attackers may open doors, gates and buttons on the land.
+  doors: false
+  # Whether staff may add other countries to a side.
+  allies: true
+  # One side may field at most this many times the other country's citizens; 0 for no limit.
+  max-side-ratio: 0
+  camp:
+    # The attackers' camp must stand this long before the start. A battle arranged at shorter
+    # notice gives them half the time there is.
+    hours-before: 24
+    # How far from the land, in chunks, the camp may be.
+    min-chunks: 2
+    max-chunks: 6
+    # Blocks the attackers must place in the camp's chunk; 0 for none.
+    min-blocks: 30
+    # The lowest rank that may place the camp banner.
+    rank: noble
+    # Without a camp in time, this share of the attackers' vault goes to the defenders.
+    forfeit-percent: 3
+    recipe:
+      shape: [" B ", "LCL"]
+      ingredients:
+        B: RED_BANNER
+        L: LEATHER
+        C: CAMPFIRE
+  ladder:
+    # Most blocks one siege ladder covers.
+    height: 12
+    recipe:
+      shape: ["LIL", "LLL", "LIL"]
+      ingredients:
+        L: LADDER
+        I: IRON_INGOT
+  # Per battle; 0 for no limit.
+  limits:
+    # Breach charges each side may light. The daily and per-raid limits don't count in a battle.
+    charges: 6
+    # TNT explosions that break blocks on each side's land; past that, TNT only hurts.
+    tnt: 128
+  flag:
+    # A white flag that ended a battle stands this long.
+    linger-minutes: 30
+  # The winner's leader takes items from the loser's vault, or sets some of the loser's land free.
+  prize:
+    # one: vault or land; both: vault and land.
+    choice: one
+    # Share of the items in the loser's vault.
+    vault-percent: 15
+    # At least this share of what the loser paid for its era. Of those materials, what the vault
+    # doesn't hold is a debt: it goes to the winner as soon as it is put into the vault.
+    floor-percent: 10
+    # Share of the loser's chunks, and the most there can be. Freed chunks become wilderness.
+    free-chunks-percent: 10
+    free-chunks-max: 8
+    # A side that outnumbered the other gets less: losers / winners, but at least this much.
+    min-scale: 0.25
+    # Time to choose. The loser's vault is sealed until then; after it, random stacks fill the share.
+    minutes: 10
+    # A debt unpaid for this long costs the loser one era.
+    debt-days: 7
 
 # Social rating: every player has one from 0 to max, starting at start. A country's rating is
 # the average of its citizens'. Raiding costs rating; time, defending and peace bring it back.

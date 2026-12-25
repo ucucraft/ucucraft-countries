@@ -99,6 +99,10 @@ public final class EraSub implements SubCommand {
             services.eraMessages.send(player, "era-max");
             return;
         }
+        if (services.battles.spoils().sealed(country)) {
+            services.messages.send(player, "battle-vault-sealed");
+            return;
+        }
         if (!services.eras.tryAdvance(country)) {
             services.eraMessages.send(player, "era-not-ready");
             return;

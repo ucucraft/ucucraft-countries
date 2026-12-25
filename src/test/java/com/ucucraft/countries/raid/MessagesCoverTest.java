@@ -15,11 +15,11 @@ import java.util.stream.Stream;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
-/** Every raid, rating and breach message the code sends exists in the bundled language file (buff type names aside). */
+/** Every raid, rating, breach and battle message the code sends exists in the bundled language file (buff type names aside). */
 class MessagesCoverTest {
 
     private static final Pattern KEY = Pattern.compile(
-            "\"((?:raid|intrusion|breach|rating)-[a-z-]+|admin-(?:raid|rating|breach)[a-z-]*|info-rating|help-ra[a-z]+)\"");
+            "\"((?:raid|intrusion|breach|rating|battle)-[a-z-]+|admin-(?:raid|rating|breach|battle)[a-z-]*|info-rating|help-ra[a-z]+)\"");
 
     @Test
     void everyKeyIsInEnglish() throws IOException {

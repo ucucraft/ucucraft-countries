@@ -25,7 +25,7 @@ public final class ClaimManager {
 
     public enum Result { OK, WORLD_DISABLED, ALREADY_OWNED, TAKEN, LIMIT_REACHED, NOT_ADJACENT, WILDERNESS, NOT_OWNER,
         OUTPOSTS_LOCKED, OUTPOSTS_FULL, OUTPOST_LIMIT, OUTPOST_TOO_CLOSE, ALLIANCE_TOO_SMALL, ALLIANCE_LIMIT,
-        ALLIANCE_NOT_ADJACENT, ALLIANCE_LAND_OFF, WOULD_SPLIT }
+        ALLIANCE_NOT_ADJACENT, ALLIANCE_LAND_OFF, WOULD_SPLIT, HELD_BY_BATTLE }
 
     private final PluginConfig config;
     private final ClaimStorage storage;
@@ -36,12 +36,18 @@ public final class ClaimManager {
     private final Map<UUID, Set<ChunkPos>> outposts = new LinkedHashMap<>();
     private final Map<ChunkPos, UUID> allianceOwners = new HashMap<>();
     private final Map<UUID, Set<ChunkPos>> byAlliance = new LinkedHashMap<>();
+    /** Chunks a battle holds: they can't be claimed or released until it is over. */
+    private java.util.function.Predicate<ChunkPos> held = pos -> false;
 
     public ClaimManager(PluginConfig config, ClaimStorage storage, EraRegistry eras, PathRegistry paths) {
         this.config = config;
         this.storage = storage;
         this.eras = eras;
         this.paths = paths;
+    }
+
+    public void setHeld(java.util.function.Predicate<ChunkPos> held) {
+        this.held = held;
     }
 
     public void load() {
@@ -199,6 +205,9 @@ public final class ClaimManager {
         if (owner != null || allianceOwners.containsKey(pos)) {
             return Result.TAKEN;
         }
+        if (held.test(pos)) {
+            return Result.HELD_BY_BATTLE;
+        }
         Outposts.Kind kind = config.claimRequireAdjacent() ? kindOf(country, pos) : Outposts.Kind.HOME;
         if (kind == Outposts.Kind.HOME) {
             if (count(country.getId()) >= limit(country)) {
@@ -246,6 +255,9 @@ public final class ClaimManager {
         }
         if (!owner.equals(country.getId())) {
             return Result.NOT_OWNER;
+        }
+        if (held.test(pos)) {
+            return Result.HELD_BY_BATTLE;
         }
         if (config.claimRequireAdjacent()) {
             Set<ChunkPos> part = isOutpost(country.getId(), pos) ? outpostsOf(country.getId()) : homeOf(country.getId());
@@ -300,6 +312,9 @@ public final class ClaimManager {
         }
         if (owners.containsKey(pos) || allianceOwners.containsKey(pos)) {
             return Result.TAKEN;
+        }
+        if (held.test(pos)) {
+            return Result.HELD_BY_BATTLE;
         }
         if (members.size() < config.allianceMinMembers()) {
             return Result.ALLIANCE_TOO_SMALL;

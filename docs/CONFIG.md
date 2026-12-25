@@ -454,6 +454,75 @@ breach:
 
 Admins hand charges out with `/country admin breach [player] [amount]`.
 
+## Battles
+
+A battle is a fight between two countries at war, over the defenders' homeland or one of their
+outposts, at an hour both sides know. `battle.enabled: false` turns battles off. The attackers' leader
+arranges it with `/ticket battle` (UcucraftTickets), and the defenders' leader may answer once with
+another time. Staff can arrange, move and stop battles with `/country admin battle`. The design is in
+[RAIDS_V2_PLAN.md](RAIDS_V2_PLAN.md).
+
+**Before.** Both sides are told at once and reminded before the start. The attackers place a **camp
+banner** in the wilderness near the land and build around it; no camp in time calls the battle off
+and costs them part of their vault. Peace calls it off too. The land and the camp can't be claimed
+or released, and neither country can disband.
+
+**The zone** is the land, a band around it and the camp. Land of other countries and alliances is
+left out. Only the two sides, and countries staff named as allies, may be inside; others are put
+back outside. Raid rules rest there: no intrusion alerts, restore, rating or open and closed land.
+
+**Fighting.** Attackers can't dig, build or open anything on the land. They climb with **siege
+ladders** (right-click a wall: a whole column goes up) and break in with TNT and breach charges, up
+to a cap. Containers never break or crack. Defenders build as usual. The damage stays. Deaths and
+logouts in the zone cost a life; out of lives, a player can't come back in. Attackers come back to
+life at their camp until the defenders break its banner, defenders on their land unless they have a bed.
+
+**The end.** A side loses when nobody of it with lives left has been in the zone for
+`empty-seconds`, when it never came, or when its leader places the **white flag** twice. The flag is
+handed out at the start and can't be dropped or stored; while the leader is offline, the
+highest-ranked citizen in the battle carries it. A restart pauses the battle.
+
+**The prize.** The winner's leader takes items from the loser's vault, or turns some of the loser's
+edge chunks into wilderness (`/country battle prize`, opened by itself after the battle). The loser's
+vault is sealed meanwhile. The vault share is never less than `floor-percent` of what the loser paid
+for its era; what the vault lacks of those materials becomes a debt, shown in `/country info`. A
+debt is paid from whatever the loser puts into its vault. Unpaid in time, it costs one era.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `battle.enabled` | `true` | Battles, their items and recipes. |
+| `battle.notice-hours`, `max-ahead-days` | `24`, `7` | How far ahead a battle is arranged. Staff aren't bound by it, nor by the hours, cooldown, grace or debt. |
+| `battle.counter.hours`, `within-hours` | `12`, `48` | How soon the defenders' leader must answer with another time, and how far from the first time it may be. It keeps the same rules as the first. |
+| `battle.hours.from`, `to`, `time-zone` | `18:00`, `23:00`, `Europe/Kyiv` | When a battle may start. |
+| `battle.cooldown-hours` | `72` | How long an attacked country is left alone. |
+| `battle.reminder-minutes` | `[60, 10, 1]` | Reminders before the start. |
+| `battle.lives` | `3` | Lives per player. |
+| `battle.show-up-minutes`, `empty-seconds`, `max-minutes` | `15`, `120`, `180` | A side that never came, a side that left, and the time limit, which is a draw. |
+| `battle.zone-band-chunks` | `2` | Chunks around the land that belong to the zone. |
+| `battle.doors` | `false` | Whether attackers may use doors, gates and buttons. |
+| `battle.allies` | `true` | Whether staff may add other countries to a side. |
+| `battle.max-side-ratio` | `0` | Most fighters of a side, as a multiple of the other country's citizens. `0` for no limit. |
+| `battle.camp.hours-before` | `24` | When the camp must stand. At shorter notice, half the time there is. |
+| `battle.camp.min-chunks`, `max-chunks` | `2`, `6` | Distance from the land. |
+| `battle.camp.min-blocks` | `30` | Blocks the attackers must place in the camp's chunk. |
+| `battle.camp.rank` | `noble` | Lowest rank that may place the banner. |
+| `battle.camp.forfeit-percent` | `3` | Share of the attackers' vault paid when there is no camp. |
+| `battle.ladder.height` | `12` | Blocks one siege ladder covers. |
+| `battle.camp.recipe`, `ladder.recipe` | see the file | Shaped recipes. |
+| `battle.limits.charges` | `6` | Breach charges per side. The raid and daily limits don't count here. |
+| `battle.limits.tnt` | `128` | TNT explosions that break blocks on each side's land. |
+| `battle.flag.linger-minutes` | `30` | How long a placed white flag stands. |
+| `battle.prize.choice` | `one` | `one`: vault or land. `both`: vault and land. |
+| `battle.prize.vault-percent`, `floor-percent` | `15`, `10` | The vault share and its floor. |
+| `battle.prize.free-chunks-percent`, `free-chunks-max` | `10`, `8` | Chunks the winner may free. The loser always keeps one. |
+| `battle.prize.min-scale` | `0.25` | A winner who fielded more players gets losers ÷ winners of the prize, at least this much. If the losers never came, all their citizens count. |
+| `battle.prize.minutes` | `10` | Time to choose; then random stacks fill the vault share. |
+| `battle.prize.debt-days` | `7` | Time to pay a debt. |
+
+Staff commands (`ucucraft.countries.admin.raids`): `/country admin battle create <attacker> vs <defender>
+<minutes> [homeland|outpost1]`, `list`, `start <id>`, `stop <id>`, `move <id> <minutes>`, `nocamp <id>`
+(no camp needed), `ally <id> <attack|defend> <country>`, `give <player> <camp|ladder> [amount]`.
+
 ## Social rating
 
 Every player has a rating from 0 to `max`, starting at `start`. A country's rating is the
@@ -610,6 +679,7 @@ distance, controls, interruption rules, sounds, colours) live in `ui.yml`. Their
 | `alliances.yml` | Named alliances: name, founding country, creation time and member country ids. |
 | `vaults.yml` | Vault contents per country id. |
 | `ratings.yml` | Each player's rating and the time its daily growth counts from; when each pair of countries last signed a treaty. Saved every 5 minutes and on shutdown. |
+| `battles.yml` | Planned and running battles, prizes being chosen, debts, what each country paid for its era, and white flags still standing. Saved on every change and each minute during a battle. |
 | `restore.yml` | Raid damage waiting to be restored. Saved every 5 minutes and on shutdown; pending blocks get a restore time on the next start. |
 
 The first three are written on every relevant change and on shutdown, so editing them by hand is

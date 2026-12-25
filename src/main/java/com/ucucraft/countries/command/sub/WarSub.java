@@ -2,9 +2,13 @@ package com.ucucraft.countries.command.sub;
 
 import java.util.List;
 
+import net.kyori.adventure.text.Component;
+
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import com.ucucraft.countries.Services;
+import com.ucucraft.countries.api.LeaderCheck;
 import com.ucucraft.countries.command.NameArgs;
 import com.ucucraft.countries.command.SubCommand;
 import com.ucucraft.countries.manager.DiplomacyManager.Kind;
@@ -59,6 +63,15 @@ public final class WarSub implements SubCommand {
         if (own.isAllied(target.getId())) {
             services.messages.send(player, "war-allied", "country", target.getName());
             return;
+        }
+        if (services.battles.settings().enabled()) {
+            // War is where battles come from, so its leader has to be within reach.
+            LeaderCheck check = Bukkit.getServicesManager().load(LeaderCheck.class);
+            Component missing = check != null ? check.missing(player) : null;
+            if (missing != null) {
+                player.sendMessage(missing);
+                return;
+            }
         }
         services.diplomacy.take(own.getId(), Kind.PEACE, target.getId());
         services.diplomacy.take(target.getId(), Kind.PEACE, own.getId());

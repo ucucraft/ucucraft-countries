@@ -1,6 +1,7 @@
 # Raids v2 and battles: plan
 
-Status: step 1 (section 1.1–1.4) built; the rest is design. Builds on [RAIDS_PLAN.md](RAIDS_PLAN.md) (open and closed land,
+Status: all five steps of the build order (section 4) are built. Battles (`battle.enabled`) and lockpicks
+(`thief.lockpick.enabled` in UcucraftSkills) are on by default. Builds on [RAIDS_PLAN.md](RAIDS_PLAN.md) (open and closed land,
 breach charge, rating, restore), which stays as it is unless a section below changes it.
 
 Today a raid costs the defenders almost nothing (restore puts every block back) and gives the
@@ -95,13 +96,16 @@ under `thief.lockpick.untrained`.
 Other rules:
 
 - One container can be picked once per raid, by anyone.
-- The loud sound stays for everyone. A non-Thief also sets off an alert with coordinates
-  ("someone is picking a lock near x, z"). A Thief's silent level hides the coordinates.
-- Lockpicking is off during battles (`battle.lockpick: false`).
+- The loud sound stays for everyone (the Quiet Picks skill silences it), and every try sets off an
+  alert with coordinates ("someone is picking a lock near x, z"), at most once a minute per lock. A
+  Thief with the Ghost skill hides the coordinates.
+- The pick is in the lock during the try, so logging out doesn't save it. An answer takes at most
+  15 seconds. Shulker boxes and bundles are never offered. Own and allied chests just open.
+- Lockpicking is off during battles.
 - Picking costs rating like a broken block (−0.1, under the same per-raid cap).
 
-Code: Skills keeps the minigame and the menu. Countries exposes `isOpenFor(player, location)` in
-its API so Skills can ask whether the land is open, instead of counting citizens in the chunk.
+Code: Skills keeps the minigame and the menu. Countries exposes `isOpenFor(player, location)` and a
+`LockService` in its API: whether the land is open, once per raid, the alert and the rating.
 
 ### 1.6 What the raider gets, summed up
 

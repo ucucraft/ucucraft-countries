@@ -14,17 +14,18 @@ import org.bukkit.entity.Player;
 /**
  * One boss bar per player while a raid touches them: defenders see how many intruders are on
  * their land, raiders see whose land they are in and, once no defender is near, how long it
- * stays open. Bars are created, updated and hidden from {@link RaidManager#tick()}.
+ * stays open. Bars are created, updated and hidden from {@link RaidManager#tick()}; battles keep
+ * their own set.
  */
-final class RaidBars {
+public final class RaidBars {
 
-    record View(Component title, BossBar.Color color, float progress) {
+    public record View(Component title, BossBar.Color color, float progress) {
     }
 
     private final Map<UUID, BossBar> bars = new HashMap<>();
 
     /** Shows each player's view, updates bars that already show, and hides the rest. */
-    void show(Map<UUID, View> views) {
+    public void show(Map<UUID, View> views) {
         Set<UUID> gone = new HashSet<>(bars.keySet());
         views.forEach((id, view) -> {
             Player player = Bukkit.getPlayer(id);
@@ -57,7 +58,7 @@ final class RaidBars {
         }
     }
 
-    void clear() {
+    public void clear() {
         for (UUID id : Set.copyOf(bars.keySet())) {
             hide(id);
         }

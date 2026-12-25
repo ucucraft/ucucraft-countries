@@ -54,6 +54,9 @@ import com.ucucraft.countries.model.Country;
  */
 public final class BreachCharge implements Listener {
 
+    /** Marks a charge lit in a battle: it only harms the land fought over. */
+    private static final String BATTLE_TARGET = "battle";
+
     private final Services services;
     private final NamespacedKey itemKey;
     private final NamespacedKey placerKey;
@@ -211,6 +214,19 @@ public final class BreachCharge implements Listener {
             return;
         }
         Block block = event.getBlockPlaced();
+        com.ucucraft.countries.battle.Battle battle = services.battles.at(block.getLocation());
+        if (battle != null) {
+            com.ucucraft.countries.battle.Side fights = services.battles.sideOf(battle, player.getUniqueId());
+            if (fights == null || services.battles.livesOf(battle, fights, player.getUniqueId()) <= 0) {
+                services.messages.send(player, "battle-no-fight");
+            } else if (!services.battles.useCharge(battle, fights)) {
+                services.messages.send(player, "battle-limit-charges",
+                        "cap", String.valueOf(services.battles.settings().charges()));
+            } else {
+                light(player, block, event.getHand(), BATTLE_TARGET);
+            }
+            return;
+        }
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
         Country owner = ownerId != null ? services.countries.getById(ownerId) : null;
         var alliance = ownerId != null ? null
@@ -248,10 +264,15 @@ public final class BreachCharge implements Listener {
         if (foreign) {
             services.raids.chargeLit(owner, side);
         }
+        light(player, block, event.getHand(), !capped ? "*" : foreign ? owner.getId().toString() : null);
+    }
+
+    /** Takes one charge from the hand and sets it off at the block. */
+    private void light(Player player, Block block, org.bukkit.inventory.EquipmentSlot slot, String target) {
         if (player.getGameMode() != GameMode.CREATIVE) {
-            ItemStack hand = player.getInventory().getItem(event.getHand());
+            ItemStack hand = player.getInventory().getItem(slot);
             hand.setAmount(hand.getAmount() - 1);
-            player.getInventory().setItem(event.getHand(), hand.getAmount() > 0 ? hand : null);
+            player.getInventory().setItem(slot, hand.getAmount() > 0 ? hand : null);
         }
         Location at = block.getLocation().add(0.5, 0, 0.5);
         RaidSettings.Breach b = settings();
@@ -262,11 +283,8 @@ public final class BreachCharge implements Listener {
             tnt.setSource(player);
             tnt.getPersistentDataContainer().set(itemKey, PersistentDataType.BYTE, (byte) 1);
             tnt.getPersistentDataContainer().set(placerKey, PersistentDataType.STRING, player.getUniqueId().toString());
-            if (foreign) {
-                tnt.getPersistentDataContainer().set(targetKey, PersistentDataType.STRING, owner.getId().toString());
-            }
-            if (!capped) {
-                tnt.getPersistentDataContainer().set(targetKey, PersistentDataType.STRING, "*");
+            if (target != null) {
+                tnt.getPersistentDataContainer().set(targetKey, PersistentDataType.STRING, target);
             }
         });
         block.getWorld().playSound(at, Sound.ENTITY_TNT_PRIMED, 1.2f, 0.8f);
@@ -297,7 +315,8 @@ public final class BreachCharge implements Listener {
         for (Iterator<Block> it = event.blockList().iterator(); it.hasNext(); ) {
             Block block = it.next();
             // Containers never break; they may crack below.
-            if (b.immune().contains(block.getType()) || block.getState(false) instanceof Container) {
+            if (b.immune().contains(block.getType()) || block.getState(false) instanceof Container
+                    || services.battles.isCampBanner(block)) {
                 it.remove();
                 continue;
             }
@@ -348,6 +367,15 @@ public final class BreachCharge implements Listener {
 
     private Land land(Block block, UUID placer, UUID side, String target, Map<UUID, Boolean> withinCap) {
         ChunkPos pos = ChunkPos.of(block.getLocation());
+        com.ucucraft.countries.battle.Battle battle = services.battles.at(pos);
+        if (battle != null && battle.land.contains(pos)) {
+            // No restore, cracked chests or rating in a battle: it breaks what it reaches.
+            return Land.FREE;
+        }
+        com.ucucraft.countries.battle.Battle camp = services.battles.campAt(pos);
+        if (camp != null && !camp.running() || BATTLE_TARGET.equals(target) && services.claims.ownerOf(pos) != null) {
+            return Land.OFF;
+        }
         if (services.claims.allianceOf(pos) != null) {
             // Alliance land is common land: no one raids it.
             return Land.OFF;

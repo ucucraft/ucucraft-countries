@@ -164,6 +164,10 @@ public final class EraRegistry {
         return Material.BOOKSHELF;
     }
 
+    com.ucucraft.countries.vault.CountryVault vaultOf(com.ucucraft.countries.model.Country country) {
+        return vaults.get(country);
+    }
+
     void saveVaults() {
         vaults.save();
     }

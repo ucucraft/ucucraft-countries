@@ -43,6 +43,7 @@ public final class UnclaimSub implements SubCommand {
                     "country", Claims.ownerName(services, services.claims.ownerOf(pos)));
             case WOULD_SPLIT -> services.messages.send(player, "unclaim-would-split",
                     "x", String.valueOf(pos.x()), "z", String.valueOf(pos.z()));
+            case HELD_BY_BATTLE -> services.messages.send(player, "battle-land-held");
             default -> services.messages.send(player, "claim-failed");
         }
     }

@@ -36,7 +36,10 @@ public final class Services {
     public com.ucucraft.countries.rating.RatingManager ratings;
     public com.ucucraft.countries.relic.RelicManager relics;
     public com.ucucraft.countries.raid.BreachCharge breach;
+    public com.ucucraft.countries.claim.ClaimProtectionListener protection;
     public com.ucucraft.countries.alliance.AllianceManager alliances;
+    /** Arranged battles; set during enable, before listeners register. */
+    public com.ucucraft.countries.battle.BattleManager battles;
     /** Era buildings: the room check, staff tickets and approvals. */
     public com.ucucraft.countries.era.building.BuildingService buildings;
 

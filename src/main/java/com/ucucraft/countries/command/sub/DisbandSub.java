@@ -30,6 +30,10 @@ public final class DisbandSub implements SubCommand {
             services.messages.send(player, "not-leader");
             return;
         }
+        if (services.battles.of(country) != null || services.battles.spoils().settling(country)) {
+            services.messages.send(player, "battle-no-disband");
+            return;
+        }
         String name = country.getName();
         services.diplomacy.removeAllInvolving(country.getId());
         services.vaults.remove(country);

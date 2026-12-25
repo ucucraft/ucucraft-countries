@@ -72,6 +72,7 @@ public final class InfoSub implements SubCommand {
         }
         services.messages.sendRaw(player, "info-wars",
                 "wars", Diplo.names(services, country.getWars()));
+        services.battles.spoils().describeDebts(country, (key, args2) -> services.messages.sendRaw(player, key, args2));
         if (services.ratings.enabled()) {
             services.messages.sendRaw(player, "info-rating",
                     "rating", String.valueOf(Math.round(services.ratings.country(country))),

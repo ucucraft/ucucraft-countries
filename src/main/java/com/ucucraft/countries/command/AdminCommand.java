@@ -24,9 +24,11 @@ public final class AdminCommand implements TabExecutor {
 
 
     private final Services services;
+    private final BattleAdmin battle;
 
     public AdminCommand(Services services) {
         this.services = services;
+        this.battle = new BattleAdmin(services);
     }
 
     @Override
@@ -50,6 +52,7 @@ public final class AdminCommand implements TabExecutor {
             case "grace" -> grace(sender, args);
             case "shield" -> shield(sender, args);
             case "breach" -> breach(sender, args);
+            case "battle" -> battle.run(sender, args);
             default -> services.eraMessages.send(sender, "admin-usage");
         }
         return true;
@@ -147,6 +150,7 @@ public final class AdminCommand implements TabExecutor {
             return;
         }
         target.setEraIndex(era.getIndex());
+        services.battles.spoils().eraPaid(target, null);
         target.setActiveEraMinutes(0);
         target.setEraSince(System.currentTimeMillis());
         services.countries.save();
@@ -469,6 +473,8 @@ public final class AdminCommand implements TabExecutor {
         services.raids.settings(com.ucucraft.countries.raid.RaidSettings.parse(
                 services.plugin.getConfig(), services.plugin.getLogger()));
         services.breach.registerRecipe();
+        services.battles.settings(com.ucucraft.countries.battle.BattleSettings.parse(
+                services.plugin.getConfig(), services.plugin.getLogger()));
         if (services.menus != null) {
             services.menus.reload();
         }
@@ -481,7 +487,10 @@ public final class AdminCommand implements TabExecutor {
         if (args.length == 1) {
             String typed = args[0].toLowerCase();
             return List.of("complete", "revoke", "setera", "setleader", "setpath", "setpick", "pathinfo", "reload", "uitest",
-                    "rating", "grace", "shield", "breach").stream().filter(s -> s.startsWith(typed)).toList();
+                    "rating", "grace", "shield", "breach", "battle").stream().filter(s -> s.startsWith(typed)).toList();
+        }
+        if ("battle".equalsIgnoreCase(args[0])) {
+            return battle.complete(args);
         }
         if (args.length == 2 && ("rating".equalsIgnoreCase(args[0]) || "breach".equalsIgnoreCase(args[0]))) {
             return null;

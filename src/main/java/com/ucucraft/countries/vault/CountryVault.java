@@ -40,6 +40,19 @@ public final class CountryVault {
         return moved;
     }
 
+    /** The same into another vault. */
+    public int transferTo(int slot, int limit, CountryVault destination) {
+        ItemStack stored = contents[slot];
+        if (stored == null || limit <= 0) return 0;
+        int amount = Math.min(limit, stored.getAmount());
+        ItemStack copy = stored.clone();
+        copy.setAmount(amount);
+        int moved = amount - destination.add(copy);
+        if (moved == stored.getAmount()) contents[slot] = null;
+        else stored.setAmount(stored.getAmount() - moved);
+        return moved;
+    }
+
     public int count(Material material) {
         int total = 0;
         for (ItemStack stack : contents) {

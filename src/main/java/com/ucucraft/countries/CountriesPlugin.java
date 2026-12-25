@@ -60,6 +60,7 @@ public final class CountriesPlugin extends JavaPlugin {
     private RestoreJournal journal;
     private BreachCharge breach;
     private com.ucucraft.countries.raid.RaidManager raids;
+    private com.ucucraft.countries.battle.BattleManager battles;
 
     @Override
     public void onEnable() {
@@ -143,10 +144,20 @@ public final class CountriesPlugin extends JavaPlugin {
         services.breach = new BreachCharge(services);
         services.breach.registerRecipe();
         breach = services.breach;
+        services.battles = new com.ucucraft.countries.battle.BattleManager(services,
+                com.ucucraft.countries.battle.BattleSettings.parse(getConfig(), getLogger()));
+        services.battles.load();
+        battles = services.battles;
+        claims.setHeld(battles::holds);
+        services.eras.setBattleHooks(battles.spoils()::sealed, battles.spoils()::eraPaid);
         getServer().getPluginManager().registerEvents(afk, this);
         getServer().getPluginManager().registerEvents(services.breach, this);
+        getServer().getPluginManager().registerEvents(new com.ucucraft.countries.battle.BattleListener(services), this);
+        getServer().getPluginManager().registerEvents(services.battles.spoils().menu(), this);
         RaidManager raids = services.raids;
         getServer().getScheduler().runTaskTimer(this, raids::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, services.battles::tick, 20L, 10L);
+        getServer().getScheduler().runTaskTimer(this, services.battles::saveRunning, 1200L, 1200L);
         getServer().getScheduler().runTaskTimer(this, () -> journal.tick(raids.settings().restorePerTick()), 40L, 1L);
         getServer().getScheduler().runTaskTimer(this, () -> {
             ratings.save();
@@ -166,7 +177,8 @@ public final class CountriesPlugin extends JavaPlugin {
         getServer().getServicesManager().register(ShipEraAccess.class, shipGate, this, ServicePriority.Normal);
         getServer().getPluginManager().registerEvents(shipGate, this);
         getServer().getPluginManager().registerEvents(new EraGateListener(services), this);
-        getServer().getPluginManager().registerEvents(new ClaimProtectionListener(services), this);
+        services.protection = new ClaimProtectionListener(services);
+        getServer().getPluginManager().registerEvents(services.protection, this);
 
         if (paths.enabled()) {
             getServer().getPluginManager().registerEvents(new PathCombatListener(paths, countries), this);
@@ -252,6 +264,9 @@ public final class CountriesPlugin extends JavaPlugin {
     public void onDisable() {
         if (raids != null) {
             raids.shutdown();
+        }
+        if (battles != null) {
+            battles.shutdown();
         }
         if (menus != null) {
             menus.shutdown();

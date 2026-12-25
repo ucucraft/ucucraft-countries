@@ -69,6 +69,7 @@ public final class ClaimSub implements SubCommand {
                     "country", Claims.landName(services, pos));
             case LIMIT_REACHED -> services.messages.send(player, "claim-limit-reached",
                     "limit", Claims.limitText(services, services.claims.limit(country)));
+            case HELD_BY_BATTLE -> services.messages.send(player, "battle-land-held");
             case NOT_ADJACENT -> services.messages.send(player, "claim-not-adjacent");
             default -> services.messages.send(player, "claim-failed");
         }

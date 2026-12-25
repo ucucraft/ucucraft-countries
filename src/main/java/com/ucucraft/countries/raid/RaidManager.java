@@ -13,6 +13,8 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
@@ -39,6 +41,8 @@ public final class RaidManager {
     public static final String BYPASS_PERMISSION = "ucucraft.countries.admin.bypassclaim";
     /** A breach on closed land keeps the raid going at least this long, even with no linger. */
     private static final long MIN_BREACH_WINDOW = 60_000L;
+    /** The owners hear about tries on the same lock at most this often. */
+    private static final long LOCK_ALERT_COOLDOWN = 60_000L;
 
     private final Services services;
     private final AfkTracker afk;
@@ -70,6 +74,8 @@ public final class RaidManager {
         final Map<UUID, Integer> charges = new HashMap<>();
         /** Containers cracked this raid, by "world:x:y:z". */
         final Set<String> cracked = new HashSet<>();
+        /** Containers whose lock was picked this raid, by the same key. */
+        final Set<String> picked = new HashSet<>();
     }
 
     static final class Intrusion {
@@ -259,7 +265,62 @@ public final class RaidManager {
     /** True the first time this raid that a charge reaches this container. */
     public boolean crack(Country owner, Block block) {
         Session s = touch(owner);
-        return s.cracked.add(block.getWorld().getName() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ());
+        return s.cracked.add(key(block));
+    }
+
+    private static String key(Block block) {
+        return block.getWorld().getName() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ();
+    }
+
+    /** The container's key, or the keys of both halves of a double chest. */
+    private static List<String> keys(Block container) {
+        if (container.getState(false) instanceof Chest chest
+                && chest.getInventory().getHolder(false) instanceof DoubleChest both
+                && both.getLeftSide(false) instanceof Chest left && both.getRightSide(false) instanceof Chest right) {
+            return List.of(key(left.getBlock()), key(right.getBlock()));
+        }
+        return List.of(key(container));
+    }
+
+    /** True when this container's lock was already picked in the current raid. */
+    public boolean lockPicked(Country owner, Block container) {
+        Session s = sessions.get(owner.getId());
+        return s != null && s.active && keys(container).stream().anyMatch(s.picked::contains);
+    }
+
+    /** An outsider starts on a container's lock: the raid begins and the owners hear where. */
+    public void lockTried(Player raider, Country owner, Block container, boolean hidden) {
+        Session s = session(owner);
+        if (!s.active) {
+            begin(s);
+        }
+        // The lock warning takes the place of the general one.
+        intrusions.computeIfAbsent(owner.getId(), k -> new HashMap<>())
+                .computeIfAbsent(raider.getUniqueId(), k -> new Intrusion(System.currentTimeMillis(), 0, false)).alerted = true;
+        String cooldown = owner.getId() + ":lock:" + keys(container).get(0);
+        long now = System.currentTimeMillis();
+        if (alertCooldowns.getOrDefault(cooldown, 0L) > now) {
+            return;
+        }
+        alertCooldowns.put(cooldown, now + LOCK_ALERT_COOLDOWN);
+        alertMembers(owner, hidden ? "intrusion-lock-hidden" : "intrusion-lock", "country", owner.getName(),
+                "x", String.valueOf(container.getX()), "z", String.valueOf(container.getZ()));
+    }
+
+    /** A lock gave way: rating like a broken block. False when it was already picked this raid. */
+    public boolean pickLock(Player raider, Country owner, Block container) {
+        if (lockPicked(owner, container)) {
+            return false;
+        }
+        Session s = session(owner);
+        if (!s.active) {
+            begin(s);
+        }
+        s.picked.addAll(keys(container));
+        s.raided = true;
+        endOwnGrace(raider.getUniqueId());
+        loseForRaid(raider.getUniqueId(), owner, s, ratings.settings().blockLoss(), ratings.settings().blockLossCap());
+        return true;
     }
 
     private Session touch(Country owner) {
@@ -301,7 +362,7 @@ public final class RaidManager {
 
     /** A player died on claimed land: rating for defending, or for killing a defender. */
     public void killed(Player victim, Player killer) {
-        if (killer == null || killer.equals(victim)) {
+        if (killer == null || killer.equals(victim) || services.battles.at(victim.getLocation()) != null) {
             return;
         }
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(victim.getLocation()));
@@ -371,6 +432,10 @@ public final class RaidManager {
                 }
             }
             if (p.getGameMode() == GameMode.SPECTATOR || p.hasPermission(BYPASS_PERMISSION)) {
+                continue;
+            }
+            if (services.battles.at(p.getLocation()) != null) {
+                // Raid rules rest inside a battle's zone.
                 continue;
             }
             UUID ownerId = services.claims.ownerOf(ChunkPos.of(p.getLocation()));
@@ -500,6 +565,7 @@ public final class RaidManager {
         s.lost.clear();
         s.charges.clear();
         s.cracked.clear();
+        s.picked.clear();
     }
 
     private void end(Country country, Session s, long now) {

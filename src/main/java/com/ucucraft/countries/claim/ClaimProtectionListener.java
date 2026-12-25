@@ -96,27 +96,55 @@ public final class ClaimProtectionListener implements Listener {
         return services.claims.ownerOf(pos) != null || services.claims.allianceOf(pos) != null;
     }
 
-    /** True when the outsider is stopped; open land lets raiders through within the allow switches. */
-    private boolean blocked(Player player, Block block, RaidAction action) {
+    /** Why an outsider is stopped: a message key and its placeholders. */
+    private record Denial(String key, String... placeholders) {
+    }
+
+    /** What stops this player here, or null; open land lets raiders through within the allow switches. */
+    private Denial denial(Player player, Block block, RaidAction action) {
         ChunkPos pos = ChunkPos.of(block.getLocation());
+        if (services.config.claimProtectionEnabled() && !player.hasPermission(BYPASS_PERMISSION)) {
+            switch (services.battles.verdict(player, block, action)) {
+                case ALLOW -> {
+                    return null;
+                }
+                case DENY -> {
+                    return new Denial(services.battles.denyKey(player, block));
+                }
+                case NONE -> { }
+            }
+        }
         com.ucucraft.countries.alliance.Alliance alliance = foreignAlliance(player, pos);
         if (alliance != null) {
-            notifyKey(player, "claim-protected-alliance", "alliance", alliance.getName());
-            return true;
+            return new Denial("claim-protected-alliance", "alliance", alliance.getName());
         }
         Country owner = restrictedOwner(player, pos);
         if (owner == null || allyAllowed(player, owner, action) || services.raids.permits(player, owner, action)) {
-            return false;
+            return null;
         }
-        notify(player, owner, services.raids.denyKey(player, owner, action));
-        return true;
+        return new Denial(services.raids.denyKey(player, owner, action), "country", owner.getName());
+    }
+
+    /** True when the outsider is stopped; tells them why. */
+    private boolean blocked(Player player, Block block, RaidAction action) {
+        Denial denial = denial(player, block, action);
+        if (denial != null) {
+            notifyKey(player, denial.key(), denial.placeholders());
+        }
+        return denial != null;
+    }
+
+    /** True when this container won't open for the player, without telling them. */
+    public boolean locked(Player player, Block container) {
+        return services.config.claimProtectionContainers() && denial(player, container, RaidAction.CONTAINER) != null;
     }
 
     /** The outsider owner of the block's land when the action went through as a raid, else null. */
     private Country raided(Player player, Block block, RaidAction action) {
         UUID ownerId = services.claims.ownerOf(ChunkPos.of(block.getLocation()));
         Country owner = ownerId != null ? services.countries.getById(ownerId) : null;
-        return owner == null || services.raids.exempt(player, owner) || allyAllowed(player, owner, action) ? null : owner;
+        return owner == null || services.battles.at(block.getLocation()) != null || services.raids.exempt(player, owner)
+                || allyAllowed(player, owner, action) ? null : owner;
     }
 
     private void notify(Player player, Country owner, String key) {
@@ -235,7 +263,17 @@ public final class ClaimProtectionListener implements Listener {
         if (!services.config.claimProtectionExplosions() || services.breach.isChargeEntity(event.getEntity())) {
             return;
         }
-        event.blockList().removeIf(this::spared);
+        spare(event.blockList(), event.getEntity() instanceof org.bukkit.entity.TNTPrimed
+                || event.getEntity() instanceof org.bukkit.entity.minecart.ExplosiveMinecart);
+    }
+
+    /** Battles decide about the blocks they cover, claims about the rest. */
+    private void spare(List<Block> blocks, boolean tnt) {
+        var battle = services.battles.blast(tnt);
+        blocks.removeIf(block -> {
+            Boolean spared = battle.spares(block);
+            return spared != null ? spared : spared(block);
+        });
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -243,7 +281,7 @@ public final class ClaimProtectionListener implements Listener {
         if (!services.config.claimProtectionExplosions()) {
             return;
         }
-        event.blockList().removeIf(this::spared);
+        spare(event.blockList(), false);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -421,6 +459,14 @@ public final class ClaimProtectionListener implements Listener {
         ChunkPos pos = ChunkPos.of(defender.getLocation());
         UUID ownerId = services.claims.ownerOf(pos);
         if (defender.hasPermission(BYPASS_PERMISSION) || attacker.hasPermission(BYPASS_PERMISSION)) {
+            return;
+        }
+        com.ucucraft.countries.battle.Battle battle = services.battles.at(defender.getLocation());
+        if (battle != null) {
+            if (!services.battles.mayFight(battle, attacker, defender)) {
+                event.setCancelled(true);
+                notifyKey(attacker, "battle-no-fight");
+            }
             return;
         }
         if (ownerId == null) {
