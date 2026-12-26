@@ -20,6 +20,12 @@ vault-stock-limit: "Запас «{resource}» у цю епоху вміщує д
 era-req-choice: "Покладіть будь-що одне з цього: {items}"
 era-req-resource: "Ресурси: {items}"
 era-req-statistic: "{statistic} {target} <gray>({progress})"
+# Власні речення для вимог-статистик: era-stat-<статистика> або era-stat-<статистика>-<моб чи матеріал>.
+era-stat-animals_bred: "Розведіть тварин <gray>({progress})"
+era-stat-mob_kills: "Убийте мобів <gray>({progress})"
+era-stat-fish_caught: "Зловіть риби <gray>({progress})"
+era-stat-kill_entity: "Убийте: {target} <gray>({progress})"
+era-stat-kill_entity-creeper: "Убийте кріперів <gray>({progress})"
 era-req-time: "Проведіть {hours} год у цій епосі <gray>({progress})"
 era-req-members: "Досягніть {amount} громадян <gray>({progress})"
 era-req-admin: "{task} <gray>(затверджує адміністратор)"

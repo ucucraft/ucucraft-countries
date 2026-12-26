@@ -1,5 +1,6 @@
 package com.ucucraft.countries.era.requirement;
 
+import java.util.Locale;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -8,6 +9,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.entity.EntityType;
 
+import com.ucucraft.countries.config.Messages;
 import com.ucucraft.countries.model.Country;
 
 public final class StatisticRequirement implements Requirement {
@@ -70,6 +72,15 @@ public final class StatisticRequirement implements Requirement {
     @Override
     public String descriptionKey() {
         return "era-req-statistic";
+    }
+
+    /** Its own sentence when the language file has one ("Kill creepers"), or the statistic's bare name. */
+    @Override
+    public String describe(Messages lang, Country country) {
+        String key = "era-stat-" + statistic.name().toLowerCase(Locale.ROOT);
+        String own = key + "-" + (material != null ? material.name() : entity != null ? entity.name() : "").toLowerCase(Locale.ROOT);
+        String found = lang.has(own) ? own : lang.has(key) ? key : descriptionKey();
+        return lang.text(found, placeholders(country));
     }
 
     @Override

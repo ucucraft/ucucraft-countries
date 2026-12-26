@@ -56,7 +56,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 class ScreensTest {
 
     static final UiConfig CONFIG = UiConfig.defaults();
-    static final YamlConfiguration LANG = loadLang();
+    static final YamlConfiguration LANG = loadLang("en");
+    static final YamlConfiguration UKRAINIAN = loadLang("uk");
     static final Set<String> MISSING = new TreeSet<>();
     static final Set<String> TAGGED_RAW = new TreeSet<>();
     static final File PREVIEWS = new File(System.getProperty("ui.previewDir", "build/ui-previews"));
@@ -119,9 +120,9 @@ class ScreensTest {
 
     // ---- plumbing ----
 
-    private static YamlConfiguration loadLang() {
-        try (var in = ScreensTest.class.getClassLoader().getResourceAsStream("lang/en.yml")) {
-            assertNotNull(in, "lang/en.yml not on the test class path");
+    private static YamlConfiguration loadLang(String language) {
+        try (var in = ScreensTest.class.getClassLoader().getResourceAsStream("lang/" + language + ".yml")) {
+            assertNotNull(in, "lang/" + language + ".yml not on the test class path");
             return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -129,7 +130,11 @@ class ScreensTest {
     }
 
     static String text(String key, String... placeholders) {
-        String value = LANG.getString(key);
+        return text(LANG, key, placeholders);
+    }
+
+    static String text(YamlConfiguration lang, String key, String... placeholders) {
+        String value = lang.getString(key);
         if (value == null) {
             MISSING.add(key);
             value = key;
@@ -153,6 +158,18 @@ class ScreensTest {
                 TAGGED_RAW.add(key);
             }
             return value;
+        }
+    };
+
+    static final MenuContext.Lang UKRAINIAN_ADAPTER = new MenuContext.Lang() {
+        @Override
+        public Component t(String key, String... placeholders) {
+            return MiniMessage.miniMessage().deserialize(text(UKRAINIAN, key, placeholders));
+        }
+
+        @Override
+        public String raw(String key, String... placeholders) {
+            return text(UKRAINIAN, key, placeholders);
         }
     };
 
@@ -188,8 +205,12 @@ class ScreensTest {
         final UiSession session;
 
         Run(Fixture.Kind kind, Named screen) {
+            this(kind, screen, LANG_ADAPTER);
+        }
+
+        Run(Fixture.Kind kind, Named screen, MenuContext.Lang lang) {
             data = new Fixture(kind);
-            context = new MenuContext(Fixture.VIEWER, data, actions, LANG_ADAPTER, new Kit(CONFIG.theme()), HallScreen::new);
+            context = new MenuContext(Fixture.VIEWER, data, actions, lang, new Kit(CONFIG.theme()), HallScreen::new);
             session = new UiSession(CONFIG, host, UiSession.Texts.english());
             assertTrue(session.open(new HallScreen(context)));
             session.anchored();
@@ -242,6 +263,37 @@ class ScreensTest {
         assertEquals(run.frame().ops().size(), run.host.live());
         writePreview(name, run.frame());
         compareGolden(name, run.frame());
+    }
+
+    /** Ukrainian runs longer than English: nothing may spill over, and no line may lose its end. */
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("cases")
+    void ukrainianFitsToo(Fixture.Kind kind, Named screen) throws IOException {
+        Frame frame = new Run(kind, screen, UKRAINIAN_ADAPTER).frame();
+        String name = "uk-" + kind.name().toLowerCase() + "-" + screen.name();
+        writePreview(name, frame);
+        assertClean(frame, name);
+        if (kind == Fixture.Kind.STRESS) {
+            return; // Its names are longer than any screen on purpose.
+        }
+        Set<String> english = cut(new Run(kind, screen).frame()).keySet();
+        Map<String, String> cut = cut(frame);
+        cut.keySet().removeAll(english);
+        assertTrue(cut.isEmpty(), name + " cuts off " + cut);
+    }
+
+    /** Texts that end in an ellipsis because they did not fit, by key. */
+    private static Map<String, String> cut(Frame frame) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (var op : frame.ops()) {
+            if (op instanceof com.ucucraft.ui.core.DrawOp.TextOp text) {
+                String words = com.ucucraft.ui.core.FontMetrics.plain(text.text());
+                if (words.endsWith("\u2026")) {
+                    out.put(op.key(), words);
+                }
+            }
+        }
+        return out;
     }
 
     @ParameterizedTest(name = "{0} {1}")

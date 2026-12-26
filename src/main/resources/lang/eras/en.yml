@@ -20,6 +20,12 @@ vault-stock-limit: "The {resource} reserve holds up to {limit} in this era. Acce
 era-req-choice: "Deposit any one of these: {items}"
 era-req-resource: "Resources: {items}"
 era-req-statistic: "{statistic} {target} <gray>({progress})"
+# Own sentences for statistic requirements: era-stat-<statistic>, or era-stat-<statistic>-<entity or material>.
+era-stat-animals_bred: "Breed animals <gray>({progress})"
+era-stat-mob_kills: "Kill mobs <gray>({progress})"
+era-stat-fish_caught: "Catch fish <gray>({progress})"
+era-stat-kill_entity: "Kill: {target} <gray>({progress})"
+era-stat-kill_entity-creeper: "Kill creepers <gray>({progress})"
 era-req-time: "Spend {hours}h in this era <gray>({progress})"
 era-req-members: "Reach {amount} members <gray>({progress})"
 era-req-admin: "{task} <gray>(admin approved)"
