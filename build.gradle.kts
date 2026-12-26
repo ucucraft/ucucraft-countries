@@ -28,13 +28,13 @@ if (!withTitles) {
 val titlesPlugin: Configuration by configurations.creating
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.4.build.61-alpha")
+    compileOnly("io.papermc.paper:paper-api:26.4.1.build.90-beta")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("us.dynmap:dynmap-api:3.4-beta-3@jar")
     // Netty ships inside the Paper server; the menu pack is served on the game port through it
     compileOnly("io.netty:netty-transport:4.2.19.Final")
     testImplementation("io.netty:netty-transport:4.2.19.Final")
-    testImplementation("io.papermc.paper:paper-api:26.4.build.61-alpha")
+    testImplementation("io.papermc.paper:paper-api:26.4.1.build.90-beta")
     testImplementation(platform("org.junit:junit-bom:5.11.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -68,7 +68,7 @@ tasks {
     }
 
     runServer {
-        minecraftVersion("26.4")
+        minecraftVersion("26.4.1")
         pluginJars.from(titlesPlugin)
     }
 }
