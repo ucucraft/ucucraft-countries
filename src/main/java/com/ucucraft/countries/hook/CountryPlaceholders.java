@@ -66,6 +66,9 @@ public final class CountryPlaceholders extends PlaceholderExpansion {
         if ("has_country".equals(key)) {
             return String.valueOf(country != null);
         }
+        if ("tag".equals(key)) {
+            return CountryTag.of(country);
+        }
         String personal = personal(player, key);
         if (personal != null) {
             return personal;

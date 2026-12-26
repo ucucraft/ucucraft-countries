@@ -281,6 +281,7 @@ configurable via `placeholders.identifier` (default `country`).
 | `%country_alliance%` | Name of the country's named alliance, or none. |
 | `%country_here%` | Country owning the chunk the player stands in. |
 | `%country_has_country%` | `true` / `false`. |
+| `%country_tag%` | `[Name] ` with a trailing space for a member, empty otherwise, for chat formats (LPC on the live server). |
 | `%country_rank%` | The player's rank in their country. |
 | `%country_rating%` / `%country_rating_exact%` | The player's rating, rounded / to one decimal. Works without a country. |
 | `%country_rating_tier%` / `%country_rating_tier_display%` | Tier id (`hostile` … `revered`) / coloured tier name. |
