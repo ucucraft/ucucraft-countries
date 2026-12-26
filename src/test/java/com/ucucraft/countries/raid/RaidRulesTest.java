@@ -50,7 +50,7 @@ class RaidRulesTest {
             assertFalse(s.allows(a), a + " refused");
         }
         assertEquals(5 * 60_000, s.afkMillis());
-        assertEquals(72 * 3_600_000L, s.graceMillis());
+        assertEquals(24 * 3_600_000L, s.graceMillis());
         assertEquals(2 * 3_600_000L, s.shieldMillis());
         assertTrue(s.restoreEnabled());
         assertEquals(30 * 60_000, s.restoreDelayMillis());

@@ -27,8 +27,8 @@ class PathTreeTest {
     private static final YamlConfiguration PATHS = YamlConfiguration.loadConfiguration(new File("src/main/resources/paths.yml"));
     private static final YamlConfiguration ERAS = YamlConfiguration.loadConfiguration(new File("src/main/resources/eras.yml"));
     private static final Set<String> TYPES = Set.of("attribute", "potion", "damage", "drops", "on-kill", "claim-limit",
-            "era-cost", "intrusion-stealth", "standing", "raid-terms", "alliance", "ability");
-    private static final Set<String> COUNTRY_WIDE = Set.of("standing", "raid-terms");
+            "era-cost", "intrusion-stealth", "standing", "raid-terms", "battle-terms", "alliance", "ability");
+    private static final Set<String> COUNTRY_WIDE = Set.of("standing", "raid-terms", "battle-terms");
 
     private static final YamlConfiguration UK = YamlConfiguration.loadConfiguration(new File("src/main/resources/lang/paths/uk.yml"));
     private static final List<String> ROWS = List.of("copper-age", "iron-age", "gold-age", "diamond-age", "netherite-age");

@@ -166,7 +166,7 @@ Land is closed (fully protected) unless its citizens are around: while one who i
 on it or within 7 chunks, and for 5 minutes after the last one leaves, outsiders may break and
 place blocks (three times slower than usual) and use doors. Chests stay locked. Citizens get an anonymous "someone is
 intruding" alert when an outsider steps on their land; the Shadows path and the Thief class
-delay it. New countries get 72 hours of grace, a raided country a 2-hour shield, and raid
+delay it. New countries get 24 hours of grace, a raided country a 2-hour shield, and raid
 damage comes back 30 minutes after the raid. A crafted **breach charge** breaks blocks on open
 land, where plain TNT does nothing, but never chests, and the owners hear it. On closed land, with
 every citizen away or AFK, it fizzles. Chests within 3 blocks crack instead and
@@ -223,6 +223,7 @@ Five paths ship by default: War, Shadows, Industry, Trade and Diplomacy. Adding 
 | `on-kill` | A potion for a few seconds after a kill. |
 | `standing` | Social rating terms: daily bonus, smaller losses, a floor, treaty bonus, tier bonus, named alerts. |
 | `raid-terms` | Longer raid shields, raids only by enemies at war, notice before a war starts, longer offers. |
+| `battle-terms` | Battles the country starts: shorter notice, shorter break before the same defenders. |
 | `alliance` | Chunks and era discounts per ally; allies on your land share your at-peace buffs. |
 
 Every effect takes an optional `scope` — one condition or a list that must all hold:

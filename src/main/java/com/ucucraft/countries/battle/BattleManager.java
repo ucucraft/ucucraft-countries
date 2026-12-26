@@ -252,10 +252,20 @@ public final class BattleManager {
         if (services.raids.state(defender) == RaidState.GRACE) {
             return Refusal.GRACE;
         }
-        if (now - lastFought.getOrDefault(defender.getId(), 0L) < settings.cooldownMillis()) {
+        if (b.startsAt - lastFought.getOrDefault(defender.getId(), 0L) < cooldownMillis(attacker)) {
             return Refusal.COOLDOWN;
         }
-        return BattleRules.checkTime(now, b.startsAt, settings, settings.zone());
+        return BattleRules.checkTime(now, b.startsAt, noticeMillis(attacker), settings, settings.zone());
+    }
+
+    /** How far ahead this country has to arrange a battle; its path may shorten it. */
+    private long noticeMillis(Country attacker) {
+        return Math.round(settings.noticeMillis() * services.paths.registry().battleNoticeMultiplier(attacker));
+    }
+
+    /** How long after a battle this country may attack the same defenders; its path may shorten it. */
+    private long cooldownMillis(Country attacker) {
+        return Math.round(settings.cooldownMillis() * services.paths.registry().battleCooldownMultiplier(attacker));
     }
 
     /** One chunk of each of the country's outposts, in the order they were founded. */
@@ -284,7 +294,7 @@ public final class BattleManager {
     public String[] refusalPlaceholders(Country attacker, Country defender) {
         return new String[]{"attacker", attacker != null ? attacker.getName() : "?",
                 "defender", defender != null ? defender.getName() : "?",
-                "notice", Durations.format(settings.noticeMillis()), "ahead", Durations.format(settings.maxAheadMillis()),
+                "notice", Durations.format(noticeMillis(attacker)), "ahead", Durations.format(settings.maxAheadMillis()),
                 "from", settings.hoursFrom().toString(), "to", settings.hoursTo().toString(),
                 "counter", Durations.format(settings.counterMillis()), "within", Durations.format(settings.counterWithinMillis())};
     }

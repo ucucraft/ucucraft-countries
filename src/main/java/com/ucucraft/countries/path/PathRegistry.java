@@ -24,6 +24,7 @@ import com.ucucraft.countries.path.buff.ClaimBuff;
 import com.ucucraft.countries.path.buff.EraCostBuff;
 import com.ucucraft.countries.path.buff.AllianceBuff;
 import com.ucucraft.countries.path.buff.PathBuff;
+import com.ucucraft.countries.path.buff.BattleTermsBuff;
 import com.ucucraft.countries.path.buff.RaidTermsBuff;
 import com.ucucraft.countries.path.buff.StandingBuff;
 
@@ -178,6 +179,7 @@ public final class PathRegistry {
             case "intrusion-stealth" -> Material.TRIPWIRE_HOOK;
             case "standing" -> Material.NAME_TAG;
             case "raid-terms" -> Material.SHIELD;
+            case "battle-terms" -> Material.CLOCK;
             case "alliance" -> Material.WHITE_BANNER;
             case "ability" -> Material.GOAT_HORN;
             default -> Material.PAPER;
@@ -497,6 +499,24 @@ public final class PathRegistry {
             }
         }
         return hours + extraHours;
+    }
+
+    /** Scales how far ahead the country arranges a battle as the attacker. */
+    public double battleNoticeMultiplier(Country country) {
+        double multiplier = 1.0;
+        for (BattleTermsBuff terms : countryBuffs(country, BattleTermsBuff.class)) {
+            multiplier *= terms.noticeMultiplier();
+        }
+        return multiplier;
+    }
+
+    /** Scales the break after a battle before the country may attack the same defenders. */
+    public double battleCooldownMultiplier(Country country) {
+        double multiplier = 1.0;
+        for (BattleTermsBuff terms : countryBuffs(country, BattleTermsBuff.class)) {
+            multiplier *= terms.cooldownMultiplier();
+        }
+        return multiplier;
     }
 
     public double shieldMultiplier(Country country) {

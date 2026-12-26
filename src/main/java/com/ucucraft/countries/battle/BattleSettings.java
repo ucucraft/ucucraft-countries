@@ -76,7 +76,7 @@ public record BattleSettings(
                 time(b, "hours.from", "18:00", logger),
                 time(b, "hours.to", "23:00", logger),
                 zone(b.getString("time-zone", ""), logger),
-                Math.round(Math.max(0, b.getDouble("cooldown-hours", 72)) * HOUR),
+                Math.round(Math.max(0, b.getDouble("cooldown-hours", 24)) * HOUR),
                 b.getIntegerList("reminder-minutes").stream().filter(m -> m > 0).distinct()
                         .sorted(Comparator.reverseOrder()).toList(),
                 Math.max(1, b.getInt("lives", 3)),

@@ -138,7 +138,7 @@ it), the other paths `1.0`. All are configurable.
 
 ## 6. Grace and shields
 
-- **Grace:** a new country is closed for `grace.hours` (default 72), multiplied by its
+- **Grace:** a new country is closed for `grace.hours` (default 24), multiplied by its
   current tier, so griefing while in grace also shortens it. Grace ends early when the country raids someone (breaks or places on
   foreign land, or detonates a charge) while `grace.ends-on-raid` is `true` (default).
 - **Shield:** after a raid ends (the land closes after being raided), the land stays closed for

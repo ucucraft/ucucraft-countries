@@ -180,7 +180,7 @@ raid:
     use-afk-plugins: true
   grace:
     # A new country is closed for this long after founding, times its rating tier factor.
-    hours: 72
+    hours: 24
     # Raiding someone ends your own grace early.
     ends-on-raid: true
   shield:
@@ -251,8 +251,8 @@ battle:
     from: "18:00"
     to: "23:00"
   time-zone: Europe/Kyiv
-  # A country that was attacked in a battle can't be again for this long.
-  cooldown-hours: 72
+  # After a battle, the next one against the same defenders starts at least this long later.
+  cooldown-hours: 24
   # Both sides are reminded this many minutes before the start.
   reminder-minutes: [60, 10, 1]
   # Deaths (and logouts) in the zone each player may have before they are out.

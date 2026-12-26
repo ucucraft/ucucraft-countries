@@ -30,6 +30,7 @@
 #   intrusion-stealth  delay-seconds: N         (delays the alert you set off on foreign land; adds up)
 #   standing     daily-bonus, loss-multiplier, treaty-multiplier, floor, tier-bonus, named-alerts
 #   raid-terms   shield-multiplier, enemies-only, war-notice-hours, raider-loss-multiplier, offer-seconds
+#   battle-terms notice-multiplier, cooldown-multiplier   (battles the country starts: how far ahead, and the break after the last one)
 #   alliance     chunks-per-ally, era-cost-per-ally, max-allies, share-buffs
 #   ability      id, display, target: self|nearby|country, radius, cooldown-seconds, broadcast,
 #                include-allies, shield-hours, restore-rating,
@@ -43,7 +44,7 @@
 #   always, own-claims, foreign-claims, enemy-claims, any-claims, wilderness,
 #   at-war, at-peace, day, night, sneaking, underground, in-water, holding-shield,
 #   holding-sword, holding-axe, holding-bow, holding-crossbow, holding-trident
-# standing and raid-terms are country-wide: their scope may only use at-war and at-peace.
+# standing, raid-terms and battle-terms are country-wide: their scope may only use at-war and at-peace.
 
 settings:
   enabled: true
@@ -84,12 +85,16 @@ paths:
         display: "<gold>Foundation</gold>"
         description:
           - "<gray>+2 armor on your own land"
+          - "<gray>Battles: arranged half as far ahead, and half the break before attacking the same country again"
         effects:
           - type: attribute
             attribute: ARMOR
             amount: 2.0
             operation: add_number
             scope: own-claims
+          - type: battle-terms
+            notice-multiplier: 0.5
+            cooldown-multiplier: 0.5
       gold-age:
         display: "<yellow>Growth</yellow>"
         description:

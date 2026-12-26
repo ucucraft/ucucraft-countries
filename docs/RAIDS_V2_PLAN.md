@@ -139,7 +139,7 @@ Checks, done by Countries through its API:
 - The attacking leader is verified on Telegram (section 2.3).
 - The start is at least `battle.notice-hours` (24) and at most `battle.max-ahead-days` (7) away,
   and inside `battle.hours` (default 18:00–23:00 server time, so nobody is called up at 4 a.m.).
-- The defender is not in grace, and has had no battle in the last `battle.cooldown-hours` (72).
+- The defender is not in grace, and the battle starts at least `battle.cooldown-hours` (24) after its last one as the defender.
 - No other battle between the two is pending.
 - The loser of an earlier battle with unpaid debt (section 2.8) can't start a new one.
 

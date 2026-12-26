@@ -48,7 +48,12 @@ public final class BattleRules {
 
     /** Whether the start is far enough ahead, not too far, and at an hour people are awake; null when it is. */
     public static Refusal checkTime(long now, long startsAt, BattleSettings s, ZoneId zone) {
-        if (startsAt < now + s.noticeMillis()) {
+        return checkTime(now, startsAt, s.noticeMillis(), s, zone);
+    }
+
+    /** The same with the attacker's own notice, which a path may shorten. */
+    public static Refusal checkTime(long now, long startsAt, long notice, BattleSettings s, ZoneId zone) {
+        if (startsAt < now + notice) {
             return Refusal.TOO_SOON;
         }
         if (startsAt > now + s.maxAheadMillis()) {

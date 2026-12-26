@@ -93,7 +93,7 @@ public record RaidSettings(
                 alerts.getBoolean("state-changes", true),
                 Math.max(0, afk.getLong("minutes", 5)) * 60_000L,
                 afk.getBoolean("use-afk-plugins", true),
-                Math.round(Math.max(0, grace.getDouble("hours", 72)) * 3_600_000L),
+                Math.round(Math.max(0, grace.getDouble("hours", 24)) * 3_600_000L),
                 grace.getBoolean("ends-on-raid", true),
                 Math.round(Math.max(0, shield.getDouble("hours", 2)) * 3_600_000L),
                 restore.getBoolean("enabled", true),

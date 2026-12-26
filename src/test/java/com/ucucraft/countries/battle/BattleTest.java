@@ -77,6 +77,7 @@ class BattleTest {
         long now = at(10, 19, 0);
         assertEquals(Refusal.TOO_SOON, BattleRules.checkTime(now, at(11, 18, 59), s, KYIV));
         assertNull(BattleRules.checkTime(now, at(11, 19, 0), s, KYIV));
+        assertNull(BattleRules.checkTime(now, at(11, 18, 0), 12 * HOUR, s, KYIV), "a path may shorten the notice");
         assertNull(BattleRules.checkTime(now, at(12, 23, 0), s, KYIV));
         assertEquals(Refusal.BAD_HOUR, BattleRules.checkTime(now, at(12, 23, 1), s, KYIV));
         assertEquals(Refusal.BAD_HOUR, BattleRules.checkTime(now, at(13, 4, 0), s, KYIV));

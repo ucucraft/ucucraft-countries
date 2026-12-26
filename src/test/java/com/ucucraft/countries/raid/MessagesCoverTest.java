@@ -30,7 +30,7 @@ class MessagesCoverTest {
                 Matcher m = KEY.matcher(Files.readString(file));
                 while (m.find()) {
                     String key = m.group(1);
-                    if (key.endsWith("-") || key.equals("intrusion-stealth") || key.equals("raid-terms")) {
+                    if (key.endsWith("-") || key.equals("intrusion-stealth") || key.equals("raid-terms") || key.equals("battle-terms")) {
                         continue;
                     }
                     if (!en.contains(key)) {

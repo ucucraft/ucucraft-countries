@@ -53,6 +53,8 @@ public final class BuffFactory {
                     section.getBoolean("enemies-only", false), Math.max(0, section.getDouble("war-notice-hours", 0)),
                     Math.max(0, section.getDouble("raider-loss-multiplier", 1.0)),
                     Math.max(0, section.getInt("offer-seconds", 0)), scope);
+            case "battle-terms" -> new BattleTermsBuff(Math.max(0, section.getDouble("notice-multiplier", 1.0)),
+                    Math.max(0, section.getDouble("cooldown-multiplier", 1.0)), scope);
             case "alliance" -> new AllianceBuff(section.getInt("chunks-per-ally", 0),
                     section.getDouble("era-cost-per-ally", 0), Math.max(0, section.getInt("max-allies", 0)),
                     section.getBoolean("share-buffs", false));

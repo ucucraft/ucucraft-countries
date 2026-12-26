@@ -249,6 +249,18 @@ country announces the war and stores it as pending; it starts when the notice ru
 alliances between the two and a respec. The longest notice and offer time win; multipliers
 multiply.
 
+### `battle-terms`
+
+```yaml
+- type: battle-terms
+  notice-multiplier: 0.5       # how far ahead the country arranges a battle (battle.notice-hours)
+  cooldown-multiplier: 0.5     # the break before it attacks the same defenders (battle.cooldown-hours)
+```
+
+Country-wide, same scope rule as `standing`, and only for battles the country starts itself. The
+Path of War has it from its first tier (Copper Age): 12 hours each with the shipped `config.yml`.
+The defenders' answer with another time keeps the usual notice.
+
 ### `alliance`
 
 ```yaml
@@ -319,6 +331,7 @@ Buffs from *all* unlocked tiers apply at once; nothing is replaced by a later ti
 | `on-kill` | Strongest amplifier wins. |
 | `standing` | Bonuses and tier bonus summed, multipliers multiplied, highest floor wins. |
 | `raid-terms` | Multipliers multiplied, longest notice and offer time win. |
+| `battle-terms` | Multiplied. |
 | `alliance` | Summed per kind. |
 
 Branch nodes the country picked stack with the trunk tiers in exactly the same way.
