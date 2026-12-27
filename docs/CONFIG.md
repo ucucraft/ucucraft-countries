@@ -382,7 +382,8 @@ raid:
 
 **Intrusion alerts.** An outsider stepping onto a country's land sends every online citizen
 "Someone is intruding on <country> land." Intruders whose rating tier has `named-alerts`
-are named. Breaking, placing or opening something sends the alert at once. Stealth delays it:
+are named. Land under founding protection or a shield sends none, since nobody can raid it.
+Breaking, placing or opening something sends the alert at once. Stealth delays it:
 the Shadows path's `intrusion-stealth` buff ([PATHS.md](PATHS.md#intrusion-stealth)) and the
 Thief class of the Skills plugin (`thief.stealth` in its config, silent from level 5).
 

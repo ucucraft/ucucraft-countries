@@ -15,6 +15,11 @@ public enum RaidState {
         return name().toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** Founding protection or a shield: safe from raids whoever is around. */
+    public boolean sheltered() {
+        return this == GRACE || this == SHIELD;
+    }
+
     /**
      * The state from its inputs. Grace beats a shield, which beats defenders; once the last
      * defender leaves, the land stays open until {@code openUntil}.

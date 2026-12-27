@@ -119,4 +119,12 @@ class RaidRulesTest {
         afk.configure(0, false);
         assertFalse(afk.enabled(), "0 minutes turns it off");
     }
+
+    @Test
+    void onlyGraceAndShieldSilenceVisitorAlerts() {
+        org.junit.jupiter.api.Assertions.assertTrue(RaidState.of(10, 20, 0, true, 0).sheltered());
+        org.junit.jupiter.api.Assertions.assertTrue(RaidState.of(10, 0, 20, true, 0).sheltered());
+        org.junit.jupiter.api.Assertions.assertFalse(RaidState.of(30, 20, 20, true, 0).sheltered());
+        org.junit.jupiter.api.Assertions.assertFalse(RaidState.of(30, 20, 20, false, 0).sheltered());
+    }
 }

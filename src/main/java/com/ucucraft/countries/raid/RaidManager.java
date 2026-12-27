@@ -630,7 +630,8 @@ public final class RaidManager {
         }
         for (Map.Entry<UUID, List<Player>> entry : present.entrySet()) {
             Country owner = services.countries.getById(entry.getKey());
-            if (owner == null) {
+            if (owner == null || state(owner).sheltered()) {
+                // Nobody can raid it, so a visitor is no news; one who stays until that ends is announced then.
                 continue;
             }
             Map<UUID, Intrusion> visits = intrusions.computeIfAbsent(entry.getKey(), k -> new HashMap<>());
