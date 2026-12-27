@@ -193,7 +193,8 @@ public final class PaperUi {
      * off in ui.yml do menus open in the world instead.
      */
     private OpenResult packCheck(Player player) {
-        if (!overlay.settings().enabled()) {
+        // Also when a proxy gave the pack: this server then never hears of it from the client.
+        if (!overlay.settings().enabled() || overlay.ready(player)) {
             return null;
         }
         if (!overlay.offered()) {
