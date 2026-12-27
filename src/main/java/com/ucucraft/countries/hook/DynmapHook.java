@@ -89,6 +89,14 @@ public final class DynmapHook {
                 }
             }
         }
+        for (com.ucucraft.countries.claim.ServerLand.Area area : services.serverLand.all()) {
+            int index = 0;
+            for (ChunkOutline.Loop loop : ChunkOutline.trace(area.chunks())) {
+                String id = "server_" + area.id() + "_" + (index++);
+                keep.add(id);
+                applyLoop(id, area.name(), area.rgb(), loop);
+            }
+        }
         for (AreaMarker marker : markerSet.getAreaMarkers()) {
             if (!keep.contains(marker.getMarkerID())) {
                 marker.deleteMarker();

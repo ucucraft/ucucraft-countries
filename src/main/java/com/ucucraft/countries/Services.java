@@ -37,6 +37,8 @@ public final class Services {
     public com.ucucraft.countries.relic.RelicManager relics;
     public com.ucucraft.countries.raid.BreachCharge breach;
     public com.ucucraft.countries.claim.ClaimProtectionListener protection;
+    /** Land of the server itself, such as the camps where players start. */
+    public com.ucucraft.countries.claim.ServerLand serverLand = com.ucucraft.countries.claim.ServerLand.NONE;
     public com.ucucraft.countries.alliance.AllianceManager alliances;
     /** Arranged battles; set during enable, before listeners register. */
     public com.ucucraft.countries.battle.BattleManager battles;

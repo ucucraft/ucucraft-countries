@@ -8,8 +8,14 @@ final class CountryTag {
     private CountryTag() {
     }
 
-    /** "[Name] " for a member, nothing otherwise, so a chat format needs no condition around it. */
-    static String of(Country country) {
-        return country != null ? "[" + country.getName() + "] " : "";
+    /**
+     * "Name " for a member, nothing otherwise, so a chat format needs no condition around it. The
+     * name takes {@code colour}, a legacy code such as §a; empty leaves the format's own colour.
+     */
+    static String of(Country country, String colour) {
+        if (country == null) {
+            return "";
+        }
+        return colour + country.getName() + " ";
     }
 }

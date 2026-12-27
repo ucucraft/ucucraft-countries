@@ -84,6 +84,14 @@ public interface CountriesAPI {
     /** The country's rating: the average of its members'. 0 for an unknown country. */
     double getCountryRating(UUID countryId);
 
+    /**
+     * Colour of the country's rating tier, as {@link #getRatingColor} gives a player's. Null for an
+     * unknown country, with ratings off, and in builds before this method.
+     */
+    default String getCountryRatingColor(UUID countryId) {
+        return null;
+    }
+
     /** Raid state of the country's land: {@code open}, {@code closed}, {@code grace} or {@code shield}. */
     String getRaidState(UUID countryId);
 

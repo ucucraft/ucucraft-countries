@@ -9,12 +9,17 @@ import org.junit.jupiter.api.Test;
 class CountryTagTest {
 
     @Test
-    void memberGetsBracketedNameAndSpace() {
-        assertEquals("[Тиха Гавань] ", CountryTag.of(new Country("Тиха Гавань", UUID.randomUUID())));
+    void memberGetsNameAndSpace() {
+        assertEquals("Тиха Гавань ", CountryTag.of(new Country("Тиха Гавань", UUID.randomUUID()), ""));
+    }
+
+    @Test
+    void ratingColoursTheName() {
+        assertEquals("§eТиха Гавань ", CountryTag.of(new Country("Тиха Гавань", UUID.randomUUID()), "§e"));
     }
 
     @Test
     void noCountryGivesNothing() {
-        assertEquals("", CountryTag.of(null));
+        assertEquals("", CountryTag.of(null, "§e"));
     }
 }

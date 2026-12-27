@@ -360,7 +360,8 @@ rating:
     war: 1.5
     none: 1.0
   # Tiers from the lowest. multiplier scales grace and shield length; named-alerts makes
-  # intrusion alerts name the intruder. color is a colour name or #hex, used by placeholders.
+  # intrusion alerts name the intruder. color is a colour name or #hex, used by placeholders,
+  # the country tag in chat and the tab list: red is bad, yellow neutral, green good.
   tiers:
     - id: hostile
       from: 0
@@ -375,8 +376,8 @@ rating:
       multiplier: 0.5
     - id: neutral
       from: 40
-      display: "<gray>Neutral</gray>"
-      color: gray
+      display: "<yellow>Neutral</yellow>"
+      color: yellow
       multiplier: 1.0
     - id: honourable
       from: 70
@@ -385,15 +386,52 @@ rating:
       multiplier: 1.25
     - id: revered
       from: 90
-      display: "<gold>Revered</gold>"
-      color: gold
+      display: "<dark_green>Revered</dark_green>"
+      color: dark_green
       multiplier: 1.5
 
-# Land titles shown across the screen on entering territory. Requires the Titles plugin,
-# which owns the animations, timings and repeat cooldown (its own config.yml).
+# Land of the server itself: the camps at the starting places. It works like a small country without
+# citizens: nobody can claim, build, break, burn or raid there, but chests, doors and workstations are open
+# to everyone. Entering it shows its name, and it is drawn on Dynmap. Operators may build there.
+server-land:
+  enabled: true
+  # Whether players may fight there.
+  pvp: false
+  places:
+    heartland:
+      name: "Heartland"
+      color: "#ffd34d"
+      # Chunk x,z (block coordinates divided by 16, rounded down).
+      chunks: ["23,-31", "23,-30", "24,-31", "24,-30"]
+    snowpine:
+      name: "Snowpine"
+      color: "#9be8ff"
+      # Chunk x,z (block coordinates divided by 16, rounded down).
+      chunks: ["-59,-166", "-59,-165", "-58,-166", "-58,-165", "-57,-166", "-57,-165"]
+    emberleaf:
+      name: "Emberleaf"
+      color: "#ff9f43"
+      # Chunk x,z (block coordinates divided by 16, rounded down).
+      chunks: ["-211,203", "-211,204", "-211,205", "-210,202", "-210,203", "-210,204", "-209,203"]
+    kharadun:
+      name: "Kharadun"
+      color: "#ff6b5e"
+      # Chunk x,z (block coordinates divided by 16, rounded down).
+      chunks: ["244,-53", "244,-52", "245,-53", "245,-52", "246,-53"]
+    westwood:
+      name: "Westwood"
+      color: "#7ed67e"
+      # Chunk x,z (block coordinates divided by 16, rounded down).
+      chunks: ["404,-56", "404,-55", "405,-57", "405,-56", "405,-55", "406,-55"]
+
+# Land titles shown across the screen on entering territory. With the Titles plugin installed it
+# draws them with its own animations, timings and cooldown (its own config.yml); without it the game's
+# own titles are used and repeat-seconds applies.
 # The texts live in the language file (title-country, subtitle-country, ...).
 titles:
   enabled: true
+  # The same land's title is not shown again to a player within this time.
+  repeat-seconds: 60
   # Style section the Titles plugin renders claimed land with.
   style: country
   # Beats any other plugin's area with a lower priority on the same spot.

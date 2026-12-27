@@ -38,12 +38,18 @@ public final class ClaimManager {
     private final Map<UUID, Set<ChunkPos>> byAlliance = new LinkedHashMap<>();
     /** Chunks a battle holds: they can't be claimed or released until it is over. */
     private java.util.function.Predicate<ChunkPos> held = pos -> false;
+    private java.util.function.Predicate<ChunkPos> reserved = pos -> false;
 
     public ClaimManager(PluginConfig config, ClaimStorage storage, EraRegistry eras, PathRegistry paths) {
         this.config = config;
         this.storage = storage;
         this.eras = eras;
         this.paths = paths;
+    }
+
+    /** Land no country or alliance may claim: the server's own. */
+    public void setReserved(java.util.function.Predicate<ChunkPos> reserved) {
+        this.reserved = reserved;
     }
 
     public void setHeld(java.util.function.Predicate<ChunkPos> held) {
@@ -202,7 +208,7 @@ public final class ClaimManager {
         if (country.getId().equals(owner)) {
             return Result.ALREADY_OWNED;
         }
-        if (owner != null || allianceOwners.containsKey(pos)) {
+        if (owner != null || allianceOwners.containsKey(pos) || reserved.test(pos)) {
             return Result.TAKEN;
         }
         if (held.test(pos)) {
@@ -310,7 +316,7 @@ public final class ClaimManager {
         if (allianceId.equals(allianceOwners.get(pos))) {
             return Result.ALREADY_OWNED;
         }
-        if (owners.containsKey(pos) || allianceOwners.containsKey(pos)) {
+        if (owners.containsKey(pos) || allianceOwners.containsKey(pos) || reserved.test(pos)) {
             return Result.TAKEN;
         }
         if (held.test(pos)) {

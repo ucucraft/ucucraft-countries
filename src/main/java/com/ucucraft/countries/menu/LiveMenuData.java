@@ -326,6 +326,10 @@ final class LiveMenuData implements MenuData {
             return new Chunk(x, z, Tile.CLOSED, null, null);
         }
         ChunkPos pos = new ChunkPos(land.world(), x, z);
+        var server = services.serverLand.at(pos);
+        if (server != null) {
+            return new Chunk(x, z, Tile.FOREIGN, server.name(), null);
+        }
         UUID ownerId = services.claims.ownerOf(pos);
         Country owner = ownerId == null ? null : services.countries.getById(ownerId);
         Country own = services.countries.getByPlayer(viewer);

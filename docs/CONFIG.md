@@ -552,9 +552,9 @@ rating:
   tiers:
     - { id: hostile, from: 0, display: "<dark_red>Hostile</dark_red>", color: dark_red, multiplier: 0.25, named-alerts: true }
     - { id: suspicious, from: 20, display: "<red>Suspicious</red>", color: red, multiplier: 0.5 }
-    - { id: neutral, from: 40, display: "<gray>Neutral</gray>", color: gray, multiplier: 1.0 }
+    - { id: neutral, from: 40, display: "<yellow>Neutral</yellow>", color: yellow, multiplier: 1.0 }
     - { id: honourable, from: 70, display: "<green>Honourable</green>", color: green, multiplier: 1.25 }
-    - { id: revered, from: 90, display: "<gold>Revered</gold>", color: gold, multiplier: 1.5 }
+    - { id: revered, from: 90, display: "<dark_green>Revered</dark_green>", color: dark_green, multiplier: 1.5 }
 ```
 
 | Key | Default | Meaning |

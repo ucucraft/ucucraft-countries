@@ -191,6 +191,16 @@ public final class PluginConfig {
         return cfg().getBoolean("titles.enabled", true);
     }
 
+    /** How long a land's title stays away after it was shown, without the Titles plugin. */
+    public int titleRepeatSeconds() {
+        return Math.max(0, cfg().getInt("titles.repeat-seconds", 60));
+    }
+
+    /** Whether players may fight on the server's own land. */
+    public boolean serverLandPvp() {
+        return cfg().getBoolean("server-land.pvp", false);
+    }
+
     /** Style section the Titles plugin renders claimed land with. */
     public String titleStyle() {
         return cfg().getString("titles.style", "country");

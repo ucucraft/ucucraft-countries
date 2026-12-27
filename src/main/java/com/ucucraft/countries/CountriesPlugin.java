@@ -149,6 +149,10 @@ public final class CountriesPlugin extends JavaPlugin {
         services.battles.load();
         battles = services.battles;
         claims.setHeld(battles::holds);
+        services.serverLand = com.ucucraft.countries.claim.ServerLand.parse(getConfig().getConfigurationSection("server-land"),
+                getServer().getWorlds().getFirst().getName(), getLogger());
+        claims.setReserved(services.serverLand::holds);
+        getServer().getPluginManager().registerEvents(new com.ucucraft.countries.claim.ServerLandListener(services), this);
         services.eras.setBattleHooks(battles.spoils()::sealed, battles.spoils()::eraPaid);
         getServer().getPluginManager().registerEvents(afk, this);
         getServer().getPluginManager().registerEvents(services.breach, this);
@@ -192,7 +196,11 @@ public final class CountriesPlugin extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("Titles")) {
             detachTitles = java.util.ServiceLoader.load(TitleIntegration.class, getClass().getClassLoader())
                     .findFirst().map(adapter -> adapter.register(services)).orElse(null);
-            if (detachTitles == null) getLogger().info("Location titles unavailable in this build.");
+        }
+        if (detachTitles == null) {
+            com.ucucraft.countries.title.LandTitles titles = new com.ucucraft.countries.title.LandTitles(services);
+            getServer().getPluginManager().registerEvents(titles, this);
+            getServer().getScheduler().runTaskTimer(this, titles, 40L, 10L);
         }
 
         CountryCommand countryCommand = new CountryCommand(services);

@@ -823,7 +823,8 @@ public final class BattleManager {
             return "battle-camp-stands";
         }
         ChunkPos pos = ChunkPos.of(block.getLocation());
-        if (services.claims.ownerOf(pos) != null || services.claims.allianceOf(pos) != null || campAt(pos) != null) {
+        if (services.claims.ownerOf(pos) != null || services.claims.allianceOf(pos) != null || campAt(pos) != null
+                || services.serverLand.holds(pos)) {
             return "battle-camp-claimed";
         }
         int distance = Outposts.distance(pos, b.land);

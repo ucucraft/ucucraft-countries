@@ -384,6 +384,10 @@ admin-breach-given: "<green>Gave {amount} breach charge(s) to {player}."
 # Colours come from the animation, so plain text works best here.
 title-country: "{country}"
 subtitle-country: "Sovereign land"
+title-server-land: "{land}"
+subtitle-server-land: "Starting camp"
+server-land-protected: "<red>{land} is a shared camp: nobody can build or break here."
+server-land-no-pvp: "<red>{land} is a peaceful camp: nobody can fight here."
 title-wilderness: "Wilderness"
 subtitle-wilderness: "Unclaimed"
 

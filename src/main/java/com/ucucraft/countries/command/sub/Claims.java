@@ -63,6 +63,10 @@ final class Claims {
     /** Name of the country owning the chunk, or the wilderness label. */
     /** The country or alliance holding the chunk, or the word for wilderness. */
     static String landName(Services services, ChunkPos pos) {
+        var server = services.serverLand.at(pos);
+        if (server != null) {
+            return server.name();
+        }
         UUID owner = services.claims.ownerOf(pos);
         if (owner == null) {
             var alliance = services.alliances.byId(services.claims.allianceOf(pos));

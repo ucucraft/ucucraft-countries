@@ -67,7 +67,8 @@ public final class CountryPlaceholders extends PlaceholderExpansion {
             return String.valueOf(country != null);
         }
         if ("tag".equals(key)) {
-            return CountryTag.of(country);
+            return CountryTag.of(country, country != null && services.ratings.enabled()
+                    ? colorCode(services.ratings.countryTier(country)) : "");
         }
         String personal = personal(player, key);
         if (personal != null) {

@@ -134,6 +134,12 @@ public final class CountriesAPIImpl implements CountriesAPI {
     }
 
     @Override
+    public String getCountryRatingColor(UUID countryId) {
+        Country country = services.countries.getById(countryId);
+        return country != null && services.ratings.enabled() ? services.ratings.countryTier(country).color() : null;
+    }
+
+    @Override
     public double temper(org.bukkit.entity.Player player) {
         Country country = services.countries.getByPlayer(player.getUniqueId());
         if (country == null || !country.hasRelics()) {

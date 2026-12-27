@@ -384,6 +384,10 @@ admin-breach-given: "<green>Видано пробивних зарядів: {amo
 # Кольори задає анімація, тож тут краще простий текст.
 title-country: "{country}"
 subtitle-country: "Суверенна земля"
+title-server-land: "{land}"
+subtitle-server-land: "Стартовий табір"
+server-land-protected: "<red>{land}: це спільний табір, тут не можна будувати й ламати."
+server-land-no-pvp: "<red>{land}: це мирний табір, тут не можна битися."
 title-wilderness: "Дикі землі"
 subtitle-wilderness: "Нічия земля"
 
@@ -739,9 +743,9 @@ rank:
 rating-tier:
   hostile: "<dark_red>Ворожий</dark_red>"
   suspicious: "<red>Підозрілий</red>"
-  neutral: "<gray>Нейтральний</gray>"
+  neutral: "<yellow>Нейтральний</yellow>"
   honourable: "<green>Шанований</green>"
-  revered: "<gold>Звеличений</gold>"
+  revered: "<dark_green>Звеличений</dark_green>"
 
 # Flag, era, treasury and land map screens
 flag-design-usage: "<red>Використання: /country flag design [базовий барвник] [візерунок:барвник]... (до {max} шарів)"

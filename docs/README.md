@@ -240,20 +240,22 @@ remove nodes without the rules with `/country admin setpick <country> <node> [of
 **Full configuration reference: [PATHS.md](PATHS.md)** — every setting, every effect field and
 its default, stacking rules, and recipes for adding a path or moving a node.
 
+### Server land
+
+`server-land` in `config.yml` names chunks that belong to the server: the five camps at the starting places.
+Nobody can claim, build, break, burn, raid or place a war camp there, explosions and pistons spare it, and
+fighting is off (`pvp`). Chests, doors and workstations are open to everyone. Operators (`ucucraft.countries.admin.bypassclaim`)
+may build. Each place has a name, a colour and a list of chunks; it is drawn on Dynmap and on the land map.
+
 ### Location titles
 
-Entering another country's land shows its name across the screen, in the style of
-Elden Ring / Hollow Knight area titles. The same happens on login for the land the
-player is standing on (`show-on-join` in the Titles plugin's own config).
+Entering a country's land, an alliance's land or a server camp shows its name across the screen, the
+country's in the colour of its rating. The same happens on login. Leaving for open land shows the
+wilderness title; disable it with `titles.wilderness.enabled: false`. The same land's title comes back
+after `titles.repeat-seconds` (60) at the earliest, so pacing across a border does not spam.
 
-Requires the separate `Titles` plugin (`../ucucraft-titles`) in the server's `plugins/`
-folder. Without it the rest of the plugin works and titles are skipped, with a note in
-the startup log.
-
-Titles is a general location-title plugin: this plugin only tells it that a chunk belongs
-to a country, and Titles handles movement detection, the repeat cooldown (default 120s, so
-pacing across a border does not spam) and the animation. Leaving claimed land shows the
-wilderness title; disable it with `titles.wilderness.enabled: false`.
+If the separate `Titles` plugin (`../ucucraft-titles`) is installed and this plugin was built with it, Titles
+handles movement detection, the cooldown and the animation instead.
 
 Texts live in `lang/<language>.yml` (`title-country`, `subtitle-country`,
 `title-wilderness`, `subtitle-wilderness`). `config.yml` picks which style Titles renders
@@ -281,7 +283,7 @@ configurable via `placeholders.identifier` (default `country`).
 | `%country_alliance%` | Name of the country's named alliance, or none. |
 | `%country_here%` | Country owning the chunk the player stands in. |
 | `%country_has_country%` | `true` / `false`. |
-| `%country_tag%` | `[Name] ` with a trailing space for a member, empty otherwise, for chat formats (LPC on the live server). |
+| `%country_tag%` | `Name ` with a trailing space for a member, the name in the colour of the country's rating (red bad, yellow neutral, green good); empty otherwise, for chat formats (LPC on the live server). |
 | `%country_rank%` | The player's rank in their country. |
 | `%country_rating%` / `%country_rating_exact%` | The player's rating, rounded / to one decimal. Works without a country. |
 | `%country_rating_tier%` / `%country_rating_tier_display%` | Tier id (`hostile` … `revered`) / coloured tier name. |
@@ -322,7 +324,8 @@ Relation relation = api.getRelation(attacker, victim); // SELF / ALLY / WAR / NE
 
 double rating = api.getRating(player.getUniqueId());   // 0..100
 String tier = api.getRatingTier(player.getUniqueId()); // hostile .. revered
-String colour = api.getRatingColor(player.getUniqueId()); // dark_red, gray, #hex ...
+String colour = api.getRatingColor(player.getUniqueId()); // dark_red, yellow, #hex ...
+String tagColour = api.getCountryRatingColor(country.id()); // the same for a whole country
 String state = api.getRaidState(countryId);            // open / closed / grace / shield
 boolean away = api.isAfk(player);
 boolean battle = api.isBattleZone(location);           // raid rules rest here
