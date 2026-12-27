@@ -269,9 +269,9 @@ eras:
       - item:hand_warmer
     requirements:
       - type: active_minutes
-        minutes: 240
+        minutes: 120
       - type: time_in_era
-        hours: 6
+        hours: 3
       - type: resource_choice
         items: { COPPER_BLOCK: 32, STONE_BRICKS: 384, DEEPSLATE_BRICKS: 320 }
       - type: resource_choice
@@ -329,9 +329,9 @@ eras:
       - item:tempest_wings
     requirements:
       - type: active_minutes
-        minutes: 360
+        minutes: 150
       - type: time_in_era
-        hours: 12
+        hours: 4
       - type: resource_choice
         items: { REDSTONE: 160, COPPER_BLOCK: 48, AMETHYST_SHARD: 96 }
       - type: resource_choice
@@ -378,9 +378,9 @@ eras:
       - item:gilded_rod
     requirements:
       - type: active_minutes
-        minutes: 480
+        minutes: 180
       - type: time_in_era
-        hours: 24
+        hours: 6
       - type: resource_choice
         items: { IRON_INGOT: 192, COOKED_COD: 320, LEATHER: 192 }
       - type: resource_choice
@@ -415,9 +415,9 @@ eras:
       - item:sea_chart
     requirements:
       - type: active_minutes
-        minutes: 600
+        minutes: 210
       - type: time_in_era
-        hours: 24
+        hours: 6
       - type: resource
         items: { PAPER: 192 }
       - type: resource_choice
@@ -441,9 +441,9 @@ eras:
       - FIRE_CHARGE
     requirements:
       - type: active_minutes
-        minutes: 720
+        minutes: 240
       - type: time_in_era
-        hours: 36
+        hours: 8
       - type: resource
         items: { GUNPOWDER: 128 }
       - type: resource_choice
@@ -484,9 +484,9 @@ eras:
       - item:shimmer_bucket
     requirements:
       - type: active_minutes
-        minutes: 900
+        minutes: 300
       - type: time_in_era
-        hours: 48
+        hours: 12
       - type: resource_choice
         items: { GOLD_INGOT: 128, LAPIS_LAZULI: 256, AMETHYST_SHARD: 256, BONE_BLOCK: 64 }
       - type: resource
@@ -514,9 +514,9 @@ eras:
       - CALIBRATED_SCULK_SENSOR
     requirements:
       - type: active_minutes
-        minutes: 1080
+        minutes: 360
       - type: time_in_era
-        hours: 72
+        hours: 16
       - type: resource_choice
         items: { DIAMOND: 48, EMERALD: 160, AMETHYST_BLOCK: 96, GOLD_BLOCK: 24 }
       - type: resource_choice
@@ -547,9 +547,9 @@ eras:
       - "*SHULKER_BOX"
     requirements:
       - type: active_minutes
-        minutes: 1440
+        minutes: 480
       - type: time_in_era
-        hours: 96
+        hours: 24
       - type: resource_choice
         items: { DIAMOND: 64, EMERALD: 256, AMETHYST_BLOCK: 128, GOLD_BLOCK: 48 }
       - type: resource
