@@ -524,6 +524,10 @@ Staff commands (`ucucraft.countries.admin.raids`): `/country admin battle create
 <minutes> [homeland|outpost1]`, `list`, `start <id>`, `stop <id>`, `move <id> <minutes>`, `nocamp <id>`
 (no camp needed), `ally <id> <attack|defend> <country>`, `give <player> <camp|ladder> [amount]`.
 
+## Crown
+
+The Crown of UCUCraft Items marks a country's leader and gives no boosts. Only the leader can wear it: on anyone else it goes back to the inventory, also the moment a leader hands the country over. `crown.particles` shows gold glints over a leader wearing it as a helmet. Worn in the wardrobe, it follows the same rule, checked by UCUCraft Items.
+
 ## Social rating
 
 Every player has a rating from 0 to `max`, starting at `start`. A country's rating is the

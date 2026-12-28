@@ -986,3 +986,5 @@ alliance-unclaim-success: "<green>Чанк <yellow>{x}, {z}</yellow> більш�
 alliance-unclaim-not-ours: "<red>Цей чанк не належить вашому союзу."
 alliance-unclaim-would-split: "<red>Якщо звільнити чанк <yellow>{x}, {z}</yellow>, земля союзу розірветься надвоє. Спершу звільніть чанки скраю."
 war-same-alliance: "<red><yellow>{country}</yellow> — у вашому союзі <yellow>{alliance}</yellow>. Вийдіть із союзу, перш ніж оголошувати війну."
+crown-not-leader: "<red>Носити корону може лише лідер країни."
+crown-on: "<gold>Ви носите корону країни <yellow>{country}</yellow>."

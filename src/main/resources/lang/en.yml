@@ -974,3 +974,5 @@ alliance-unclaim-success: "<green>Chunk <yellow>{x}, {z}</yellow> is no longer l
 alliance-unclaim-not-ours: "<red>This chunk isn't your alliance's land."
 alliance-unclaim-would-split: "<red>Releasing chunk <yellow>{x}, {z}</yellow> would cut the alliance's land in two. Release the chunks at the edge first."
 war-same-alliance: "<red><yellow>{country}</yellow> is in your alliance <yellow>{alliance}</yellow>. Leave the alliance before declaring war."
+crown-not-leader: "<red>Only the leader of a country can wear the crown."
+crown-on: "<gold>You wear the crown of <yellow>{country}</yellow>."

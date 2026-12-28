@@ -193,6 +193,12 @@ public final class CountriesPlugin extends JavaPlugin {
                     new PathBuffTask(this, paths, countries), buffInterval, buffInterval);
         }
 
+        if (getConfig().getBoolean("crown.enabled", true)) {
+            var crown = new com.ucucraft.countries.crown.CrownManager(services, getConfig().getConfigurationSection("crown"));
+            getServer().getPluginManager().registerEvents(crown, this);
+            getServer().getScheduler().runTaskTimer(this, crown, 20L, 20L);
+        }
+
         if (getServer().getPluginManager().isPluginEnabled("Titles")) {
             detachTitles = java.util.ServiceLoader.load(TitleIntegration.class, getClass().getClassLoader())
                     .findFirst().map(adapter -> adapter.register(services)).orElse(null);

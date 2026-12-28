@@ -263,6 +263,8 @@ eras:
       - "*_HARNESS"
       - WOLF_ARMOR
       - item:iron_rod
+      - item:copper_harpoon
+      - item:iron_harpoon
       - item:lockpick
       - item:hobnail_boots
       - item:ice_skates

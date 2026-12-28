@@ -460,6 +460,15 @@ titles:
     # Sound key for unclaimed land; empty means silent.
     sound: ""
 
+# The crown of UCUCraft Items. Only the leader of a country can wear it: on anyone else it comes off.
+# It is only for looks and gives no boosts.
+crown:
+  enabled: true
+  # Custom item id.
+  item: crown
+  # Gold glints over the crowned leader.
+  particles: true
+
 placeholders:
   # Register the PlaceholderAPI expansion when PlaceholderAPI is installed.
   enabled: true
