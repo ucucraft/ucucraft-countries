@@ -380,6 +380,12 @@ eras:
       - item:rose_gold_chestplate
       - item:rose_gold_leggings
       - item:rose_gold_boots
+      - item:rose_gold_sword
+      - item:rose_gold_spear
+      - item:rose_gold_axe
+      - item:rose_gold_pickaxe
+      - item:rose_gold_shovel
+      - item:rose_gold_hoe
       - item:gilded_rod
     requirements:
       - type: active_minutes
