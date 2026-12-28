@@ -501,8 +501,8 @@ blockships:
   eras:
     smallship: iron-age
     bigship: gold-age
-    ship_wheel: diamond-age
-    custom: diamond-age
+    ship_wheel: iron-age
+    custom: iron-age
     # Regional prefab kits from blockships/fleet.py (models and recipes live in the BlockShips config).
     mirewood_punt: iron-age
     fjord_longship: iron-age
@@ -514,6 +514,11 @@ blockships:
   # Most blocks in a custom (ship wheel) ship, by the assembling player's era. The highest era at or below
   # theirs applies. BlockShips also keeps its own custom-ships.max-ship-size as an upper cap.
   custom-max-blocks:
-    diamond-age: 200
-    relic-age: 500
-    netherite-age: 1000
+    iron-age: 100
+    mechanism-age: 200
+    gold-age: 300
+    letters-age: 400
+    gunpowder-age: 550
+    diamond-age: 700
+    relic-age: 1000
+    netherite-age: 1500
