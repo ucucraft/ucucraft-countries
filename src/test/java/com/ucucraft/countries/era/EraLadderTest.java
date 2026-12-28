@@ -16,6 +16,8 @@ import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
+import com.ucucraft.countries.vault.Reserve;
+
 /** The shipped eras.yml: every line resolves, nothing is gated twice, and no era asks for what it locks away. */
 class EraLadderTest {
 
@@ -124,6 +126,36 @@ class EraLadderTest {
             }
         }
         assertEquals(List.of(), problems);
+    }
+
+    /** Payments are saved up in the vault under the caps of the era before, so every option has to fit there. */
+    @Test
+    void paymentsFitTheVaultOfTheEraBefore() {
+        List<ConfigurationSection> eras = eras();
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        for (int i = 1; i < eras.size(); i++) {
+            if (!(eras.get(i - 1).get("vault-caps") instanceof Map<?, ?> caps)) continue;
+            Map<String, Integer> needed = new HashMap<>();
+            for (Map<?, ?> req : eras.get(i).getMapList("requirements")) {
+                if (!(req.get("items") instanceof Map<?, ?> items)) continue;
+                Map<String, Integer> dearest = new HashMap<>();
+                for (Map.Entry<?, ?> item : items.entrySet()) {
+                    Reserve reserve = Reserve.of(Material.matchMaterial(String.valueOf(item.getKey())));
+                    if (reserve != null) dearest.merge(reserve.family(), reserve.units() * ((Number) item.getValue()).intValue(), Math::max);
+                }
+                dearest.forEach((family, units) -> needed.merge(family, units, Integer::sum));
+            }
+            for (var need : needed.entrySet()) {
+                checked++;
+                int cap = ((Number) caps.get(need.getKey())).intValue();
+                if (need.getValue() > cap * 9) {
+                    problems.add(eras.get(i).getString("id") + " asks " + need.getValue() / 9 + " " + need.getKey() + ", the vault holds " + cap);
+                }
+            }
+        }
+        assertEquals(List.of(), problems);
+        assertTrue(checked > 8, "payments checked: " + checked);
     }
 
     @Test

@@ -29,6 +29,9 @@
 #   time_in_era hours: N
 #   members     amount: N
 #
+# Payments wait in the vault, so a copper, iron, gold or diamond amount must fit the vault-caps of the
+# era before (a block counts as 9).
+#
 # The shipped ladder keeps every regional choice the ore provinces need: within a
 # resource_choice, one fully funded option pays.
 #   admin       id: <criteria-id>, display: "<text>"   (closed via /country admin complete)
@@ -218,7 +221,7 @@ eras:
         items: { CHARCOAL: 96, COAL: 96, DRIED_KELP_BLOCK: 32 }
       - type: building
         building: workshop
-    vault-caps: { copper: 192, iron: 64, gold: 24, diamond: 12 }
+    vault-caps: { copper: 320, iron: 64, gold: 24, diamond: 12 }
     base-chunk-limit: 10
     additional-chunks-per-player: 2
 
@@ -285,7 +288,7 @@ eras:
         amount: 100
       - type: building
         building: forge
-    vault-caps: { copper: 256, iron: 192, gold: 48, diamond: 16 }
+    vault-caps: { copper: 448, iron: 192, gold: 48, diamond: 16 }
     base-chunk-limit: 12
     additional-chunks-per-player: 2
 
@@ -342,7 +345,7 @@ eras:
         items: { STRING: 64 }
       - type: building
         building: townhouse
-    vault-caps: { copper: 320, iron: 256, gold: 64, diamond: 24 }
+    vault-caps: { copper: 480, iron: 256, gold: 64, diamond: 24 }
     base-chunk-limit: 14
     additional-chunks-per-player: 2
 
@@ -394,7 +397,7 @@ eras:
         amount: 100
       - type: building
         building: town_hall
-    vault-caps: { copper: 384, iron: 384, gold: 128, diamond: 32 }
+    vault-caps: { copper: 512, iron: 384, gold: 128, diamond: 32 }
     base-chunk-limit: 16
     additional-chunks-per-player: 3
 
@@ -426,7 +429,7 @@ eras:
         items: { LAPIS_LAZULI: 96, AMETHYST_SHARD: 160, GOLD_INGOT: 64 }
       - type: resource_choice
         items: { LEATHER: 64, RABBIT_HIDE: 256 }
-    vault-caps: { copper: 448, iron: 448, gold: 192, diamond: 48 }
+    vault-caps: { copper: 544, iron: 448, gold: 192, diamond: 48 }
     base-chunk-limit: 18
     additional-chunks-per-player: 3
 
@@ -456,7 +459,7 @@ eras:
         amount: 25
       - type: building
         building: library
-    vault-caps: { copper: 512, iron: 512, gold: 224, diamond: 64 }
+    vault-caps: { copper: 576, iron: 512, gold: 224, diamond: 64 }
     base-chunk-limit: 19
     additional-chunks-per-player: 3
 
@@ -493,7 +496,7 @@ eras:
         items: { GOLD_INGOT: 128, LAPIS_LAZULI: 256, AMETHYST_SHARD: 256, BONE_BLOCK: 64 }
       - type: resource
         items: { GLASS: 192 }
-    vault-caps: { copper: 576, iron: 576, gold: 256, diamond: 96 }
+    vault-caps: { copper: 640, iron: 576, gold: 256, diamond: 96 }
     base-chunk-limit: 20
     additional-chunks-per-player: 3
 
@@ -523,7 +526,7 @@ eras:
         items: { DIAMOND: 48, EMERALD: 160, AMETHYST_BLOCK: 96, GOLD_BLOCK: 24 }
       - type: resource_choice
         items: { PRISMARINE_SHARD: 192, NAUTILUS_SHELL: 6, ECHO_SHARD: 6, BREEZE_ROD: 12, HEART_OF_THE_SEA: 1 }
-    vault-caps: { copper: 768, iron: 768, gold: 384, diamond: 160 }
+    vault-caps: { copper: 768, iron: 768, gold: 448, diamond: 160 }
     base-chunk-limit: 22
     additional-chunks-per-player: 4
 
