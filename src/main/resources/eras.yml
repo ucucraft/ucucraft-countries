@@ -391,7 +391,7 @@ eras:
       - type: active_minutes
         minutes: 180
       - type: time_in_era
-        hours: 6
+        hours: 12
       - type: resource_choice
         items: { IRON_INGOT: 192, COOKED_COD: 320, LEATHER: 192 }
       - type: resource_choice
@@ -428,7 +428,7 @@ eras:
       - type: active_minutes
         minutes: 210
       - type: time_in_era
-        hours: 6
+        hours: 12
       - type: resource
         items: { PAPER: 192 }
       - type: resource_choice
@@ -454,7 +454,7 @@ eras:
       - type: active_minutes
         minutes: 240
       - type: time_in_era
-        hours: 8
+        hours: 18
       - type: resource
         items: { GUNPOWDER: 128 }
       - type: resource_choice
@@ -497,7 +497,7 @@ eras:
       - type: active_minutes
         minutes: 300
       - type: time_in_era
-        hours: 12
+        hours: 24
       - type: resource_choice
         items: { GOLD_INGOT: 128, LAPIS_LAZULI: 256, AMETHYST_SHARD: 256, BONE_BLOCK: 64 }
       - type: resource
@@ -527,7 +527,7 @@ eras:
       - type: active_minutes
         minutes: 360
       - type: time_in_era
-        hours: 16
+        hours: 36
       - type: resource_choice
         items: { DIAMOND: 48, EMERALD: 160, AMETHYST_BLOCK: 96, GOLD_BLOCK: 24 }
       - type: resource_choice
@@ -560,7 +560,7 @@ eras:
       - type: active_minutes
         minutes: 480
       - type: time_in_era
-        hours: 24
+        hours: 48
       - type: resource_choice
         items: { DIAMOND: 64, EMERALD: 256, AMETHYST_BLOCK: 128, GOLD_BLOCK: 48 }
       - type: resource
