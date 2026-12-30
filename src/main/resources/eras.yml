@@ -373,6 +373,8 @@ eras:
       - CLOCK
       - BREWING_STAND
       - POWERED_RAIL
+      # Mined with the rose gold pickaxe; the enchanting table of the next era needs it.
+      - OBSIDIAN
       - LIGHT_WEIGHTED_PRESSURE_PLATE
       - item:rose_gold_alloy
       - item:rose_gold_ingot
@@ -487,7 +489,6 @@ eras:
       - DIAMOND_BOOTS
       - DIAMOND_HORSE_ARMOR
       - DIAMOND_NAUTILUS_ARMOR
-      - OBSIDIAN
       - ENDER_CHEST
       - ENDER_EYE
       - JUKEBOX
