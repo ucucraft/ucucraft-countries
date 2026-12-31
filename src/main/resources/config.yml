@@ -63,6 +63,9 @@ claim:
   base-limit: 16
   # Extra chunks granted per country member (used when the current era defines no chunk limit of its own).
   per-member-bonus: 4
+  # Members who bring their era's full chunks (eras.yml additional-chunks-per-player). Each one past
+  # this number brings one chunk less, but at least one.
+  full-members: 10
   # Who may claim and release land is set by rank permissions (ranks: above).
   # How far, in chunks, the land office map may claim or release land from where you stand.
   remote-radius: 7
@@ -468,6 +471,21 @@ crown:
   item: crown
   # Gold glints over the crowned leader.
   particles: true
+
+# The Border Stone of UCUCraft Items: used on the country's own land, it raises the chunk limit for
+# good. Sneaking, it draws the borders nearby and isn't used up.
+border-stone:
+  item: border_stone
+  # Chunks each stone adds.
+  chunks: 1
+  # Stones a country may set in all: this many for every era it has reached, up to max.
+  per-era: 2
+  max: 24
+
+# The Path Charter of UCUCraft Items: the leader uses it twice within ten seconds to leave the
+# country's path and choose again; sneaking, it only takes the branch picks back. It doesn't work while the country is at war or raided.
+path-charter:
+  item: path_charter
 
 placeholders:
   # Register the PlaceholderAPI expansion when PlaceholderAPI is installed.

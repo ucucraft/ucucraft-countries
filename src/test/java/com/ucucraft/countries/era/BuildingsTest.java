@@ -105,9 +105,9 @@ class BuildingsTest {
         List<String> warnings = new ArrayList<>(WARNINGS);
         Map<String, BuildingSpec> specs = specs(warnings);
         assertEquals(List.of(), warnings);
-        assertEquals(7, specs.size(), "seven eras need a building, the others none");
+        assertEquals(10, specs.size());
         long staff = specs.values().stream().filter(BuildingSpec::staff).count();
-        assertEquals(3, staff, "the Town Hall, Library and Citadel go to staff");
+        assertEquals(5, staff, "the Town Hall, Library, Observatory, Sanctum and Citadel go to staff");
         assertTrue(specs.get("townhouse").count() == 2);
     }
 

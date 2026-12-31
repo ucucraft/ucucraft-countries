@@ -533,6 +533,15 @@ final class LiveMenuData implements MenuData {
                 items.add(new ItemNeed(material(material), itemName(material),
                         state == EraState.NEXT ? Math.min(vault.count(material), need) : -1, need));
             });
+        } else if (requirement instanceof com.ucucraft.countries.era.requirement.TrophyRequirement trophy) {
+            choice = trophy.getItems().size() > 1;
+            trophy.getItems().forEach((id, amount) -> {
+                int need = trophy.required(country, amount);
+                ItemStack stack = customStack(id);
+                items.add(new ItemNeed(stack == null ? IconRef.of("minecraft:barrier") : new IconRef("ucucraft:" + id, stack),
+                        stack == null ? Component.text(id) : stack.effectiveName(),
+                        state == EraState.NEXT ? Math.min(trophy.have(country, id), need) : -1, need));
+            });
         } else if (requirement instanceof com.ucucraft.countries.era.building.BuildingRequirement asked) {
             building = building(asked.spec(), country, met);
         }

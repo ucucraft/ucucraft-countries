@@ -44,6 +44,7 @@ public final class BuffFactory {
             case "ability" -> ability(section, scope);
             case "intrusion-stealth" -> new StealthBuff(Math.max(0, section.getInt("delay-seconds", 0)), scope);
             case "on-kill" -> onKill(section, scope);
+            case "perk" -> perk(section, scope);
             case "standing" -> new StandingBuff(section.getDouble("daily-bonus", 0),
                     Math.max(0, section.getDouble("loss-multiplier", 1.0)),
                     Math.max(0, section.getDouble("treaty-multiplier", 1.0)),
@@ -129,6 +130,23 @@ public final class BuffFactory {
         }
         return new OnKillBuff(type, section.getInt("amplifier", 0), Math.max(1, section.getInt("seconds", 5)),
                 victims, scope);
+    }
+
+    private PathBuff perk(ConfigurationSection section, BuffScope scope) {
+        PerkBuff.Perk perk = PerkBuff.Perk.of(section.getString("perk", ""));
+        if (perk == null) {
+            logger.warning("Unknown perk '" + section.getString("perk") + "' in paths.yml or relics.yml");
+            return null;
+        }
+        PotionEffectType potion = perk.needsPotion() ? potionType(section.getString("potion", "")) : null;
+        if (perk.needsPotion() && potion == null) {
+            return null;
+        }
+        PerkBuff.Victims victims = "animals".equalsIgnoreCase(section.getString("victims", "hostile"))
+                ? PerkBuff.Victims.ANIMALS : PerkBuff.Victims.HOSTILE;
+        return new PerkBuff(perk, Math.clamp(section.getDouble("chance", 1), 0, 1), Math.max(0, section.getDouble("value", 0)),
+                Math.max(0, section.getInt("limit", 0)), Math.max(1, section.getInt("seconds", 5)),
+                potion, Math.max(0, section.getInt("amplifier", 0)), victims, scope);
     }
 
     private PathBuff ability(ConfigurationSection section, BuffScope scope) {

@@ -36,7 +36,8 @@ public final class PathRegistry {
 
     /** SHA-256 of earlier stock paths.yml files with skill trees. */
     private static final Set<String> STOCK = Set.of(
-            "346d665a25c66c2620710ec142dad236b24b344669e9a0c48771ce999b37d630");
+            "346d665a25c66c2620710ec142dad236b24b344669e9a0c48771ce999b37d630",
+            "44d8ad220225efe7ab223e15c907644eb09feec1340e2b30f5d5b81b81985803");
 
     private final Plugin plugin;
     private final List<Path> paths = new ArrayList<>();
@@ -172,6 +173,7 @@ public final class PathRegistry {
             case "attribute" -> Material.IRON_CHESTPLATE;
             case "potion" -> Material.POTION;
             case "damage" -> Material.IRON_SWORD;
+            case "perk" -> Material.NETHER_STAR;
             case "drops" -> Material.IRON_PICKAXE;
             case "on-kill" -> Material.REDSTONE;
             case "claim-limit" -> Material.MAP;

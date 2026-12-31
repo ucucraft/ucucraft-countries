@@ -18,11 +18,13 @@
 #
 # Chunk limits:
 #   base-chunk-limit            Base chunks allowed in this era (ignored if -1; uses config.yml fallback)
-#   additional-chunks-per-player Extra chunks per country member (multiplied by member count)
+#   additional-chunks-per-player Extra chunks per country member; members past claim.full-members
+#                                (config.yml) bring one chunk less each, but at least one
 #
 # Requirement types:
 #   resource    items: { MATERIAL: amount, ... }   (consumed on ascension)
 #   resource_choice    items: { MATERIAL: amount, ... }   (first fully funded option is consumed)
+#   trophy      items: { <UCUCraft Items id>: amount, ... }   (mob drops; first fully funded option is consumed)
 #   statistic   statistic: <Bukkit Statistic>, material/entity: <optional>, amount: N,
 #               scope: total (sum of members) | any (best single member)
 #   active_minutes minutes: N   (one country minute per minute with an active member)
@@ -109,7 +111,7 @@ eras:
     unlocks: []
     requirements: []
     vault-caps: { copper: 32, iron: 8, gold: 4, diamond: 2 }
-    base-chunk-limit: 4
+    base-chunk-limit: 6
     additional-chunks-per-player: 1
 
   # Hunting, fishing and keeping animals.
@@ -151,7 +153,7 @@ eras:
       - type: building
         building: hut
     vault-caps: { copper: 64, iron: 16, gold: 8, diamond: 4 }
-    base-chunk-limit: 6
+    base-chunk-limit: 9
     additional-chunks-per-player: 1
 
   - id: copper-age
@@ -184,6 +186,7 @@ eras:
       - item:copper_rod
       - item:weather_vane
       - item:thermometer
+      - item:border_stone
     requirements:
       - type: active_minutes
         minutes: 60
@@ -196,8 +199,8 @@ eras:
       - type: resource_choice
         items: { RAW_COPPER: 48, BRICK: 96, GLASS: 128 }
     vault-caps: { copper: 128, iron: 32, gold: 16, diamond: 8 }
-    base-chunk-limit: 8
-    additional-chunks-per-player: 2
+    base-chunk-limit: 12
+    additional-chunks-per-player: 3
 
   - id: foundry-age
     display: "<red>Foundry Age</red>"
@@ -222,8 +225,8 @@ eras:
       - type: building
         building: workshop
     vault-caps: { copper: 320, iron: 64, gold: 24, diamond: 12 }
-    base-chunk-limit: 10
-    additional-chunks-per-player: 2
+    base-chunk-limit: 15
+    additional-chunks-per-player: 3
 
   - id: iron-age
     display: "<white>Iron Age</white>"
@@ -272,6 +275,9 @@ eras:
       - item:hobnail_boots
       - item:ice_skates
       - item:hand_warmer
+      - item:venom_dagger
+      - item:frost_lantern
+      - item:tide_pearl
     requirements:
       - type: active_minutes
         minutes: 120
@@ -289,8 +295,8 @@ eras:
       - type: building
         building: forge
     vault-caps: { copper: 448, iron: 192, gold: 48, diamond: 16 }
-    base-chunk-limit: 12
-    additional-chunks-per-player: 2
+    base-chunk-limit: 18
+    additional-chunks-per-player: 3
 
   # Redstone, rails and crossbows.
   - id: mechanism-age
@@ -327,6 +333,9 @@ eras:
       - COMPASS
       # UcucraftItems wings, worn like an elytra: glide only, and the Tempest Wings flap briefly.
       - item:hang_glider
+      - item:miners_lamp
+      - item:golem_gauntlet
+      - item:gale_horn
       - item:wasp_wings
       - item:dusk_wings
       - item:ember_wings
@@ -346,8 +355,8 @@ eras:
       - type: building
         building: townhouse
     vault-caps: { copper: 480, iron: 256, gold: 64, diamond: 24 }
-    base-chunk-limit: 14
-    additional-chunks-per-player: 2
+    base-chunk-limit: 22
+    additional-chunks-per-player: 3
 
   - id: gold-age
     display: "<yellow>Golden Age</yellow>"
@@ -389,6 +398,8 @@ eras:
       - item:rose_gold_shovel
       - item:rose_gold_hoe
       - item:gilded_rod
+      - item:ember_charm
+      - item:bloom_staff
     requirements:
       - type: active_minutes
         minutes: 180
@@ -406,8 +417,8 @@ eras:
       - type: building
         building: town_hall
     vault-caps: { copper: 512, iron: 384, gold: 128, diamond: 32 }
-    base-chunk-limit: 16
-    additional-chunks-per-player: 3
+    base-chunk-limit: 26
+    additional-chunks-per-player: 4
 
   # Books, enchanting and charts.
   - id: letters-age
@@ -426,6 +437,7 @@ eras:
       - EXPERIENCE_BOTTLE
       - item:almanac
       - item:sea_chart
+      - item:war_banner
     requirements:
       - type: active_minutes
         minutes: 210
@@ -438,8 +450,8 @@ eras:
       - type: resource_choice
         items: { LEATHER: 64, RABBIT_HIDE: 256 }
     vault-caps: { copper: 544, iron: 448, gold: 192, diamond: 48 }
-    base-chunk-limit: 18
-    additional-chunks-per-player: 3
+    base-chunk-limit: 30
+    additional-chunks-per-player: 4
 
   # Explosives and fireworks.
   - id: gunpowder-age
@@ -468,8 +480,8 @@ eras:
       - type: building
         building: library
     vault-caps: { copper: 576, iron: 512, gold: 224, diamond: 64 }
-    base-chunk-limit: 19
-    additional-chunks-per-player: 3
+    base-chunk-limit: 34
+    additional-chunks-per-player: 4
 
   - id: diamond-age
     display: "<aqua>Diamond Age</aqua>"
@@ -494,18 +506,23 @@ eras:
       - JUKEBOX
       - item:deepsea_rod
       - item:shimmer_bucket
+      - item:path_charter
     requirements:
       - type: active_minutes
         minutes: 300
       - type: time_in_era
         hours: 24
       - type: resource_choice
-        items: { GOLD_INGOT: 128, LAPIS_LAZULI: 256, AMETHYST_SHARD: 256, BONE_BLOCK: 64 }
+        items: { GOLD_INGOT: 160, LAPIS_LAZULI: 320, AMETHYST_SHARD: 320, BONE_BLOCK: 96 }
       - type: resource
-        items: { GLASS: 192 }
+        items: { GLASS: 256, IRON_BLOCK: 32, OBSIDIAN: 32 }
+      - type: trophy
+        items: { golem_core: 8, shark_tooth: 12, harpy_plume: 12, imp_horn: 6, salamander_skin: 12, tusk_ivory: 8 }
+      - type: building
+        building: armory
     vault-caps: { copper: 640, iron: 576, gold: 256, diamond: 96 }
-    base-chunk-limit: 20
-    additional-chunks-per-player: 3
+    base-chunk-limit: 40
+    additional-chunks-per-player: 4
 
   # What trial chambers, ancient cities and the sea floor guard.
   - id: relic-age
@@ -530,12 +547,18 @@ eras:
       - type: time_in_era
         hours: 36
       - type: resource_choice
-        items: { DIAMOND: 48, EMERALD: 160, AMETHYST_BLOCK: 96, GOLD_BLOCK: 24 }
+        items: { DIAMOND: 64, EMERALD: 192, AMETHYST_BLOCK: 128, GOLD_BLOCK: 24 }
       - type: resource_choice
-        items: { PRISMARINE_SHARD: 192, NAUTILUS_SHELL: 6, ECHO_SHARD: 6, BREEZE_ROD: 12, HEART_OF_THE_SEA: 1 }
+        items: { PRISMARINE_SHARD: 256, NAUTILUS_SHELL: 8, ECHO_SHARD: 8, BREEZE_ROD: 16, HEART_OF_THE_SEA: 1 }
+      - type: resource
+        items: { COPPER_BLOCK: 48, LAPIS_BLOCK: 24 }
+      - type: trophy
+        items: { gale_essence: 3, flame_essence: 3, ambergris: 3, geode_core: 6, meteoric_iron: 6, blood_garnet: 6 }
+      - type: building
+        building: observatory
     vault-caps: { copper: 768, iron: 768, gold: 448, diamond: 160 }
-    base-chunk-limit: 22
-    additional-chunks-per-player: 4
+    base-chunk-limit: 46
+    additional-chunks-per-player: 5
 
   - id: netherite-age
     display: "<#d98ca0>Netherite Age</#d98ca0>"
@@ -563,13 +586,19 @@ eras:
       - type: time_in_era
         hours: 48
       - type: resource_choice
-        items: { DIAMOND: 64, EMERALD: 256, AMETHYST_BLOCK: 128, GOLD_BLOCK: 48 }
+        items: { DIAMOND: 128, EMERALD: 320, AMETHYST_BLOCK: 192, GOLD_BLOCK: 48 }
       - type: resource
-        items: { BLAZE_ROD: 32 }
+        items: { BLAZE_ROD: 48, OBSIDIAN: 128, IRON_BLOCK: 64 }
+      - type: trophy
+        items: { serpent_scale: 4, herald_sigil: 4, sculk_ichor: 12, fault_crystal: 8 }
+      - type: trophy
+        items: { gale_essence: 6, flame_essence: 6, golem_core: 16, ambergris: 6 }
+      - type: building
+        building: sanctum
       - type: building
         building: citadel
-    base-chunk-limit: 24
-    additional-chunks-per-player: 4
+    base-chunk-limit: 54
+    additional-chunks-per-player: 5
 
 # Blocks a building can ask for, by group. A name may hold * for any run of letters (*_BED is
 # every bed). The 'stone' group decides what counts as stone or brick for a building's 'stone' share.
@@ -587,7 +616,12 @@ building-blocks:
   blast_furnace: [BLAST_FURNACE]
   smithing_table: [SMITHING_TABLE]
   grindstone: [GRINDSTONE]
+  anvil: ["*ANVIL"]
   bell: [BELL]
+  copper: ["*COPPER_BLOCK", "*CUT_COPPER", "*CHISELED_COPPER"]
+  lightning_rod: ["*LIGHTNING_ROD"]
+  obsidian: [OBSIDIAN, CRYING_OBSIDIAN]
+  beacon_base: [IRON_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, EMERALD_BLOCK]
   banner: ["*_BANNER"]
   bookshelf: [BOOKSHELF]
   lectern: [LECTERN]
@@ -642,9 +676,27 @@ buildings:
     display: "Library"
     review: staff
     needs: { bookshelf: 15, lectern: 1, enchanting_table: 1 }
+  armory:
+    display: "Armoury"
+    review: auto
+    floor: 48
+    stone: 60
+    needs: { anvil: 1, smithing_table: 1, grindstone: 1, chest: 6, light: 8, iron_door: 1 }
+  observatory:
+    display: "Observatory"
+    review: staff
+    floor: 64
+    stone: 40
+    needs: { glass: 32, copper: 24, lectern: 1, bookshelf: 12, light: 8 }
+  sanctum:
+    display: "Sanctum"
+    review: staff
+    floor: 80
+    stone: 60
+    needs: { obsidian: 24, beacon_base: 9, brewing_stand: 2, light: 16 }
   citadel:
     display: "Citadel"
     review: staff
-    floor: 96
+    floor: 144
     stone: 70
-    needs: { heavy_core: 1, enchanting_table: 1, bookshelf: 15, brewing_stand: 1, ender_chest: 1 }
+    needs: { heavy_core: 1, enchanting_table: 1, bookshelf: 30, brewing_stand: 1, ender_chest: 1, anvil: 1, banner: 4, bed: 4 }

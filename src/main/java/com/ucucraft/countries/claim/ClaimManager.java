@@ -161,8 +161,14 @@ public final class ClaimManager {
             return Integer.MAX_VALUE;
         }
 
-        int playerBonus = perPlayer * country.getMembers().size();
-        return base + playerBonus + paths.claimBonus(country);
+        return base + memberChunks(perPlayer, country.getMembers().size(), config.claimFullMembers())
+                + country.getBorderStones() * config.borderStoneChunks() + paths.claimBonus(country);
+    }
+
+    /** Members past {@code full} bring one chunk less each, but never less than one. */
+    static int memberChunks(int perPlayer, int members, int full) {
+        int first = Math.min(members, full);
+        return perPlayer * first + Math.min(perPlayer, Math.max(1, perPlayer - 1)) * (members - first);
     }
 
     /** {outposts allowed, chunks they may share} at the country's era; zeros before the first listed era. */

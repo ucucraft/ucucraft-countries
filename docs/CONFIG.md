@@ -183,6 +183,10 @@ claim:
 | --- | --- | --- |
 | `claim.base-limit` | `16` | Fallback chunk allowance. `0` or less = unlimited. |
 | `claim.per-member-bonus` | `4` | Fallback extra chunks per member. |
+| `claim.full-members` | `10` | Members who bring the era's full `additional-chunks-per-player`. Each one past this brings one chunk less, but at least one. |
+| `border-stone.item`, `chunks` | `border_stone`, `1` | The UCUCraft Items item that raises a country's limit for good, and by how much. |
+| `border-stone.per-era`, `max` | `2`, `24` | Stones a country may set: this many for every era reached, up to the maximum. Saved as `border-stones` in `countries.yml`. |
+| `path-charter.item` | `path_charter` | The item that clears a country's path. See [PATHS.md](PATHS.md). |
 | `claim.remote-radius` | `7` | How many chunks from where you stand the land office map (and `/country claim <x> <z>`) may reach. |
 | `claim.require-adjacent` | `true` | Every claim after the first must touch land you already own, and no release may cut the homeland, an outpost or alliance land in two. |
 | `claim.disabled-worlds` | `[]` | World names where claiming is refused. |
@@ -190,7 +194,7 @@ claim:
 **Allowance formula.** The era wins when it defines a limit:
 
 ```
-era.base-chunk-limit >= 0  ->  era.base-chunk-limit + era.additional-chunks-per-player × members
+era.base-chunk-limit >= 0  ->  era.base-chunk-limit + era.additional-chunks-per-player × members (one less each past claim.full-members)
 otherwise                  ->  claim.base-limit      + claim.per-member-bonus          × members
 plus the path claim-limit buffs (flat + per-member × members)
 ```

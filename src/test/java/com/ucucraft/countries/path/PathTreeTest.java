@@ -16,6 +16,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import com.ucucraft.countries.path.buff.BuffScope;
+import com.ucucraft.countries.path.buff.PerkBuff;
 import com.ucucraft.countries.rating.RatingMath;
 
 /**
@@ -27,7 +28,7 @@ class PathTreeTest {
     private static final YamlConfiguration PATHS = YamlConfiguration.loadConfiguration(new File("src/main/resources/paths.yml"));
     private static final YamlConfiguration ERAS = YamlConfiguration.loadConfiguration(new File("src/main/resources/eras.yml"));
     private static final Set<String> TYPES = Set.of("attribute", "potion", "damage", "drops", "on-kill", "claim-limit",
-            "era-cost", "intrusion-stealth", "standing", "raid-terms", "battle-terms", "alliance", "ability");
+            "era-cost", "intrusion-stealth", "standing", "raid-terms", "battle-terms", "alliance", "ability", "perk");
     private static final Set<String> COUNTRY_WIDE = Set.of("standing", "raid-terms", "battle-terms");
 
     private static final YamlConfiguration UK = YamlConfiguration.loadConfiguration(new File("src/main/resources/lang/paths/uk.yml"));
@@ -153,6 +154,15 @@ class PathTreeTest {
         }
         for (Map<?, ?> effect : allEffects()) {
             String type = String.valueOf(effect.get("type"));
+            if ("perk".equals(type)) {
+                String perk = String.valueOf(effect.get("perk"));
+                PerkBuff.Perk known = PerkBuff.Perk.of(perk);
+                if (known == null) {
+                    problems.add("perk " + perk);
+                } else if (known.needsPotion() != effect.containsKey("potion")) {
+                    problems.add("potion of perk " + perk);
+                }
+            }
             if (!TYPES.contains(type)) {
                 problems.add("type " + type);
             }

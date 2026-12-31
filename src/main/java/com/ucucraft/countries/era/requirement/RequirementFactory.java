@@ -34,6 +34,20 @@ public final class RequirementFactory {
             case "resource":
             case "resource_choice":
                 return resource(section, type.equals("resource_choice"));
+            case "trophy": {
+                ConfigurationSection items = section.getConfigurationSection("items");
+                Map<String, Integer> drops = new LinkedHashMap<>();
+                if (items != null) {
+                    for (String id : items.getKeys(false)) {
+                        drops.put(id, Math.max(1, items.getInt(id)));
+                    }
+                }
+                if (drops.isEmpty()) {
+                    logger.warning("Trophy requirement without an 'items' section in eras.yml");
+                    return null;
+                }
+                return new TrophyRequirement(vaults, paths, drops);
+            }
             case "admin":
                 return admin(section);
             case "statistic":

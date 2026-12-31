@@ -113,7 +113,7 @@ class EraLadderTest {
         List<String> problems = new ArrayList<>();
         for (int i = 0; i < eras.size(); i++) {
             for (Map<?, ?> req : eras.get(i).getMapList("requirements")) {
-                if (!(req.get("items") instanceof Map<?, ?> items)) continue;
+                if ("trophy".equals(req.get("type")) || !(req.get("items") instanceof Map<?, ?> items)) continue;
                 for (Object key : items.keySet()) {
                     Material m = Material.matchMaterial(String.valueOf(key));
                     assertNotNull(m, "material " + key);
@@ -138,7 +138,7 @@ class EraLadderTest {
             if (!(eras.get(i - 1).get("vault-caps") instanceof Map<?, ?> caps)) continue;
             Map<String, Integer> needed = new HashMap<>();
             for (Map<?, ?> req : eras.get(i).getMapList("requirements")) {
-                if (!(req.get("items") instanceof Map<?, ?> items)) continue;
+                if ("trophy".equals(req.get("type")) || !(req.get("items") instanceof Map<?, ?> items)) continue;
                 Map<String, Integer> dearest = new HashMap<>();
                 for (Map.Entry<?, ?> item : items.entrySet()) {
                     Reserve reserve = Reserve.of(Material.matchMaterial(String.valueOf(item.getKey())));

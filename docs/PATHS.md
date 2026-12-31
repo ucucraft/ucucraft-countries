@@ -63,7 +63,7 @@ era id that does not exist is skipped with a warning in the server log.
 | --- | --- | --- |
 | `enabled` | `true` | Master switch. `false` = no buffs, no listeners, no buff task; `/path` answers "disabled". |
 | `leader-only` | `true` | Only the leader may run `/path choose`. |
-| `allow-change` | `false` | `false` = the first choice is final; `true` = `/path choose` may switch paths any time. |
+| `allow-change` | `false` | `false` = changing takes a Path Charter; `true` = `/path choose` may switch paths any time. |
 | `announce-choice` | `true` | Broadcast the choice server-wide instead of a private confirmation. |
 | `announce-unlock` | `true` | Message every online citizen when an ascension unlocks a tier. |
 | `points-from` | `copper-age` | The first era that gives a path point; every era after it gives one more. |
@@ -141,6 +141,49 @@ own projectiles). `causes` takes Bukkit `DamageCause` names.
 `materials` filters on the **block that was broken**, not on the item dropped. Fractional
 bonuses are a chance: `1.25` pays one extra item on roughly a quarter of the drops. Stacks
 are never pushed past their maximum size.
+
+### `perk`
+
+```yaml
+- type: perk
+  perk: vein
+  limit: 6
+```
+
+Changes what an action does. `chance` (0–1, default 1) is rolled each time.
+
+| Perk | Fields | What it does |
+| --- | --- | --- |
+| `hit-effect` | `potion`, `amplifier`, `seconds` | A charged melee hit puts the effect on its victim |
+| `arrow-effect`, `arrow-rush` | the same | An arrow that hits puts the effect on the victim, or on the shooter |
+| `combo` | `limit`, `value` | Every `limit`-th charged hit in a row on one target deals `value` more (0.35 = 35%) |
+| `opener` | `value` | A charged hit on a target at full health deals `value` more |
+| `shield-bash` | `value` | A melee attacker who hits the raised shield is thrown back at that speed |
+| `shield-mark` | `potion`, `amplifier`, `seconds` | Blocking a projectile puts the effect on whoever shot it |
+| `last-stand` | `seconds` (cooldown) | A killing blow leaves one heart. Void, `/kill` and a held totem come first |
+| `arrow-return` | `chance` | Plain arrows aren't used up, and can't be picked up |
+| `sculk-silence` | | Sculk doesn't hear the player |
+| `mob-truce` | `value` (max health) | Monsters up to that health don't pick the player by themselves; they still strike back |
+| `double-loot` | `chance`, `victims: hostile\|animals` | The creature's plain drops double. Trophies and gear don't |
+| `bounty` | `chance` | A killed monster also drops an emerald |
+| `free-trade` | `chance` | A villager trade uses no stock |
+| `vein` | `limit` | A pickaxe takes that many more touching ores of the kind. Off while sneaking |
+| `tree` | `limit` | An axe fells touching logs of a tree with natural leaves. Off while sneaking |
+| `tunnel` | | Sneaking, a pickaxe mines plain stone 3×3 |
+| `smelt` | | Iron, copper and gold ore drop ingots |
+| `ore-sense` | `limit` (range, up to 8), `seconds` | Mining plain stone chimes when a diamond or emerald ore is that near |
+| `refund` | `chance` | Placed planks, wooden stairs and slabs, plain stone and glass aren't used up |
+| `soft-landing` | | No fall damage |
+| `magnet` | | Broken blocks go straight into the inventory |
+| `tool-care` | `chance` | Pickaxes, axes, shovels and hoes don't wear |
+| `replant` | | A ripe crop is planted again from its own seed |
+| `twins` | `chance` | Bred animals have a second young |
+| `thrift` | `chance` | Hunger doesn't drop |
+| `keep-levels` | `value` | That share of the levels stays after death |
+| `quiet-land` | | No natural monsters on the country's land. Ignores scope |
+| `intruder-glow` | | Outsiders on the country's land glow, except allies and trusted players. Ignores scope |
+
+`vein`, `tree` and `tunnel` break each block as the player, so claims, tool wear and drops apply as usual.
 
 ### `claim-limit`
 
@@ -371,7 +414,7 @@ nothing until the era is reached again; it still counts as spent.
 **Respec.** `/path respec` clears every node and gives the points back. It is free once after
 each tree row (an era some node sits at) the country reaches; otherwise it costs `respec.cost`
 and waits `respec.cooldown-hours`. Never while the country is at war or a war on it is pending.
-Changing the path (where `allow-change` allows) clears the nodes and the free respec.
+Changing the path clears the nodes and the free respec. It takes a Path Charter (UCUCraft Items, `path-charter` in config.yml), which the leader uses twice within ten seconds; sneaking, it only gives the branch picks back. It is refused at war, with a war pending and during a raid. `allow-change: true` makes changing free.
 
 **Title.** `title-picks` nodes in one branch show that branch as the country's title in
 `/path`, `/path tree` and when it is earned (a server-wide message).
@@ -426,7 +469,7 @@ id; for two milestones only, delete one tier from each path.
 **Turn paths off.** `settings.enabled: false`. Countries keep their stored path but get no
 buffs, and `/path` reports that paths are disabled.
 
-**Let countries switch paths.** `settings.allow-change: true`.
+**Let countries switch paths for free.** `settings.allow-change: true`.
 
 **Translate.** Copy `lang/paths/en.yml` to `lang/paths/<language>.yml` and set `language` in
 `config.yml`. Path and tier `display`/`description` text stays in `paths.yml` (same convention

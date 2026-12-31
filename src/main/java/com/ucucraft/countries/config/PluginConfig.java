@@ -186,6 +186,20 @@ public final class PluginConfig {
         return cfg().getBoolean("claim.protection.pvp.friendly-fire", false);
     }
 
+    /** Members who bring the era's full chunks per member; the rest bring one less. */
+    public int claimFullMembers() {
+        return Math.max(0, cfg().getInt("claim.full-members", 10));
+    }
+
+    public int borderStoneChunks() {
+        return Math.max(0, cfg().getInt("border-stone.chunks", 1));
+    }
+
+    /** Border stones a country can hold in all at that era index. */
+    public int borderStoneLimit(int eraIndex) {
+        return Math.max(0, Math.min(cfg().getInt("border-stone.max", 24), cfg().getInt("border-stone.per-era", 2) * (eraIndex + 1)));
+    }
+
     /** Hand claimed land to the Titles plugin so it can show location titles. */
     public boolean titlesEnabled() {
         return cfg().getBoolean("titles.enabled", true);

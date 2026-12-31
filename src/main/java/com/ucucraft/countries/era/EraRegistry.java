@@ -38,7 +38,8 @@ public final class EraRegistry {
             "134333b2d0fd2fb85780e2a644f15876b1813bda91ce61306795fb669a2b98d3",
             "eda5575ad25914bd0dd18fbe2e82cb4d28a4e090e06748bdee69f44a2ef7958b",
             "8fb6ea3ac22ea76fb7896899ce6971779eb89cda63008ddea4340454ec1039cb",
-            "85c4ebdcc79e1d2b6586a37f40a91a3ac89286c9d5c34a2992ed17324d45cd23");
+            "85c4ebdcc79e1d2b6586a37f40a91a3ac89286c9d5c34a2992ed17324d45cd23",
+            "b0d586fc031f309ca16a5940189e524c1d056170d92b1368ede96d1a3a9940ee");
 
     private final Plugin plugin;
     private final VaultManager vaults;

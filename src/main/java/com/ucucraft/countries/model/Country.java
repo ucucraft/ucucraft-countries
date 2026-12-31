@@ -35,6 +35,7 @@ public final class Country {
     private final Map<String, BuildingReview> buildingReviews = new LinkedHashMap<>();
     private int pathRespecFreeUsed = -1;
     private long pathRespecAt;
+    private int borderStones;
     private final Map<UUID, String> ranks = new LinkedHashMap<>();
     private ItemStack flag;
     private int eraIndex;
@@ -255,6 +256,15 @@ public final class Country {
 
     public void setPathRespecFreeUsed(int eraIndex) {
         this.pathRespecFreeUsed = eraIndex;
+    }
+
+    /** Border stones set for good; each raises the chunk limit. */
+    public int getBorderStones() {
+        return borderStones;
+    }
+
+    public void setBorderStones(int borderStones) {
+        this.borderStones = Math.max(0, borderStones);
     }
 
     /** Epoch millis of the last paid respec; 0 for none. */

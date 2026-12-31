@@ -129,9 +129,17 @@ public final class EraManager {
         if (next == null || sealed.test(country) || !unmet(country).isEmpty()) {
             return false;
         }
+        // Trophies go first: they are built on vanilla items and would be recorded as those.
+        for (Requirement requirement : next.getRequirements()) {
+            if (requirement instanceof com.ucucraft.countries.era.requirement.TrophyRequirement) {
+                requirement.consume(country);
+            }
+        }
         Map<Material, Integer> cost = registry.vaultOf(country).summary();
         for (Requirement requirement : next.getRequirements()) {
-            requirement.consume(country);
+            if (!(requirement instanceof com.ucucraft.countries.era.requirement.TrophyRequirement)) {
+                requirement.consume(country);
+            }
             if (requirement instanceof AdminRequirement admin) {
                 country.getCompletedCriteria().remove(admin.getId());
             }

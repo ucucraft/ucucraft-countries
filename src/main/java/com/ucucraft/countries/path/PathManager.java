@@ -25,6 +25,8 @@ public final class PathManager {
     public enum PickResult { OK, DISABLED, NO_PATH, NO_BRANCHES, UNKNOWN_NODE, ALREADY_PICKED, NOT_REACHED,
         NEEDS_PARENT, NO_POINTS }
 
+    public enum LeaveResult { OK, NO_PATH, AT_WAR }
+
     public enum RespecResult { FREE, PAID, NOTHING, AT_WAR, COOLDOWN, COST }
 
     private com.ucucraft.countries.rating.RatingManager ratings;
@@ -88,6 +90,28 @@ public final class PathManager {
         country.getPathNodes().clear();
         country.setPathRespecFreeUsed(-1);
         country.setPathRespecAt(0);
+        countries.save();
+    }
+
+    /** Whether the country may give its path up now; a war or a raid under way holds it. */
+    public LeaveResult canLeave(Country country) {
+        if (!country.hasPath()) {
+            return LeaveResult.NO_PATH;
+        }
+        if (!country.getWars().isEmpty() || !country.getPendingWars().isEmpty() || raidUnderWay.test(country)) {
+            return LeaveResult.AT_WAR;
+        }
+        return LeaveResult.OK;
+    }
+
+    /** Clears the path and every pick; the leader chooses again. */
+    public void leave(Country country) {
+        set(country, null);
+    }
+
+    /** Gives every branch pick back and keeps the path. */
+    public void clearPicks(Country country) {
+        country.getPathNodes().clear();
         countries.save();
     }
 

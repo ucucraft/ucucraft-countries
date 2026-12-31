@@ -160,6 +160,7 @@ public final class CountryStorage {
                     }
                 }
             }
+            country.setBorderStones(section.getInt("border-stones", 0));
             ConfigurationSection cooldowns = section.getConfigurationSection("ability-cooldowns");
             if (cooldowns != null) {
                 for (String ability : cooldowns.getKeys(false)) {
@@ -223,6 +224,9 @@ public final class CountryStorage {
             }
             if (country.getPathRespecFreeUsed() >= 0) {
                 yaml.set(path + ".path-respec-free-used", country.getPathRespecFreeUsed());
+            }
+            if (country.getBorderStones() > 0) {
+                yaml.set(path + ".border-stones", country.getBorderStones());
             }
             if (country.getPathRespecAt() > 0) {
                 yaml.set(path + ".path-respec-at", country.getPathRespecAt());

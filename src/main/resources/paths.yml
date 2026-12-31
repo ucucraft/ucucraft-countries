@@ -25,6 +25,8 @@
 #   damage       direction: dealt|taken, multiplier: N, causes: [<DamageCause>, ...] (empty = every cause)
 #   drops        multiplier: N, materials: [<MATERIAL>, ...] (the BROKEN block; empty = every block)
 #   on-kill      potion: <PotionEffectType>, amplifier: N, seconds: N, victims: any|players|hostile
+#   perk         perk: <name>, chance: 0-1, value: N, limit: N, seconds: N, potion, amplifier, victims
+#                (changes what an action does; every perk is listed in docs/PATHS.md)
 #   claim-limit  flat: N, per-member: N            (added to the era chunk allowance)
 #   era-cost     multiplier: N                     (resource requirements; 0.9 = 10% cheaper)
 #   intrusion-stealth  delay-seconds: N         (delays the alert you set off on foreign land; adds up)
@@ -50,7 +52,7 @@ settings:
   enabled: true
   # Only the country leader (the founder) may pick the path and its branch nodes.
   leader-only: true
-  # Allow swapping to another path once one was chosen. Swapping clears the branch picks.
+  # Allow swapping to another path for free. Off, it takes a Path Charter (UCUCraft Items). Swapping clears the branch picks.
   allow-change: false
   # Announce the choice to the whole server.
   announce-choice: true
@@ -142,12 +144,12 @@ paths:
             icon: iron_sword
             display: "<red>Edge</red>"
             description:
-              - "<gray>+1 attack damage"
+              - "<gray>Every third charged hit in a row on one target deals 35% more"
             effects:
-              - type: attribute
-                attribute: ATTACK_DAMAGE
-                amount: 1.0
-                operation: add_number
+              - type: perk
+                perk: combo
+                value: 0.35
+                limit: 3
           tempo:
             era: iron-age
             requires: [edge]
@@ -192,12 +194,12 @@ paths:
             icon: iron_axe
             display: "<red>Heavy Hand</red>"
             description:
-              - "<gray>+10% melee damage with an axe"
+              - "<gray>Charged axe hits weaken the target for 4 seconds"
             effects:
-              - type: damage
-                direction: dealt
-                multiplier: 1.1
-                causes: [ENTITY_ATTACK]
+              - type: perk
+                perk: hit-effect
+                potion: WEAKNESS
+                seconds: 4
                 scope: holding-axe
           cleave:
             era: gold-age
@@ -218,12 +220,13 @@ paths:
             icon: blaze_powder
             display: "<red>Battle Fury</red>"
             description:
-              - "<gray>+1 attack damage while at war"
+              - "<gray>At war, a kill gives 4 extra hearts for 20 seconds"
             effects:
-              - type: attribute
-                attribute: ATTACK_DAMAGE
-                amount: 1.0
-                operation: add_number
+              - type: on-kill
+                potion: ABSORPTION
+                amplifier: 1
+                seconds: 20
+                victims: hostile
                 scope: at-war
           charge:
             era: netherite-age
@@ -303,39 +306,41 @@ paths:
             era: iron-age
             requires: [hearth]
             icon: iron_chestplate
-            display: "<gold>Stout</gold>"
+            display: "<gold>Shield Bash</gold>"
             description:
-              - "<gray>+2 armor toughness on your own land"
+              - "<gray>Whoever hits your raised shield in melee is thrown back"
             effects:
-              - type: attribute
-                attribute: ARMOR_TOUGHNESS
-                amount: 2.0
-                operation: add_number
-                scope: own-claims
+              - type: perk
+                perk: shield-bash
+                value: 1.1
           field-dressing:
             era: gold-age
             requires: [stout]
             icon: glistering_melon_slice
-            display: "<gold>Field Dressing</gold>"
+            display: "<gold>Last Stand</gold>"
             description:
-              - "<gray>+2 hearts everywhere"
+              - "<gray>Last Stand: on your own land a killing blow leaves you on one heart (every 15 minutes)"
             effects:
-              - type: attribute
-                attribute: MAX_HEALTH
-                amount: 4.0
-                operation: add_number
+              - type: perk
+                perk: last-stand
+                seconds: 900
+                scope: own-claims
           siegecraft:
             era: diamond-age
             requires: [field-dressing]
-            icon: tnt
-            display: "<gold>Siegecraft</gold>"
+            icon: target
+            display: "<gold>Marked Archer</gold>"
             description:
-              - "<gray>-25% explosion damage taken everywhere"
+              - "<gray>Blocking an arrow slows the archer and makes them glow for 5 seconds"
             effects:
-              - type: damage
-                direction: taken
-                multiplier: 0.75
-                causes: [ENTITY_EXPLOSION, BLOCK_EXPLOSION]
+              - type: perk
+                perk: shield-mark
+                potion: GLOWING
+                seconds: 5
+              - type: perk
+                perk: shield-mark
+                potion: SLOWNESS
+                seconds: 5
           hold-the-line:
             era: netherite-age
             requires: [bastion, siegecraft]
@@ -365,37 +370,35 @@ paths:
             icon: fletching_table
             display: "<yellow>Fletching</yellow>"
             description:
-              - "<gray>+10% projectile damage"
+              - "<gray>30% of your plain arrows aren't used up"
             effects:
-              - type: damage
-                direction: dealt
-                multiplier: 1.10
-                causes: [PROJECTILE]
+              - type: perk
+                perk: arrow-return
+                chance: 0.3
           light-feet:
             era: iron-age
             requires: [fletching]
             icon: leather_boots
-            display: "<yellow>Light Feet</yellow>"
+            display: "<yellow>Skirmish Step</yellow>"
             description:
-              - "<gray>10% faster on foot"
+              - "<gray>Hitting with an arrow gives you Speed I for 3 seconds"
             effects:
-              - type: attribute
-                attribute: MOVEMENT_SPEED
-                amount: 0.01
-                operation: add_number
+              - type: perk
+                perk: arrow-rush
+                potion: SPEED
+                seconds: 3
           volley:
             era: gold-age
             requires: [light-feet]
             icon: arrow
             display: "<yellow>Volley</yellow>"
             description:
-              - "<gray>+15% projectile damage while at war"
+              - "<gray>Your arrows make whoever they hit glow for 6 seconds"
             effects:
-              - type: damage
-                direction: dealt
-                multiplier: 1.15
-                causes: [PROJECTILE]
-                scope: at-war
+              - type: perk
+                perk: arrow-effect
+                potion: GLOWING
+                seconds: 6
           rally:
             era: diamond-age
             requires: [volley]
@@ -561,24 +564,24 @@ paths:
             era: diamond-age
             requires: [catfall]
             icon: sculk_sensor
-            display: "<#b78cff>Long Silence</#b78cff>"
+            display: "<#b78cff>Deaf Sculk</#b78cff>"
             description:
-              - "<gray>Intrusion alerts wait 30 seconds longer"
+              - "<gray>Sculk sensors and shriekers don't hear you"
             effects:
-              - type: intrusion-stealth
-                delay-seconds: 30
+              - type: perk
+                perk: sculk-silence
           spring-step:
             era: iron-age
             requires: [soft-steps]
             icon: slime_ball
-            display: "<#b78cff>Spring Step</#b78cff>"
+            display: "<#b78cff>Unnoticed</#b78cff>"
             description:
-              - "<gray>Jump a little higher"
+              - "<gray>Common monsters don't notice you while you sneak"
             effects:
-              - type: attribute
-                attribute: JUMP_STRENGTH
-                amount: 0.08
-                operation: add_number
+              - type: perk
+                perk: mob-truce
+                value: 40
+                scope: sneaking
           smoke-step:
             era: gold-age
             requires: [spring-step]
@@ -651,12 +654,12 @@ paths:
             icon: golden_sword
             display: "<#e87070>Quick Knife</#e87070>"
             description:
-              - "<gray>+0.4 attack speed while sneaking"
+              - "<gray>Charged hits while sneaking poison the target for 4 seconds"
             effects:
-              - type: attribute
-                attribute: ATTACK_SPEED
-                amount: 0.4
-                operation: add_number
+              - type: perk
+                perk: hit-effect
+                potion: POISON
+                seconds: 4
                 scope: sneaking
           vanish:
             era: diamond-age
@@ -675,15 +678,13 @@ paths:
             era: iron-age
             requires: [night-blade]
             icon: stone_sword
-            display: "<#e87070>Backstab</#e87070>"
+            display: "<#e87070>First Blood</#e87070>"
             description:
-              - "<gray>+15% melee damage while sneaking"
+              - "<gray>The first charged hit on an unhurt target deals 25% more"
             effects:
-              - type: damage
-                direction: dealt
-                multiplier: 1.15
-                causes: [ENTITY_ATTACK]
-                scope: sneaking
+              - type: perk
+                perk: opener
+                value: 0.25
           slip-away:
             era: gold-age
             requires: [backstab]
@@ -703,12 +704,11 @@ paths:
             icon: diamond_sword
             display: "<#e87070>Dirk</#e87070>"
             description:
-              - "<gray>+1 attack damage at night"
+              - "<gray>Monsters you kill at night have a 25% chance to drop twice as much"
             effects:
-              - type: attribute
-                attribute: ATTACK_DAMAGE
-                amount: 1.0
-                operation: add_number
+              - type: perk
+                perk: double-loot
+                chance: 0.25
                 scope: night
           ambush:
             era: netherite-age
@@ -775,12 +775,11 @@ paths:
             icon: barrel
             display: "<dark_aqua>Contraband</dark_aqua>"
             description:
-              - "<gray>+1 luck on foreign land"
+              - "<gray>On foreign land a quarter of your villager trades don't use up stock"
             effects:
-              - type: attribute
-                attribute: LUCK
-                amount: 1.0
-                operation: add_number
+              - type: perk
+                perk: free-trade
+                chance: 0.25
                 scope: foreign-claims
           dark-water:
             era: iron-age
@@ -812,10 +811,12 @@ paths:
             icon: chest_minecart
             display: "<dark_aqua>Black Market</dark_aqua>"
             description:
-              - "<gray>Era resource requirements cost 5% less"
+              - "<gray>Monsters you kill at night have a 6% chance to drop an emerald"
             effects:
-              - type: era-cost
-                multiplier: 0.95
+              - type: perk
+                perk: bounty
+                chance: 0.06
+                scope: night
           riptide-run:
             era: netherite-age
             requires: [contraband, black-market]
@@ -914,26 +915,23 @@ paths:
             era: iron-age
             requires: [prospecting]
             icon: ladder
-            display: "<gray>Shaft Work</gray>"
+            display: "<gray>Vein Miners</gray>"
             description:
-              - "<gray>Haste II underground"
+              - "<gray>Mining an ore takes up to 6 more of its vein; sneak to mine one"
             effects:
-              - type: potion
-                potion: HASTE
-                amplifier: 1
-                scope: underground
+              - type: perk
+                perk: vein
+                limit: 6
           tempered-picks:
             era: gold-age
             requires: [shaft-work]
             icon: iron_pickaxe
-            display: "<gray>Tempered Picks</gray>"
+            display: "<gray>Tunnellers</gray>"
             description:
-              - "<gray>Mine as if your tools had one more level of Efficiency"
+              - "<gray>Sneak to mine plain stone 3 by 3"
             effects:
-              - type: attribute
-                attribute: MINING_EFFICIENCY
-                amount: 2.0
-                operation: add_number
+              - type: perk
+                perk: tunnel
           lamplight:
             era: diamond-age
             requires: [tempered-picks]
@@ -949,14 +947,13 @@ paths:
           coal-seams:
             era: iron-age
             requires: [prospecting]
-            icon: coal
-            display: "<gray>Coal Seams</gray>"
+            icon: furnace
+            display: "<gray>Hot Picks</gray>"
             description:
-              - "<gray>+25% coal and copper ore yield"
+              - "<gray>Iron, copper and gold ore drop ingots"
             effects:
-              - type: drops
-                multiplier: 1.25
-                materials: [COAL_ORE, DEEPSLATE_COAL_ORE, COPPER_ORE, DEEPSLATE_COPPER_ORE]
+              - type: perk
+                perk: smelt
           pit-props:
             era: gold-age
             requires: [coal-seams]
@@ -975,11 +972,12 @@ paths:
             icon: diamond
             display: "<gray>Gem Sense</gray>"
             description:
-              - "<gray>+25% diamond, emerald and lapis yield"
+              - "<gray>Mining stone chimes when diamonds or emeralds lie within 5 blocks"
             effects:
-              - type: drops
-                multiplier: 1.25
-                materials: [DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, EMERALD_ORE, DEEPSLATE_EMERALD_ORE, LAPIS_ORE, DEEPSLATE_LAPIS_ORE]
+              - type: perk
+                perk: ore-sense
+                limit: 5
+                seconds: 2
           deep-vein:
             era: netherite-age
             requires: [lamplight, gem-sense]
@@ -1030,12 +1028,11 @@ paths:
             icon: bricks
             display: "<white>Masonry</white>"
             description:
-              - "<gray>Break blocks 25% faster on your own land"
+              - "<gray>20% of the planks, stone and glass you place on your own land aren't used up"
             effects:
-              - type: attribute
-                attribute: BLOCK_BREAK_SPEED
-                amount: 0.25
-                operation: add_number
+              - type: perk
+                perk: refund
+                chance: 0.2
                 scope: own-claims
           steeplejack:
             era: diamond-age
@@ -1043,35 +1040,32 @@ paths:
             icon: lightning_rod
             display: "<white>Steeplejack</white>"
             description:
-              - "<gray>Fall 3 blocks further without damage"
+              - "<gray>No fall damage on your own land"
             effects:
-              - type: attribute
-                attribute: SAFE_FALL_DISTANCE
-                amount: 3.0
-                operation: add_number
+              - type: perk
+                perk: soft-landing
+                scope: own-claims
           quarryman:
             era: iron-age
             requires: [long-arm]
-            icon: stone
-            display: "<white>Quarryman</white>"
+            icon: anvil
+            display: "<white>Tool Care</white>"
             description:
-              - "<gray>+25% stone and deepslate yield"
+              - "<gray>Tools have a 30% chance not to wear"
             effects:
-              - type: drops
-                multiplier: 1.25
-                materials: [STONE, COBBLESTONE, DEEPSLATE, COBBLED_DEEPSLATE, ANDESITE, DIORITE, GRANITE, TUFF]
+              - type: perk
+                perk: tool-care
+                chance: 0.3
           deft-hands:
             era: gold-age
             requires: [quarryman]
-            icon: golden_pickaxe
+            icon: hopper
             display: "<white>Deft Hands</white>"
             description:
-              - "<gray>Break blocks 15% faster everywhere"
+              - "<gray>What you break goes straight into your inventory"
             effects:
-              - type: attribute
-                attribute: BLOCK_BREAK_SPEED
-                amount: 0.15
-                operation: add_number
+              - type: perk
+                perk: magnet
           public-works:
             era: diamond-age
             requires: [deft-hands]
@@ -1120,57 +1114,55 @@ paths:
             icon: oak_log
             display: "<green>Timber</green>"
             description:
-              - "<gray>+25% log yield"
+              - "<gray>Chopping a tree fells up to 40 of its logs; sneak to chop one"
             effects:
-              - type: drops
-                multiplier: 1.25
-                materials: [OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, CRIMSON_STEM, WARPED_STEM]
+              - type: perk
+                perk: tree
+                limit: 40
           full-nets:
             era: gold-age
             requires: [timber]
-            icon: fishing_rod
-            display: "<green>Full Nets</green>"
+            icon: porkchop
+            display: "<green>Butchers</green>"
             description:
-              - "<gray>+1 luck (better fishing and chest loot)"
+              - "<gray>Animals you kill have a 40% chance to drop twice as much"
             effects:
-              - type: attribute
-                attribute: LUCK
-                amount: 1.0
-                operation: add_number
+              - type: perk
+                perk: double-loot
+                chance: 0.4
+                victims: animals
           granaries:
             era: diamond-age
             requires: [full-nets]
-            icon: hay_block
-            display: "<green>Granaries</green>"
+            icon: egg
+            display: "<green>Breeders</green>"
             description:
-              - "<gray>Era resource requirements cost 10% less"
+              - "<gray>Animals you breed have a 35% chance of twins"
             effects:
-              - type: era-cost
-                multiplier: 0.9
+              - type: perk
+                perk: twins
+                chance: 0.35
           woodsman:
             era: iron-age
             requires: [good-soil]
-            icon: iron_axe
-            display: "<green>Woodsman</green>"
+            icon: iron_hoe
+            display: "<green>Sower</green>"
             description:
-              - "<gray>Break blocks 25% faster with an axe"
+              - "<gray>Ripe crops you harvest are replanted at once"
             effects:
-              - type: attribute
-                attribute: BLOCK_BREAK_SPEED
-                amount: 0.25
-                operation: add_number
-                scope: holding-axe
+              - type: perk
+                perk: replant
           haymaker:
             era: gold-age
             requires: [woodsman]
-            icon: wheat
-            display: "<green>Haymaker</green>"
+            icon: bread
+            display: "<green>Field Rations</green>"
             description:
-              - "<gray>Haste I in the wilderness"
+              - "<gray>Work in the wilderness costs you half the hunger"
             effects:
-              - type: potion
-                potion: HASTE
-                amplifier: 0
+              - type: perk
+                perk: thrift
+                chance: 0.5
                 scope: wilderness
           bumper-crop:
             era: diamond-age
@@ -1292,12 +1284,11 @@ paths:
             icon: leather_boots
             display: "<green>Trailblazers</green>"
             description:
-              - "<gray>20% faster in the wilderness"
+              - "<gray>Common monsters leave you alone in the wilderness until you attack"
             effects:
-              - type: attribute
-                attribute: MOVEMENT_SPEED
-                amount: 0.02
-                operation: add_number
+              - type: perk
+                perk: mob-truce
+                value: 40
                 scope: wilderness
           land-grant:
             era: iron-age
@@ -1313,25 +1304,24 @@ paths:
             era: gold-age
             requires: [land-grant]
             icon: saddle
-            display: "<green>Waystations</green>"
+            display: "<green>Patrolled Roads</green>"
             description:
-              - "<gray>10% faster on your own land"
+              - "<gray>Monsters don't appear on your own land by themselves"
             effects:
-              - type: attribute
-                attribute: MOVEMENT_SPEED
-                amount: 0.01
-                operation: add_number
-                scope: own-claims
+              - type: perk
+                perk: quiet-land
           surveyors:
             era: diamond-age
             requires: [waystations]
             icon: compass
-            display: "<green>Surveyors</green>"
+            display: "<green>Travel Rations</green>"
             description:
-              - "<gray>Era resource requirements cost 5% less"
+              - "<gray>40% less hunger away from home"
             effects:
-              - type: era-cost
-                multiplier: 0.95
+              - type: perk
+                perk: thrift
+                chance: 0.4
+                scope: wilderness
           royal-charter:
             era: netherite-age
             requires: [trailblazers, surveyors]
@@ -1352,14 +1342,13 @@ paths:
             era: copper-age
             requires: []
             icon: writable_book
-            display: "<yellow>Lucky Ledger</yellow>"
+            display: "<yellow>Good Terms</yellow>"
             description:
-              - "<gray>+1 luck"
+              - "<gray>15% of your villager trades don't use up stock"
             effects:
-              - type: attribute
-                attribute: LUCK
-                amount: 1.0
-                operation: add_number
+              - type: perk
+                perk: free-trade
+                chance: 0.15
           market-square:
             era: iron-age
             requires: [lucky-ledger]
@@ -1409,25 +1398,25 @@ paths:
           fair-prices:
             era: gold-age
             requires: [trade-roads]
-            icon: gold_nugget
-            display: "<yellow>Fair Prices</yellow>"
+            icon: iron_sword
+            display: "<yellow>Bounties</yellow>"
             description:
-              - "<gray>+1 more luck"
+              - "<gray>Monsters you kill have a 5% chance to drop an emerald"
             effects:
-              - type: attribute
-                attribute: LUCK
-                amount: 1.0
-                operation: add_number
+              - type: perk
+                perk: bounty
+                chance: 0.05
           counting-house:
             era: diamond-age
             requires: [fair-prices]
             icon: emerald_block
             display: "<yellow>Counting House</yellow>"
             description:
-              - "<gray>Era resource requirements cost 5% less"
+              - "<gray>You keep half your levels when you die"
             effects:
-              - type: era-cost
-                multiplier: 0.95
+              - type: perk
+                perk: keep-levels
+                value: 0.5
           market-day:
             era: netherite-age
             requires: [known-name, counting-house]
@@ -1503,13 +1492,13 @@ paths:
             era: iron-age
             requires: [strong-stroke]
             icon: spyglass
-            display: "<aqua>Sea Eyes</aqua>"
+            display: "<aqua>Sea Hunters</aqua>"
             description:
-              - "<gray>Night vision in water"
+              - "<gray>In water, monsters you kill have a 30% chance to drop twice as much"
             effects:
-              - type: potion
-                potion: NIGHT_VISION
-                amplifier: 0
+              - type: perk
+                perk: double-loot
+                chance: 0.3
                 scope: in-water
           weathered:
             era: gold-age
@@ -1858,23 +1847,23 @@ paths:
           fair-hearing:
             era: gold-age
             requires: [town-crier]
-            icon: lectern
-            display: "<gold>Fair Hearing</gold>"
+            icon: torch
+            display: "<gold>Lit Roads</gold>"
             description:
-              - "<gray>Treaties give 50% more rating"
+              - "<gray>Monsters don't appear on your own land by themselves"
             effects:
-              - type: standing
-                treaty-multiplier: 1.5
+              - type: perk
+                perk: quiet-land
           esteem:
             era: diamond-age
             requires: [fair-hearing]
-            icon: emerald
-            display: "<gold>Esteem</gold>"
+            icon: spectral_arrow
+            display: "<gold>Under Watch</gold>"
             description:
-              - "<gray>Citizens lose 15% less rating"
+              - "<gray>Strangers on your land glow; allies and trusted players don't"
             effects:
-              - type: standing
-                loss-multiplier: 0.85
+              - type: perk
+                perk: intruder-glow
           amnesty:
             era: netherite-age
             requires: [renown, esteem]

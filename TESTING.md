@@ -202,3 +202,19 @@ Tested with bots and one real client on a scratch server on 2026-12-25: arrangin
 - [ ] The white flag can't leave its carrier through any container, bundle or trade
 - [ ] The winner's leader offline at the end: they get the prize on joining, or random stacks after 10 minutes
 - [ ] The siege ladder, camp banner and white flag use vanilla looks; models belong in ucucraft-items
+
+### Path perks, path charter, border stones and harder eras · #21
+
+**Kind:** Needs testing · **Environment:** live server with real players and the Items pack
+
+Tried on a local server with a simulated player on 2026-12-31: vein mining, tree felling (a log pillar stays), the 3×3 tunnel, smelting, pocketed drops, replanting, no fall damage at home, Last Stand and its cooldown, the axe and arrow effects, monsters ignoring a sneaking player, half the levels kept, no natural monsters at home, glowing strangers, the border stone, the charter with its confirmation and its refusal at war, and a trophy payment taken from the vault.
+
+- [ ] The other perks in play: combo, opener, shield bash and mark, arrow return, sculk silence, double loot, bounty, free trades, ore chime, refund, tool care, twins, thrift
+- [ ] A country that picked nodes before the change keeps them, now with the new effects
+- [ ] The Branches screen shows the new names and icons, and long descriptions fit in both languages
+- [ ] A shield bash and Last Stand feel fair in PvP and in a battle
+- [ ] Border stone: every recipe crafts it, the limit in the land office rises, and the stone is refused at the era's cap
+- [ ] Sneaking with a border stone draws the borders for ten seconds in a real client
+- [ ] The charter: the leader sees the warning, a second use clears the path for the whole server to see, and sneaking gives only the picks back
+- [ ] Trophies show with their icons in Progress and fill from the vault
+- [ ] Armoury, Observatory and Sanctum: a sensible build passes, and the larger Citadel too

@@ -188,10 +188,15 @@ public final class CountriesPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(new PathCombatListener(paths, countries), this);
             getServer().getPluginManager().registerEvents(new PathDropListener(paths, countries), this);
             getServer().getPluginManager().registerEvents(new com.ucucraft.countries.path.PathEventListener(paths, countries, pathMessages), this);
+            var perks = new com.ucucraft.countries.path.PathPerkListener(this, paths, countries, claims, pathMessages);
+            getServer().getPluginManager().registerEvents(perks, this);
+            getServer().getScheduler().runTaskTimer(this, perks, 40L, 40L);
             long buffInterval = pathRegistry.effectIntervalTicks();
             getServer().getScheduler().runTaskTimer(this,
                     new PathBuffTask(this, paths, countries), buffInterval, buffInterval);
         }
+
+        getServer().getPluginManager().registerEvents(new com.ucucraft.countries.land.CountryItemListener(services), this);
 
         if (getConfig().getBoolean("crown.enabled", true)) {
             var crown = new com.ucucraft.countries.crown.CrownManager(services, getConfig().getConfigurationSection("crown"));
