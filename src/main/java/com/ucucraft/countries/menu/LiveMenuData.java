@@ -928,135 +928,142 @@ final class LiveMenuData implements MenuData {
     @Override
     public Paths paths(UUID viewer) {
         Country country = services.countries.getByPlayer(viewer);
-        if (country == null || !services.paths.enabled()) {
+        if (!services.paths.enabled()) {
             return null;
         }
-        Path own = services.paths.pathOf(country);
+        Path own = country != null ? services.paths.pathOf(country) : null;
         List<PathCard> all = new ArrayList<>();
         for (Path path : services.paths.registry().all()) {
             all.add(pathCard(path, own));
         }
         Component nextTier = null;
         Component nextTierEra = null;
-        var next = services.paths.registry().next(country);
+        var next = country != null ? services.paths.registry().next(country) : null;
         if (next != null) {
             Era era = services.eras.registry().byId(next.getEraId());
             nextTier = services.messages.parse(next.getDisplay());
             nextTierEra = era != null ? services.messages.parse(era.getDisplay()) : Component.text(next.getEraId());
         }
         List<Ability> abilities = new ArrayList<>();
-        for (AbilityBuff ability : services.paths.abilities(country)) {
+        for (AbilityBuff ability : country != null ? services.paths.abilities(country) : List.<AbilityBuff>of()) {
             abilities.add(new Ability(ability.id(), services.messages.parse(ability.display()),
                     Math.max(0, services.paths.cooldownLeft(country, ability))));
         }
-        return new Paths(own == null ? null : pathCard(own, own), nextTier, nextTierEra, all, abilities);
+        return new Paths(own == null ? null : pathCard(own, own), nextTier, nextTierEra, all, abilities,
+                country != null && country.isFreePathChoice());
     }
 
     @Override
-    public PathDetail path(UUID viewer, String id) {
-        Country country = services.countries.getByPlayer(viewer);
+    public PathTree tree(UUID viewer, String id) {
         Path path = services.paths.registry().byId(id);
-        if (country == null || path == null || !services.paths.enabled()) {
+        if (path == null || !services.paths.enabled()) {
             return null;
         }
-        Path own = services.paths.pathOf(country);
-        List<PathTier> tiers = new ArrayList<>();
-        for (com.ucucraft.countries.path.PathTier tier : path.getTiers()) {
-            Era era = services.eras.registry().byId(tier.getEraId());
-            List<Component> lines = new ArrayList<>();
-            for (String line : tier.getDescription()) {
-                lines.add(services.messages.parse(line));
-            }
-            tiers.add(new PathTier(services.messages.parse(tier.getDisplay()),
-                    era != null ? services.messages.parse(era.getDisplay()) : Component.text(tier.getEraId()),
-                    tier.getEraIndex() <= country.getEraIndex(), lines));
-        }
-        boolean changeable = services.paths.registry().allowChange();
-        String locked = null;
-        if (services.paths.registry().leaderOnly() && !country.isLeader(viewer)) {
-            locked = "ui-leader-only";
-        } else if (own != null && !changeable) {
-            locked = "ui-path-change-locked";
-        }
-        return new PathDetail(pathCard(path, own), tiers, locked, changeable);
-    }
-
-    @Override
-    public PathTree tree(UUID viewer) {
         Country country = services.countries.getByPlayer(viewer);
-        if (country == null || !services.paths.enabled()) {
-            return null;
-        }
-        Path path = services.paths.pathOf(country);
-        if (path == null || path.getBranches().isEmpty()) {
-            return null;
-        }
+        Path own = country != null ? services.paths.pathOf(country) : null;
+        boolean mine = path == own;
+        int era = country != null ? country.getEraIndex() : -1;
         com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
         List<Component> milestones = new ArrayList<>();
+        int reached = -1;
         for (com.ucucraft.countries.path.PathTier milestone : registry.milestones()) {
+            if (milestone.getEraIndex() <= era) {
+                reached = milestones.size();
+            }
             milestones.add(services.messages.parse(milestone.getDisplay()));
         }
         List<PathBranchRow> rows = new ArrayList<>();
-        int left = registry.pointsLeft(country);
         for (com.ucucraft.countries.path.PathBranch branch : path.getBranches()) {
-            List<com.ucucraft.countries.path.PathTier> all = branch.nodes();
             List<PathNode> nodes = new ArrayList<>();
-            for (com.ucucraft.countries.path.PathTier node : all) {
-                NodeState state;
-                if (country.getPathNodes().contains(node.getId())) {
-                    state = NodeState.TAKEN;
-                } else if (node.getEraIndex() > country.getEraIndex()) {
-                    state = NodeState.LOCKED;
-                } else if (!registry.reachable(country, node)) {
-                    state = NodeState.NEEDS_PARENT;
-                } else if (left <= 0) {
-                    state = NodeState.NO_POINTS;
-                } else {
-                    state = NodeState.OPEN;
-                }
-                List<Component> lines = new ArrayList<>();
-                for (String line : node.getDescription()) {
-                    lines.add(services.messages.parse(line));
-                }
-                List<Integer> parents = new ArrayList<>();
-                List<String> names = new ArrayList<>();
-                for (String parent : node.getRequires()) {
-                    for (int i = 0; i < all.size(); i++) {
-                        if (all.get(i).getId().equals(parent)) {
-                            parents.add(i);
-                            names.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
-                                    .serialize(services.messages.parse(all.get(i).getDisplay())));
-                        }
-                    }
-                }
-                int column = 0;
-                for (int m = 0; m < registry.milestones().size(); m++) {
-                    if (registry.milestones().get(m).getEraId().equals(node.getEraId())) {
-                        column = m;
-                    }
-                }
-                Component needs = names.isEmpty() ? null : Component.text(String.join(
-                        services.pathMessages.text("path-tree-or"), names));
-                nodes.add(new PathNode(node.getId(), column, services.messages.parse(node.getDisplay()), lines,
-                        parents, needs, state, node.getIcon().getKey().toString()));
+            for (com.ucucraft.countries.path.PathTier node : branch.nodes()) {
+                nodes.add(node(mine ? country : null, path, branch.nodes(), node));
             }
             rows.add(new PathBranchRow(branch.id(), services.messages.parse(branch.display()),
-                    registry.picksIn(country, branch.id()), nodes));
+                    mine ? registry.picksIn(country, branch.id()) : 0, nodes));
         }
+        List<PathTier> tiers = new ArrayList<>();
+        for (com.ucucraft.countries.path.PathTier tier : path.getTiers()) {
+            Era at = services.eras.registry().byId(tier.getEraId());
+            tiers.add(new PathTier(services.messages.parse(tier.getDisplay()),
+                    at != null ? services.messages.parse(at.getDisplay()) : Component.text(tier.getEraId()),
+                    mine && tier.getEraIndex() <= era, parsed(tier.getDescription())));
+        }
+        return new PathTree(pathCard(path, own), milestones,
+                path.getRoot() != null ? node(mine ? country : null, path, List.of(), path.getRoot()) : null, rows, tiers, reached,
+                mine ? ownTree(viewer, country) : null, mine ? null : choice(viewer, country, own));
+    }
+
+    private OwnTree ownTree(UUID viewer, Country country) {
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
         com.ucucraft.countries.path.PathBranch title = registry.title(country);
-        String locked = registry.leaderOnly() && !country.isLeader(viewer) ? "ui-leader-only" : null;
         String blocked = null;
         if (country.getPathNodes().isEmpty()) {
             blocked = "ui-tree-respec-nothing";
         } else if (!country.getWars().isEmpty() || !country.getPendingWars().isEmpty()) {
             blocked = "ui-tree-respec-war";
         }
-        return new PathTree(services.messages.parse(path.getDisplay()), milestones, rows,
-                title != null ? services.messages.parse(title.display()) : null, registry.titlePicks(),
-                left, registry.points(country), locked, services.paths.freeRespec(country), services.paths.costText(),
+        return new OwnTree(title != null ? services.messages.parse(title.display()) : null, registry.titlePicks(),
+                registry.pointsLeft(country), registry.points(country),
+                registry.leaderOnly() && !country.isLeader(viewer) ? "ui-leader-only" : null,
+                services.paths.freeRespec(country), services.paths.costText(),
                 services.paths.cost().stream().map(stack -> new ItemAmount(material(stack.getType()), itemName(stack.getType()),
                         stack.getAmount())).toList(),
                 services.paths.respecCooldownLeft(country), blocked);
+    }
+
+    private PathChoice choice(UUID viewer, Country country, Path own) {
+        boolean repeatable = services.paths.registry().allowChange();
+        String locked = null;
+        if (country == null) {
+            locked = "ui-path-no-country";
+        } else if (services.paths.registry().leaderOnly() && !country.isLeader(viewer)) {
+            locked = "ui-leader-only";
+        } else if (own != null && !repeatable) {
+            locked = !country.isFreePathChoice() ? "ui-path-change-locked"
+                    : services.paths.canLeave(country) == com.ucucraft.countries.path.PathManager.LeaveResult.AT_WAR
+                    ? "ui-path-change-war" : null;
+        }
+        return new PathChoice(locked, own != null, repeatable);
+    }
+
+    /** One node as the menu shows it; {@code country} is null on a path the viewer's country doesn't walk. */
+    private PathNode node(Country country, Path path, List<com.ucucraft.countries.path.PathTier> branch,
+                          com.ucucraft.countries.path.PathTier node) {
+        com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
+        NodeState state;
+        if (country == null) {
+            state = NodeState.BROWSE;
+        } else if (country.getPathNodes().contains(node.getId())) {
+            state = NodeState.TAKEN;
+        } else if (registry.excluded(country, node)) {
+            state = NodeState.EXCLUDED;
+        } else if (node.getEraIndex() > country.getEraIndex()) {
+            state = NodeState.LOCKED;
+        } else if (!registry.reachable(country, node)) {
+            state = NodeState.NEEDS_PARENT;
+        } else {
+            state = registry.pointsLeft(country) > 0 ? NodeState.OPEN : NodeState.NO_POINTS;
+        }
+        List<Integer> parents = new ArrayList<>();
+        for (String id : node.getRequires()) {
+            com.ucucraft.countries.path.PathTier parent = path.node(id);
+            if (parent == null) {
+                continue;
+            }
+            int index = branch.indexOf(parent);
+            if (index >= 0) {
+                parents.add(index);
+            } else if (parent == path.getRoot()) {
+                parents.add(PathNode.ROOT);
+            }
+        }
+        return new PathNode(node.getId(), registry.milestones().indexOf(registry.milestone(node.getEraId())),
+                services.messages.parse(node.getDisplay()), parsed(node.getDescription()), parents,
+                state, node.getIcon().getKey().toString());
+    }
+
+    private List<Component> parsed(List<String> lines) {
+        return lines.stream().map(line -> (Component) services.messages.parse(line)).toList();
     }
 
     private PathCard pathCard(Path path, Path own) {

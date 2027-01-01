@@ -80,6 +80,23 @@ public final class Outposts {
         return best;
     }
 
+    /** The same shape of land carried over so that its middle chunk lies at center. */
+    public static Set<ChunkPos> shifted(Set<ChunkPos> home, ChunkPos center) {
+        Set<ChunkPos> moved = new java.util.LinkedHashSet<>();
+        if (home.isEmpty()) {
+            return moved;
+        }
+        double mx = home.stream().mapToInt(ChunkPos::x).average().orElse(0);
+        double mz = home.stream().mapToInt(ChunkPos::z).average().orElse(0);
+        ChunkPos middle = home.stream().min(java.util.Comparator
+                .comparingDouble((ChunkPos p) -> (p.x() - mx) * (p.x() - mx) + (p.z() - mz) * (p.z() - mz))
+                .thenComparingInt(ChunkPos::x).thenComparingInt(ChunkPos::z)).orElseThrow();
+        for (ChunkPos pos : home) {
+            moved.add(new ChunkPos(center.world(), pos.x() - middle.x() + center.x(), pos.z() - middle.z() + center.z()));
+        }
+        return moved;
+    }
+
     public static boolean touches(Set<ChunkPos> chunks, ChunkPos pos) {
         for (ChunkPos neighbour : pos.neighbours()) {
             if (chunks.contains(neighbour)) {

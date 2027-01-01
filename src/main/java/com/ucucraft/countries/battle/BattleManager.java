@@ -592,6 +592,12 @@ public final class BattleManager {
         }
         boolean prize = outcome.winner() != null && spoils.won(b, outcome);
         fire(b.id, !prize, List.of(services.messages.component(key, names)));
+        Country winner = outcome.winner() == null ? null : attackersWon ? attacker : defender;
+        Country loser = attackersWon ? defender : attacker;
+        if (winner != null && loser != null && outcome.reason() != BattleRules.Reason.NO_SHOW
+                && services.paths.plunderBattle(winner, loser)) {
+            services.eras.checkAuto(winner);
+        }
         if (battles.isEmpty()) {
             bars.clear();
             lastOutside.clear();

@@ -83,6 +83,9 @@ public final class PathSub implements SubCommand {
                 }
             }
         }
+        if (country.isFreePathChoice()) {
+            lang().sendRaw(player, "path-free-choice-waiting");
+        }
         branches(player, country, path);
         PathTier next = services.paths.registry().next(country);
         if (next != null) {
@@ -95,7 +98,7 @@ public final class PathSub implements SubCommand {
 
     /** The branch tree in chat: points, the nodes taken, and the nodes that can be taken next. */
     private void branches(Player player, Country country, Path path) {
-        if (path.getBranches().isEmpty()) {
+        if (path.nodes().isEmpty()) {
             return;
         }
         com.ucucraft.countries.path.PathRegistry registry = services.paths.registry();
@@ -110,12 +113,12 @@ public final class PathSub implements SubCommand {
                 "total", String.valueOf(registry.points(country)));
         for (PathTier node : registry.taken(country)) {
             lang().sendRaw(player, "path-node-taken", "node", node.getDisplay(),
-                    "branch", path.branchOf(node.getId()).display());
+                    "branch", branchName(path, node));
         }
         if (registry.pointsLeft(country) > 0) {
             for (PathTier node : registry.reachable(country)) {
                 lang().sendRaw(player, "path-node-open", "node", node.getDisplay(),
-                        "branch", path.branchOf(node.getId()).display(), "id", node.getId());
+                        "branch", branchName(path, node), "id", node.getId());
             }
         }
     }
@@ -144,26 +147,44 @@ public final class PathSub implements SubCommand {
         lang().sendRaw(player, "path-tree-points", "left", String.valueOf(registry.pointsLeft(country)),
                 "spent", String.valueOf(registry.taken(country).size()),
                 "total", String.valueOf(registry.points(country)));
+        treeRows(player, country, path);
+    }
+
+    /** Every node of the path, with how it stands for the country that walks it; {@code country} may be null. */
+    private void treeRows(Player player, Country country, Path path) {
+        if (path.getRoot() != null) {
+            row(player, country, path, path.getRoot());
+        }
         for (com.ucucraft.countries.path.PathBranch branch : path.getBranches()) {
-            lang().sendRaw(player, "path-tree-branch", "branch", branch.display(),
-                    "count", String.valueOf(registry.picksIn(country, branch.id())));
+            lang().sendRaw(player, country == null ? "path-tree-branch-plain" : "path-tree-branch", "branch", branch.display(),
+                    "count", country == null ? "" : String.valueOf(services.paths.registry().picksIn(country, branch.id())));
             for (PathTier node : branch.nodes()) {
-                String key = country.getPathNodes().contains(node.getId()) ? "path-tree-row-taken"
-                        : registry.reachable(country, node) ? "path-tree-row-open" : "path-tree-row-locked";
-                String needs = node.getRequires().isEmpty() ? ""
-                        : lang().text("path-tree-after", "parents", parents(branch, node));
-                lang().sendRaw(player, key, "node", node.getDisplay(), "id", node.getId(), "era", eraDisplay(node),
-                        "needs", needs,
-                        "text", node.getDescription().isEmpty() ? "" : String.join(" ", node.getDescription()));
+                row(player, country, path, node);
             }
         }
     }
 
+    private void row(Player player, Country country, Path path, PathTier node) {
+        String key = country == null ? "path-tree-row-locked"
+                : country.getPathNodes().contains(node.getId()) ? "path-tree-row-taken"
+                : services.paths.registry().reachable(country, node) ? "path-tree-row-open" : "path-tree-row-locked";
+        String needs = node.getRequires().isEmpty() ? ""
+                : lang().text("path-tree-after", "parents", parents(path, node));
+        lang().sendRaw(player, key, "node", node.getDisplay(), "id", node.getId(), "era", eraDisplay(node),
+                "needs", needs, "text", String.join(" ", node.getDescription()));
+    }
+
+    /** The branch a node belongs to; the root goes by the path's own name. */
+    private static String branchName(Path path, PathTier node) {
+        com.ucucraft.countries.path.PathBranch branch = path.branchOf(node.getId());
+        return branch != null ? branch.display() : path.getDisplay();
+    }
+
     /** "Tempo or Heavy Hand": the node's parents by name. */
-    private String parents(com.ucucraft.countries.path.PathBranch branch, PathTier node) {
+    private String parents(Path path, PathTier node) {
         List<String> names = new ArrayList<>();
         for (String id : node.getRequires()) {
-            PathTier parent = branch.node(id);
+            PathTier parent = path.node(id);
             names.add(parent != null ? parent.getDisplay() : id);
         }
         return String.join(lang().text("path-tree-or"), names);
@@ -196,15 +217,16 @@ public final class PathSub implements SubCommand {
             case ALREADY_PICKED -> lang().send(player, "path-pick-taken", "node", node.getDisplay());
             case NOT_REACHED -> lang().send(player, "path-pick-not-reached", "era", eraDisplay(node));
             case NEEDS_PARENT -> lang().send(player, "path-pick-needs-parent", "node", node.getDisplay(),
-                    "parents", parents(branch, node));
+                    "parents", parents(path, node));
+            case EXCLUDED -> lang().send(player, "path-pick-excluded", "node", node.getDisplay());
             case NO_POINTS -> lang().send(player, "path-pick-no-points");
             case OK -> {
                 for (Player member : services.paths.online(country)) {
                     lang().send(member, "path-node-picked", "player", player.getName(), "node", node.getDisplay(),
-                            "branch", branch.display());
+                            "branch", branchName(path, node));
                 }
                 com.ucucraft.countries.path.PathBranch title = registry.title(country);
-                if (title != null && registry.picksIn(country, title.id()) == registry.titlePicks()
+                if (title != null && branch != null && registry.picksIn(country, title.id()) == registry.titlePicks()
                         && title.id().equals(branch.id())) {
                     lang().broadcast("path-title-earned", "country", country.getName(), "title", title.display());
                 }
@@ -291,6 +313,7 @@ public final class PathSub implements SubCommand {
                 lang().sendRaw(player, "path-tier-line", "text", line);
             }
         }
+        treeRows(player, country != null && path == services.paths.pathOf(country) ? country : null, path);
     }
 
     private void choose(Player player, String[] args) {
@@ -310,6 +333,8 @@ public final class PathSub implements SubCommand {
         switch (result) {
             case DISABLED -> lang().send(player, "path-disabled");
             case UNKNOWN -> lang().send(player, "path-unknown", "path", args[1]);
+            case SAME -> lang().send(player, "path-already-walking", "path", services.paths.pathOf(country).getDisplay());
+            case AT_WAR -> lang().send(player, "path-choose-war");
             case LOCKED -> lang().send(player, "path-already-chosen",
                     "path", services.paths.pathOf(country).getDisplay());
             case OK -> {

@@ -90,9 +90,8 @@ class ScreensTest {
                 new Named("land", LandScreen::new),
                 new Named("progress", ProgressScreen::new),
                 new Named("paths", PathsScreen::new),
-                new Named("path", c -> new PathScreen(c, "warlord")),
-                new Named("path-own", c -> new PathScreen(c, "merchant")),
-                new Named("path-tree", PathTreeScreen::new),
+                new Named("path", c -> new PathTreeScreen(c, "warlord")),
+                new Named("path-tree", c -> new PathTreeScreen(c, "merchant")),
                 new Named("era-past", c -> new EraScreen(c, 1)),
                 new Named("era-next", c -> new EraScreen(c, 3)),
                 new Named("era-future", c -> new EraScreen(c, 7)),
@@ -482,31 +481,72 @@ class ScreensTest {
         assertTrue(run.actions.ran.isEmpty(), run.actions.ran.toString());
     }
 
-    /** The wheel over the tree, the wheel elsewhere and W / S all bring the other branches into view. */
+    /** The whole tree fits: one root, every branch and the era perks are there, and each can be read. */
     @Test
-    void branchTreeScrollsThroughEveryBranch() {
-        Run run = new Run(Fixture.Kind.LEADER, new Named("path-tree", PathTreeScreen::new));
-        PathTreeScreen tree = (PathTreeScreen) run.session.top();
+    void pathTreeShowsEverythingAtOnce() {
+        Run run = new Run(Fixture.Kind.LEADER, new Named("path-tree", c -> new PathTreeScreen(c, "merchant")));
         run.settle();
-        assertNotNull(run.frame().hitById("n2-0"), "the first open node is in view");
-        Hit area = run.frame().hitById("tree");
-        run.session.pointer(area.bounds().cx(), area.bounds().cy());
-        for (int i = 0; i < 5; i++) {
-            run.session.scroll(-1);
+        for (String id : List.of("root", "n0-0", "n0-5", "n1-5", "n2-0", "n2-5", "perk0", "perk1", "perk2")) {
+            assertNotNull(run.frame().hitById(id), id);
         }
-        run.session.render();
-        assertEquals(0, tree.first());
-        assertNotNull(run.frame().hitById("n0-7"));
-        assertTrue(run.frame().hitById("n2-0") == null, "the last branch is scrolled out");
-        assertClean(run.frame(), "branches at the top");
-        for (int i = 0; i < 5; i++) {
-            run.session.move(0, 1);
-        }
-        run.session.render();
-        assertNotNull(run.frame().hitById("n2-7"));
-        assertClean(run.frame(), "branches at the bottom");
         click(run, "pick");
         assertTrue(run.session.hasModal(), "picking asks first");
+        run = new Run(Fixture.Kind.LEADER, new Named("path-tree", c -> new PathTreeScreen(c, "merchant")));
+        run.settle();
+        click(run, "perk2");
+        assertTrue(run.frame().hitById("pick") == null, "an era perk isn't picked");
+        assertClean(run.frame(), "era perk shown");
+    }
+
+    /** Every node and era perk of every shipped path can be read in full, in both languages. */
+    @Test
+    void everyPathTextFits() throws IOException {
+        List<String> problems = new ArrayList<>();
+        for (String language : List.of("en", "uk")) {
+            for (String path : PathFixture.PATHS.getConfigurationSection("paths").getKeys(false)) {
+                for (boolean own : new boolean[] {false, true}) {
+                    Run run = new Run(Fixture.Kind.LEADER, new Named("hall", HallScreen::new), "uk".equals(language) ? UKRAINIAN_ADAPTER : LANG_ADAPTER);
+                    run.data.shownTree = PathFixture.tree(path, language, PathFixture.card(path, language, own), own ? Set.of() : null,
+                            4, 10, false, null, null);
+                    run.session.push(new PathTreeScreen(run.context, path));
+                    run.settle();
+                    String name = language + "-tree-" + path + (own ? "-own" : "");
+                    writePreview(name, run.frame());
+                    List<String> ids = new ArrayList<>(List.of("root", "perk0", "perk1", "perk2"));
+                    for (int b = 0; b < 3; b++) {
+                        for (int n = 0; n < 6; n++) {
+                            ids.add("n" + b + "-" + n);
+                        }
+                    }
+                    for (String id : ids) {
+                        click(run, id);
+                        run.settle();
+                        assertClean(run.frame(), name + " " + id);
+                        cut(run.frame()).forEach((key, words) -> {
+                            // The perk row and the hover line shorten long texts; a click shows them in full.
+                            if (!key.matches(".*perk\\d.*lines.*") && !key.contains("footer/status")) {
+                                problems.add(name + " " + id + " " + key + ": " + words);
+                            }
+                        });
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), problems.stream().distinct().toList());
+    }
+
+    /** Anyone can look through a path before choosing it, a player without a country too; nothing runs. */
+    @Test
+    void wandererExploresAPath() {
+        Run run = new Run(Fixture.Kind.WANDERER, new Named("paths", PathsScreen::new));
+        run.settle();
+        click(run, "p-warlord");
+        assertTrue(run.session.top() instanceof PathTreeScreen);
+        click(run, "n2-5");
+        assertTrue(run.frame().hitById("pick") == null, "nothing to pick on a path you don't walk");
+        assertTrue(!run.frame().hitById("choose").clickable(), "choosing needs a country");
+        assertClean(run.frame(), "explored node");
+        assertTrue(run.actions.ran.isEmpty(), run.actions.ran.toString());
     }
 
     /** Ranks carry their colour as tags in config.yml; no screen may print the tags. */

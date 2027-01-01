@@ -62,6 +62,9 @@ public final class PathEventListener implements Listener {
         if (paths.registry().leaderOnly() && !country.isLeader(player.getUniqueId())) {
             return;
         }
+        if (country.isFreePathChoice()) {
+            lang.send(player, "path-free-choice-waiting");
+        }
         int open = paths.registry().openPicks(country);
         if (open > 0) {
             lang.send(player, "path-points-waiting", "count", String.valueOf(open));

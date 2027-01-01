@@ -28,7 +28,7 @@ public final class RequirementFactory {
         this.logger = logger;
     }
 
-    public Requirement create(ConfigurationSection section) {
+    public Requirement create(ConfigurationSection section, int eraIndex) {
         String type = section.getString("type", "").toLowerCase();
         switch (type) {
             case "resource":
@@ -62,7 +62,7 @@ public final class RequirementFactory {
                     logger.warning("Building requirement names unknown building '" + section.getString("building") + "' in eras.yml");
                     return null;
                 }
-                return new com.ucucraft.countries.era.building.BuildingRequirement(spec);
+                return new com.ucucraft.countries.era.building.BuildingRequirement(spec, paths, eraIndex);
             }
             case "members":
                 return new MembersRequirement(section.getInt("amount", 1));

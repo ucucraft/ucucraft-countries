@@ -89,6 +89,8 @@ admin-reloaded: "<green>Епохи й мовні файли перезавант
 era-req-building: "Звести будівлю: {building} <gray>({progress})"
 era-req-building-staff: "Звести будівлю: {building}, приймає адміністрація <gray>({state})"
 era-req-building-waiting: "чекає на адміністрацію"
+era-req-building-nomad: "{building}: <gray>кочівникам не потрібно"
+era-plunder: "<gray>Набіги й битви здешевили цю епоху на <green>{percent}%</green>."
 usage-building: "<yellow>Використання: <white>/country building [info]</white>"
 building-none: "<gray>Наступна епоха не вимагає будівлі."
 building-all-done: "<green>Усі будівлі для наступної епохи вже зараховано."

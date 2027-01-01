@@ -112,6 +112,10 @@ public final class CountryItemListener implements Listener {
             case AT_WAR -> services.messages.send(player, "path-charter-war");
             case OK -> {
                 boolean picksOnly = player.isSneaking();
+                if (!picksOnly && country.isFreePathChoice()) {
+                    services.pathMessages.send(player, "path-free-choice-waiting");
+                    return;
+                }
                 if (picksOnly && country.getPathNodes().isEmpty()) {
                     services.pathMessages.send(player, "path-respec-nothing");
                     return;

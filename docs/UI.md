@@ -75,7 +75,7 @@ only. The setting is kept between sessions.
 
 - **Charter Hall**: the viewer's country card (citizens, land allowance, era, next-era progress,
   path) and tiles leading to every other screen. Someone without a country sees tiles to found
-  one, answer invitations, browse countries and view the map. Other plugins can add tiles (see
+  one, answer invitations, browse countries, view the map and look through the paths. Other plugins can add tiles (see
   below). With more than six tiles the grid gets a fourth row and each tile puts its icon
   beside the text instead of above it.
 - **Raids**: on the left, your land's raid state (closed, grace, open, defended, shield), what
@@ -132,8 +132,11 @@ only. The setting is kept between sessions.
 - **Flag**: the banner preview, its layers, a dye palette and every banner pattern. The leader
   picks a base colour, adds up to 6 layers and raises it (`/country flag design`); "From hand"
   still takes the banner in the main hand. Other players see the flag read-only.
-- **Paths**: your path, the next tier, abilities with their cooldowns, and every path with its
-  tiers and a choose button.
+- **Paths**: your path, the next era perk, abilities with their cooldowns, and every path. Opening one
+  shows its **whole tree**, also to someone who hasn't chosen it or has no country: a column per era, the
+  root on the left and three branches forking off it. Clicking a node shows it in the strip below. The
+  row at the bottom holds the path's three era perks, green once they are active. The leader picks nodes on the
+  country's own tree and chooses the path on the others.
 
 Every action runs the same `/country` subcommand that chat uses, with the same checks. What
 the command would have printed appears in the status bar instead of chat. A risky action

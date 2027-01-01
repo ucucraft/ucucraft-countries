@@ -107,9 +107,9 @@ public final class CountriesPlugin extends JavaPlugin {
 
         EraManager eras = new EraManager(registry, countries, eraMessages);
         PathManager paths = new PathManager(pathRegistry, countries, claims, pathMessages);
-        int migrated = paths.migrateLegacyPicks();
-        if (migrated > 0) {
-            getLogger().info("Moved the path picks of " + migrated + " countries onto the branch trees");
+        int reset = paths.applyRevision();
+        if (reset > 0) {
+            getLogger().info("The path trees changed: " + reset + " countries got their path points back and may choose a path again");
         }
         eras.setPaths(paths);
 
@@ -140,7 +140,7 @@ public final class CountriesPlugin extends JavaPlugin {
         services.relics = relics;
         services.raids = new RaidManager(services, raidSettings, afk, ratings, journal);
         raids = services.raids;
-        paths.setRaidCheck(services.raids::raidActive);
+        paths.setRaidCheck(services.raids::raidUnderWay);
         services.breach = new BreachCharge(services);
         services.breach.registerRecipe();
         breach = services.breach;

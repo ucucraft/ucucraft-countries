@@ -20,15 +20,16 @@ import com.ucucraft.countries.path.buff.PerkBuff;
 import com.ucucraft.countries.rating.RatingMath;
 
 /**
- * The shipped paths.yml is a set of skill trees: three branches per path, each a root that forks into two
- * routes and joins at a capstone, every link between neighbouring rows, every node translated, nothing unknown.
+ * The shipped paths.yml is a set of skill trees: one tree per path, a single root that forks into three
+ * branches, each ending in a capstone that rules the other two out, every node translated, nothing unknown.
  */
 class PathTreeTest {
 
     private static final YamlConfiguration PATHS = YamlConfiguration.loadConfiguration(new File("src/main/resources/paths.yml"));
     private static final YamlConfiguration ERAS = YamlConfiguration.loadConfiguration(new File("src/main/resources/eras.yml"));
     private static final Set<String> TYPES = Set.of("attribute", "potion", "damage", "drops", "on-kill", "claim-limit",
-            "era-cost", "intrusion-stealth", "standing", "raid-terms", "battle-terms", "alliance", "ability", "perk");
+            "era-cost", "intrusion-stealth", "standing", "raid-terms", "battle-terms", "alliance", "ability", "perk",
+            "nomad", "plunder");
     private static final Set<String> COUNTRY_WIDE = Set.of("standing", "raid-terms", "battle-terms");
 
     private static final YamlConfiguration UK = YamlConfiguration.loadConfiguration(new File("src/main/resources/lang/paths/uk.yml"));
@@ -42,7 +43,7 @@ class PathTreeTest {
         return order;
     }
 
-    /** Copper to Netherite gives ten points; a branch has eight nodes, so one branch fills and another starts. */
+    /** Copper to Netherite gives ten points; the root and one branch take seven, which leaves three for another. */
     @Test
     void pointsCoverOneBranchAndAPart() {
         List<String> order = eraOrder();
@@ -52,42 +53,96 @@ class PathTreeTest {
         assertEquals(5, PATHS.getInt("settings.title-picks"));
     }
 
+    /** War saves on eras by raiding: the gains add up to the cap, and never lower what is saved already. */
     @Test
-    void everyBranchIsARootTwoRoutesAndACapstone() {
+    void plunderStopsAtItsCap() {
+        var terms = new com.ucucraft.countries.path.buff.PlunderBuff(0.03, 0.06, 0.12, 72);
+        double saved = 0;
+        for (int i = 0; i < 3; i++) {
+            saved = terms.after(saved, terms.perRaid());
+        }
+        assertEquals(0.09, saved, 1e-9);
+        assertEquals(0.12, terms.after(saved, terms.perBattle()), 1e-9);
+        assertEquals(0.2, terms.after(0.2, terms.perRaid()), 1e-9);
+        assertEquals("3", PathManager.percent(0.03));
+        assertEquals("2.5", PathManager.percent(0.025));
+    }
+
+    @Test
+    void nomadsBuildAgainFromARealEra() {
+        for (Map<?, ?> effect : PATHS.getMapList("paths.war.tiers.copper-age.effects")) {
+            if ("nomad".equals(effect.get("type"))) {
+                assertTrue(eraOrder().contains(String.valueOf(effect.get("buildings-from"))));
+                return;
+            }
+        }
+        throw new AssertionError("the Path of War has no nomad terms");
+    }
+
+    @Test
+    void everyPathIsOneTree() {
         ConfigurationSection paths = PATHS.getConfigurationSection("paths");
         assertEquals(Set.of("war", "shadows", "industry", "trade", "diplomacy"), paths.getKeys(false));
         for (String id : paths.getKeys(false)) {
+            ConfigurationSection root = paths.getConfigurationSection(id + ".root");
+            assertEquals(1, root.getKeys(false).size(), id + " grows from one node");
+            String rootId = root.getKeys(false).iterator().next();
+            assertEquals(0, ROWS.indexOf(root.getString(rootId + ".era")), id + " starts at Copper");
+            described(root.getConfigurationSection(rootId), "path." + id + ".root." + rootId);
+            assertEquals(3, paths.getConfigurationSection(id + ".tiers").getKeys(false).size(), id + " era perks");
             ConfigurationSection branches = paths.getConfigurationSection(id + ".branches");
             assertEquals(3, branches.getKeys(false).size(), id);
-            Set<String> pathNodes = new HashSet<>();
+            Set<String> pathNodes = new HashSet<>(Set.of(rootId));
+            Set<String> capstones = new HashSet<>();
             for (String branch : branches.getKeys(false)) {
                 ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
                 String where = id + "/" + branch;
-                assertEquals(8, nodes.getKeys(false).size(), where);
                 int[] perRow = new int[ROWS.size()];
                 for (String node : nodes.getKeys(false)) {
                     String at = where + "/" + node;
                     assertTrue(pathNodes.add(node), "node id used twice in " + id + ": " + node);
                     int row = ROWS.indexOf(nodes.getString(node + ".era"));
-                    assertTrue(row >= 0, at + " sits at a tree row");
+                    assertTrue(row > 0, at + " sits at a tree column after the root");
                     perRow[row]++;
                     List<String> requires = nodes.getStringList(node + ".requires");
-                    assertEquals(row == 0, requires.isEmpty(), at + ": only the Copper node is a root");
+                    assertEquals(row == 4 ? 2 : 1, requires.size(), at + " parents");
                     for (String parent : requires) {
-                        assertTrue(nodes.contains(parent), at + " requires a node of its own branch: " + parent);
-                        assertEquals(row - 1, ROWS.indexOf(nodes.getString(parent + ".era")),
-                                at + " requires a node in the row before: " + parent);
+                        assertEquals(row - 1, parent.equals(rootId) ? 0 : ROWS.indexOf(nodes.getString(parent + ".era")),
+                                at + " requires a node in the column before: " + parent);
                     }
-                    assertEquals(row == 4 ? 2 : row == 0 ? 0 : 1, requires.size(), at + " parents");
-                    assertTrue(!nodes.getStringList(node + ".description").isEmpty(), at);
-                    assertTrue(!nodes.getMapList(node + ".effects").isEmpty(), at);
-                    String uk = "path." + id + ".branches." + branch + ".nodes." + node;
-                    assertTrue(UK.isString(uk + ".display") && !UK.getStringList(uk + ".description").isEmpty(),
-                            at + " has a Ukrainian name and description");
+                    if (row == 4) {
+                        capstones.add(node);
+                    }
+                    described(nodes.getConfigurationSection(node), "path." + id + ".branches." + branch + ".nodes." + node);
                 }
-                assertArrayEquals(new int[] {1, 2, 2, 2, 1}, perRow, where);
+                assertArrayEquals(new int[] {0, 1, 2, 2, 1}, perRow, where);
+            }
+            for (String branch : branches.getKeys(false)) {
+                ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
+                for (String node : nodes.getKeys(false)) {
+                    Set<String> others = new HashSet<>(capstones);
+                    others.remove(node);
+                    assertEquals(capstones.contains(node) ? others : Set.of(), Set.copyOf(nodes.getStringList(node + ".excludes")),
+                            node + ": a country holds one capstone");
+                }
             }
         }
+    }
+
+    private static void described(ConfigurationSection node, String uk) {
+        assertTrue(!node.getStringList("description").isEmpty() && !node.getMapList("effects").isEmpty(), uk);
+        assertTrue(UK.isString(uk + ".display") && !UK.getStringList(uk + ".description").isEmpty(), uk + " in Ukrainian");
+        for (Map<?, ?> effect : node.getMapList("effects")) {
+            if ("ability".equals(effect.get("type"))) {
+                String name = UK.getString("ability." + effect.get("id"));
+                assertTrue(name != null, "ability " + effect.get("id") + " in Ukrainian");
+                assertTrue(UK.getStringList(uk + ".description").getFirst().contains(plain(name) + ":"), uk + " names its ability");
+            }
+        }
+    }
+
+    private static String plain(String text) {
+        return text.replaceAll("<[^>]*>", "");
     }
 
     @Test
@@ -198,6 +253,10 @@ class PathTreeTest {
             ConfigurationSection tiers = paths.getConfigurationSection(id + ".tiers");
             for (String era : tiers.getKeys(false)) {
                 effects.addAll(tiers.getMapList(era + ".effects"));
+            }
+            ConfigurationSection root = paths.getConfigurationSection(id + ".root");
+            for (String node : root.getKeys(false)) {
+                effects.addAll(root.getMapList(node + ".effects"));
             }
             ConfigurationSection branches = paths.getConfigurationSection(id + ".branches");
             for (String branch : branches.getKeys(false)) {

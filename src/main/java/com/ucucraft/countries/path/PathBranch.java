@@ -3,8 +3,8 @@ package com.ucucraft.countries.path;
 import java.util.List;
 
 /**
- * One branch of a path's tree. Its nodes each sit at an era (the tree's row) and need one of the
- * nodes they list in requires; a node with none is the branch's root.
+ * One specialisation of a path's tree. Its nodes each sit at an era (the tree's column) and need one
+ * of the nodes they list in requires, which may be the path's root.
  */
 public record PathBranch(String id, String display, List<String> description, List<PathTier> nodes) {
 

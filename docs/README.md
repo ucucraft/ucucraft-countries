@@ -29,9 +29,9 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/path list` | List every path with a short pitch. |
 | `/path info <path>` | Show all tiers and buffs of a path. |
 | `/path choose <path>` | Pick the country's path (leader only, final by default). |
-| `/path pick <node>` | Spend a path point on a node of the branch trees (leader only). |
-| `/path respec` | Clear every branch node (free once per tree row reached, otherwise it costs diamonds). |
-| `/path tree [country]` | Show a country's branch tree and picks. |
+| `/path pick <node>` | Spend a path point on a node of your path's tree (leader only). |
+| `/path respec` | Clear every node (free once per tree column reached, otherwise it costs diamonds). |
+| `/path tree [country]` | Show a country's tree and picks. |
 | `/path use <ability> [player]` | Fire an unlocked path ability (Amnesty names a citizen). |
 | `/country claim [x z]` | Claim the chunk you are standing in, or the given chunk within `claim.remote-radius`. |
 | `/country unclaim [x z]` | Release the chunk you are standing in, or the given chunk. Refused when it would cut the homeland or an outpost in two. |
@@ -42,6 +42,7 @@ A Paper (26.4) plugin for creating and managing countries.
 | `/country alliance invite <country>` / `accept [alliance]` | Invite a country in (lasts `alliances.invite-seconds`) / join one that invited you. Joining allies you with every member (leaders only). |
 | `/country alliance leave` / `kick <country>` / `disband` | Leave; the founding country may also remove a member or disband. Below two members the alliance dissolves and its land goes wild. |
 | `/country alliance info [alliance]` / `list` | Members and common land / every alliance. |
+| `/country move [confirm]` | Nomads only (Path of War): carry the homeland, in its shape, to where the leader stands. Every 3 days, never at war or during a raid. |
 | `/country alliance claim [x z]` / `unclaim [x z]` | Claim or release common alliance land (needs the `claim` rank permission). |
 | `/country war <country>` / `/country peace <country>` | Declare war / offer or accept peace (leader only). |
 | `/country raid` | Whether your land can be raided right now: state, grace or shield time left, defenders, intruders, damage waiting to be restored. Then your breach charges: lit today, crafted by your country today, when the counts start again, and your charges in each raid running now. The Raids tile in `/country` shows the same. |
@@ -184,25 +185,22 @@ winner. Leaders arrange them with `/ticket battle` (UcucraftTickets). See [CONFI
 
 ### Paths
 
-The founder picks one path for the country (`/path choose <path>`); by default the choice is
-final (`settings.allow-change` in `paths.yml`). A path is a **trunk** and **three branches**,
-each a small skill tree. The trunk's tiers, keyed by era ids from `eras.yml`, go to every country on
-the path (Copper, Golden and Netherite by default). A branch starts with a root at the Copper Age,
-forks into two routes of three nodes (Iron, Golden, Diamond), and joins again at a Netherite
-capstone that either route reaches. The country earns a **path point** at every era from Copper
-to Netherite, ten in all, and the leader spends one per node with `/path pick <node>` or the
-Branches menu. A node needs its era, a point, and the node before it, so two countries on the same
-path end up with different builds: one full branch and two more nodes, or a route in each of two
-branches. Five nodes in one branch earn its title. `/path respec` clears every node: free once
-after each tree row the country reaches, otherwise 8 diamonds and a 24-hour wait, and never during
-a war.
+The leader picks one path for the country (`/path choose <path>`) after looking through any of their
+trees in the menu; changing it later takes a Path Charter. Every country on a path gets its three **era
+perks** (Copper, Golden and Netherite by default). The path's **tree** starts at one root in the Copper Age
+and forks into three branches; each has a first node (Iron), two routes (Golden, Diamond) and a Netherite
+capstone, and a country holds only one capstone. The country earns a **path point** at every era from
+Copper to Netherite, ten in all, and the leader spends one per node with `/path pick <node>` or on the tree
+in the menu. Ten points fill the root and one branch and leave three for another. Five nodes in one branch
+earn its title. `/path respec` clears every node: free once after each tree column the country reaches,
+otherwise 8 diamonds and a 24-hour wait, and never during a war.
 
 | Path | Branches |
 | --- | --- |
 | War | Vanguard (melee), Bulwark (defence), Skirmisher (ranged) |
 | Shadows | Infiltrator (stealth), Cutthroat (ambush), Smuggler (sea) |
 | Industry | Delver (mining), Builder (building), Harvester (farms, wood, fish) |
-| Trade | Settler (land), Merchant (villagers), Navigator (sea) |
+| Trade | Settler (land), Merchant (bounties, cheaper eras), Navigator (sea) |
 | Diplomacy | Envoy (alliances), Neutral (protection, war notice), Herald (rating) |
 
 New countries have **no path** until the leader picks one; nothing is assigned automatically.
@@ -218,6 +216,8 @@ Five paths ship by default: War, Shadows, Industry, Trade and Diplomacy. Adding 
 | `drops` | Multiplies block yields, optionally only for listed blocks. |
 | `claim-limit` | Extra chunks, flat and per member. |
 | `era-cost` | Multiplies the resource requirements of the next era. |
+| `nomad` | No buildings for the earlier eras, and `/country move`. |
+| `plunder` | Raids and won battles make the next era cheaper. |
 | `ability` | Activated buff on a cooldown, fired with `/path use <id>`. |
 | `intrusion-stealth` | Delays the intrusion alert the player sets off on foreign land. |
 | `on-kill` | A potion for a few seconds after a kill. |

@@ -261,114 +261,38 @@ final class Fixture implements MenuData {
 
     @Override
     public Paths paths(UUID viewer) {
-        if (!member()) {
-            return null;
-        }
         List<PathCard> all = new ArrayList<>();
         String[] names = {"Merchant", "Warlord", "Scholar"};
         for (int i = 0; i < 3; i++) {
             all.add(new PathCard(names[i].toLowerCase(), Component.text(stress ? "Path of the Endless Horizon " + i : names[i]),
                     List.of(Component.text(stress ? "A description that goes on and on about bonuses and more bonuses for everyone"
-                            : "Trade and prosper.")), i == 0));
+                            : "Trade and prosper.")), member() && i == 0));
+        }
+        if (!member()) {
+            return new Paths(null, null, null, all, List.of(), false);
         }
         List<Ability> abilities = List.of(new Ability("rally", Component.text(stress ? "Rally of the Hundred Banners" : "Rally",
                 net.kyori.adventure.text.format.NamedTextColor.RED), 0),
                 new Ability("feast", Component.text("Feast"), 754));
-        return new Paths(all.getFirst(), Component.text("Guild Hall"), Component.text("Medieval"), all, abilities);
+        return new Paths(all.getFirst(), Component.text("Guild Hall"), Component.text("Medieval"), all, abilities, stress);
     }
 
+    /** What tree() gives instead, when a test sets it. */
+    PathTree shownTree;
+
+    /** The war path's real tree, half taken on the country's own path and untouched on the others. */
     @Override
-    public PathDetail path(UUID viewer, String id) {
-        Paths paths = paths(viewer);
-        if (paths == null) {
-            return null;
+    public PathTree tree(UUID viewer, String id) {
+        if (shownTree != null) {
+            return shownTree;
         }
-        PathCard card = paths.all().stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
+        PathCard card = paths(viewer).all().stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
         if (card == null) {
             return null;
         }
-        List<PathTier> tiers = new ArrayList<>();
-        for (int i = 0; i < 3; i++) {
-            List<Component> lines = new ArrayList<>();
-            for (int j = 0; j < (stress ? 8 : 2); j++) {
-                lines.add(Component.text(stress ? "+25% something rather wordy for tier " + i : "+10% trade " + j));
-            }
-            tiers.add(new PathTier(Component.text("Tier " + (i + 1), net.kyori.adventure.text.format.NamedTextColor.GOLD), Component.text(i == 0 ? "Bronze" : "Medieval"), i == 0, lines));
-        }
-        return new PathDetail(card, tiers, leader() ? null : "ui-leader-only", true);
-    }
-
-    @Override
-    public PathTree tree(UUID viewer) {
-        Paths paths = paths(viewer);
-        if (paths == null || paths.own() == null) {
-            return null;
-        }
-        String[] eras = {"Copper Age", "Iron Age", "Golden Age", "Diamond Age", "Netherite Age"};
-        // root, route one (3), route two (3), capstone; the same shape as paths.yml
-        String[][] names = {
-                {"Edge", "Tempo", "Spearhead", "Bloodrush", "Heavy Hand", "Cleave", "Battle Fury", "Charge"},
-                {"Hearth", "Shieldwall", "Rooted", "Bastion", "Stout", "Field Dressing", "Siegecraft", "Hold the Line"},
-                {"Fletching", "Light Feet", "Volley", "Rally", "Steady Aim", "Crossbowman", "Fall Back", "Hunt"}};
-        int[] columns = {0, 1, 2, 3, 1, 2, 3, 4};
-        int[][] parents = {{}, {0}, {1}, {2}, {0}, {4}, {5}, {3, 6}};
-        boolean[][] taken = {
-                {true, true, true, false, true, false, false, false},
-                {true, false, false, false, false, false, false, false},
-                {false, false, false, false, false, false, false, false}};
-        String[] branches = {"Vanguard", "Bulwark", "Skirmisher"};
-        net.kyori.adventure.text.format.NamedTextColor[] colors = {net.kyori.adventure.text.format.NamedTextColor.RED,
-                net.kyori.adventure.text.format.NamedTextColor.GOLD, net.kyori.adventure.text.format.NamedTextColor.WHITE};
-        String[] icons = {"iron_sword", "clock", "iron_spear", "redstone", "iron_axe", "diamond_axe", "blaze_powder", "goat_horn"};
-        int reached = 2;
-        int points = 7;
-        int spent = 0;
-        for (boolean[] row : taken) {
-            for (boolean t : row) {
-                spent += t ? 1 : 0;
-            }
-        }
-        int left = points - spent;
-        List<Component> milestones = new ArrayList<>();
-        for (String era : eras) {
-            milestones.add(Component.text(stress ? era + " of the Long Name" : era));
-        }
-        List<PathBranchRow> rows = new ArrayList<>();
-        for (int b = 0; b < 3; b++) {
-            List<PathNode> nodes = new ArrayList<>();
-            int count = 0;
-            for (int n = 0; n < names[b].length; n++) {
-                boolean parentTaken = parents[n].length == 0;
-                List<Integer> parentList = new ArrayList<>();
-                List<String> parentNames = new ArrayList<>();
-                for (int p : parents[n]) {
-                    parentTaken |= taken[b][p];
-                    parentList.add(p);
-                    parentNames.add(names[b][p]);
-                }
-                NodeState state;
-                if (taken[b][n]) {
-                    state = NodeState.TAKEN;
-                    count++;
-                } else if (columns[n] > reached) {
-                    state = NodeState.LOCKED;
-                } else if (!parentTaken) {
-                    state = NodeState.NEEDS_PARENT;
-                } else {
-                    state = left > 0 ? NodeState.OPEN : NodeState.NO_POINTS;
-                }
-                String name = stress ? names[b][n] + " of the Hundred Banners" : names[b][n];
-                nodes.add(new PathNode(names[b][n].toLowerCase().replace(' ', '-'), columns[n], Component.text(name),
-                        List.of(Component.text(stress ? "+25% something rather wordy for this node and more" : "+10% " + name)),
-                        parentList, parentNames.isEmpty() ? null : Component.text(String.join(" or ", parentNames)), state,
-                        "minecraft:" + icons[n]));
-            }
-            rows.add(new PathBranchRow(branches[b].toLowerCase(), Component.text(stress ? branches[b] + " of the Endless Horizon" : branches[b], colors[b]),
-                    count, nodes));
-        }
-        return new PathTree(paths.own().name(), milestones, rows, null, 5, left, points,
-                leader() ? null : "ui-leader-only", stress, "8 Diamond",
-                List.of(new ItemAmount(IconRef.of("minecraft:diamond"), Component.text("diamond"), 8)), 0, null);
+        java.util.Set<String> taken = java.util.Set.of("edge", "tempo", "spearhead", "heavy-hand", "hearth");
+        return PathFixture.tree("war", "en", card, card.mine() ? taken : null, member() ? 2 : -1, 7, stress,
+                leader() ? null : "ui-leader-only", member() ? "ui-path-change-locked" : "ui-path-no-country");
     }
 
     /** Grass with a river along z = 1 and a sand bank; chunks far east were never generated. */

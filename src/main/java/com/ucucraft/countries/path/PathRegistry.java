@@ -23,7 +23,9 @@ import com.ucucraft.countries.path.buff.BuffFactory;
 import com.ucucraft.countries.path.buff.ClaimBuff;
 import com.ucucraft.countries.path.buff.EraCostBuff;
 import com.ucucraft.countries.path.buff.AllianceBuff;
+import com.ucucraft.countries.path.buff.NomadBuff;
 import com.ucucraft.countries.path.buff.PathBuff;
+import com.ucucraft.countries.path.buff.PlunderBuff;
 import com.ucucraft.countries.path.buff.BattleTermsBuff;
 import com.ucucraft.countries.path.buff.RaidTermsBuff;
 import com.ucucraft.countries.path.buff.StandingBuff;
@@ -37,13 +39,15 @@ public final class PathRegistry {
     /** SHA-256 of earlier stock paths.yml files with skill trees. */
     private static final Set<String> STOCK = Set.of(
             "346d665a25c66c2620710ec142dad236b24b344669e9a0c48771ce999b37d630",
-            "44d8ad220225efe7ab223e15c907644eb09feec1340e2b30f5d5b81b81985803");
+            "44d8ad220225efe7ab223e15c907644eb09feec1340e2b30f5d5b81b81985803",
+            "09aa525b899d6bd7e8b5a37506bc33e3e1ac7eb560263beda6e86cf67d997421");
 
     private final Plugin plugin;
     private final List<Path> paths = new ArrayList<>();
     private final List<PathTier> milestones = new ArrayList<>();
     private FileConfiguration config = new YamlConfiguration();
     private int pointsFrom;
+    private EraRegistry eras;
 
     public PathRegistry(Plugin plugin) {
         this.plugin = plugin;
@@ -51,6 +55,7 @@ public final class PathRegistry {
 
     /** Reads paths.yml; tiers are keyed by era id, so eras have to be loaded first. */
     public void load(EraRegistry eras) {
+        this.eras = eras;
         paths.clear();
         milestones.clear();
 
@@ -72,28 +77,33 @@ public final class PathRegistry {
                 continue;
             }
             String key = "path." + id.toLowerCase();
+            Set<String> seen = new java.util.HashSet<>();
+            List<PathTier> roots = nodes(section.getConfigurationSection("root"), eras, factory, id, key + ".root.", seen);
+            if (roots.size() > 1) {
+                plugin.getLogger().warning("Path '" + id + "' has more than one root node; only the first is used");
+            }
             paths.add(new Path(id.toLowerCase(), ConfigText.display(key + ".display", section.getString("display", id)),
                     ConfigText.lines(key + ".description", section.getStringList("description")),
                     tiers(section.getConfigurationSection("tiers"), eras, factory, id, key + ".tiers."),
-                    branches(section, eras, factory, id)));
+                    roots.isEmpty() ? null : roots.getFirst(), branches(section, eras, factory, id, seen)));
         }
         loadMilestones(eras);
     }
 
-    /** The eras branch nodes sit at, in era order: the rows of the tree. Warns about broken requires. */
+    /** The eras nodes sit at, in era order: the columns of the tree. Warns about broken requires and excludes. */
     private void loadMilestones(EraRegistry eras) {
         for (Path path : paths) {
-            for (PathBranch branch : path.getBranches()) {
-                for (PathTier node : branch.nodes()) {
-                    if (milestone(node.getEraId()) == null) {
-                        Era era = eras.byId(node.getEraId());
-                        milestones.add(new PathTier(era.getId(), era.getIndex(), era.getDisplay(), List.of(), List.of()));
-                    }
-                    for (String parent : node.getRequires()) {
-                        if (branch.node(parent) == null) {
-                            plugin.getLogger().warning("Path '" + path.getId() + "' node '" + node.getId()
-                                    + "' requires '" + parent + "', which is not a node of branch '" + branch.id() + "'");
-                        }
+            for (PathTier node : path.nodes()) {
+                if (milestone(node.getEraId()) == null) {
+                    Era era = eras.byId(node.getEraId());
+                    milestones.add(new PathTier(era.getId(), era.getIndex(), era.getDisplay(), List.of(), List.of()));
+                }
+                List<String> named = new ArrayList<>(node.getRequires());
+                named.addAll(node.getExcludes());
+                for (String other : named) {
+                    if (path.node(other) == null) {
+                        plugin.getLogger().warning("Path '" + path.getId() + "' node '" + node.getId()
+                                + "' names '" + other + "', which is not a node of that path");
                     }
                 }
             }
@@ -107,51 +117,56 @@ public final class PathRegistry {
     }
 
     private List<PathBranch> branches(ConfigurationSection section, EraRegistry eras,
-                                      BuffFactory factory, String pathId) {
+                                      BuffFactory factory, String pathId, Set<String> seen) {
         List<PathBranch> branches = new ArrayList<>();
         ConfigurationSection root = section.getConfigurationSection("branches");
         if (root == null) {
             return branches;
         }
-        java.util.Set<String> seen = new java.util.HashSet<>();
         for (String id : root.getKeys(false)) {
             ConfigurationSection branch = root.getConfigurationSection(id);
             if (branch == null) {
                 continue;
             }
             String key = "path." + pathId.toLowerCase() + ".branches." + id.toLowerCase();
-            List<PathTier> nodes = new ArrayList<>();
-            ConfigurationSection nodeRoot = branch.getConfigurationSection("nodes");
-            for (String nodeId : nodeRoot != null ? nodeRoot.getKeys(false) : java.util.Set.<String>of()) {
-                ConfigurationSection node = nodeRoot.getConfigurationSection(nodeId);
-                if (node == null) {
-                    continue;
-                }
-                String lower = nodeId.toLowerCase();
-                Era era = eras.byId(node.getString("era", ""));
-                if (era == null) {
-                    plugin.getLogger().warning("Path '" + pathId + "' node '" + nodeId + "' has no known era; skipped");
-                    continue;
-                }
-                if (!seen.add(lower)) {
-                    plugin.getLogger().warning("Path '" + pathId + "' has two nodes called '" + nodeId + "'; the second is skipped");
-                    continue;
-                }
-                List<String> requires = new ArrayList<>();
-                for (String parent : node.getStringList("requires")) {
-                    requires.add(parent.toLowerCase());
-                }
-                String nodeKey = key + ".nodes." + lower;
-                nodes.add(new PathTier(lower, era.getId(), List.copyOf(requires), era.getIndex(),
-                        ConfigText.display(nodeKey + ".display", node.getString("display", nodeId)),
-                        ConfigText.lines(nodeKey + ".description", node.getStringList("description")),
-                        buffs(node, factory), icon(node, pathId + "/" + nodeId)));
-            }
+            List<PathTier> nodes = nodes(branch.getConfigurationSection("nodes"), eras, factory, pathId, key + ".nodes.", seen);
             branches.add(new PathBranch(id.toLowerCase(),
                     ConfigText.display(key + ".display", branch.getString("display", id)),
                     ConfigText.lines(key + ".description", branch.getStringList("description")), nodes));
         }
         return branches;
+    }
+
+    private List<PathTier> nodes(ConfigurationSection nodeRoot, EraRegistry eras, BuffFactory factory, String pathId,
+                                 String keyPrefix, Set<String> seen) {
+        List<PathTier> nodes = new ArrayList<>();
+        for (String nodeId : nodeRoot != null ? nodeRoot.getKeys(false) : java.util.Set.<String>of()) {
+            ConfigurationSection node = nodeRoot.getConfigurationSection(nodeId);
+            if (node == null) {
+                continue;
+            }
+            String lower = nodeId.toLowerCase();
+            Era era = eras.byId(node.getString("era", ""));
+            if (era == null) {
+                plugin.getLogger().warning("Path '" + pathId + "' node '" + nodeId + "' has no known era; skipped");
+                continue;
+            }
+            if (!seen.add(lower)) {
+                plugin.getLogger().warning("Path '" + pathId + "' has two nodes called '" + nodeId + "'; the second is skipped");
+                continue;
+            }
+            List<String> requires = lower(node.getStringList("requires"));
+            String nodeKey = keyPrefix + lower;
+            nodes.add(new PathTier(lower, era.getId(), requires, lower(node.getStringList("excludes")), era.getIndex(),
+                    ConfigText.display(nodeKey + ".display", node.getString("display", nodeId)),
+                    ConfigText.lines(nodeKey + ".description", node.getStringList("description")),
+                    buffs(node, factory), icon(node, pathId + "/" + nodeId)));
+        }
+        return nodes;
+    }
+
+    private static List<String> lower(List<String> ids) {
+        return ids.stream().map(String::toLowerCase).toList();
     }
 
     /** The node's icon, or one for its first effect when none is set. */
@@ -182,6 +197,8 @@ public final class PathRegistry {
             case "standing" -> Material.NAME_TAG;
             case "raid-terms" -> Material.SHIELD;
             case "battle-terms" -> Material.CLOCK;
+            case "nomad" -> Material.SADDLE;
+            case "plunder" -> Material.CHEST;
             case "alliance" -> Material.WHITE_BANNER;
             case "ability" -> Material.GOAT_HORN;
             default -> Material.PAPER;
@@ -356,7 +373,7 @@ public final class PathRegistry {
     /** Points the country has not spent yet; 0 when its path has no branches. */
     public int pointsLeft(Country country) {
         Path path = of(country);
-        if (path == null || path.getBranches().isEmpty()) {
+        if (path == null || path.nodes().isEmpty()) {
             return 0;
         }
         return Math.max(0, points(country) - taken(country).size());
@@ -373,9 +390,22 @@ public final class PathRegistry {
         return nodes;
     }
 
-    /** True when the node's era is reached, it isn't taken, and it is a root or one of its parents is taken. */
+    /** True when the country already holds a node that can't go together with this one. */
+    public boolean excluded(Country country, PathTier node) {
+        for (String other : node.getExcludes()) {
+            if (country.getPathNodes().contains(other)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True when the node's era is reached, it isn't taken or ruled out, and it is a root or one of its parents is taken. */
     public boolean reachable(Country country, PathTier node) {
         if (node.getEraIndex() > country.getEraIndex() || country.getPathNodes().contains(node.getId())) {
+            return false;
+        }
+        if (excluded(country, node)) {
             return false;
         }
         if (node.getRequires().isEmpty()) {
@@ -396,11 +426,9 @@ public final class PathRegistry {
         if (path == null) {
             return nodes;
         }
-        for (PathBranch branch : path.getBranches()) {
-            for (PathTier node : branch.nodes()) {
-                if (reachable(country, node)) {
-                    nodes.add(node);
-                }
+        for (PathTier node : path.nodes()) {
+            if (reachable(country, node)) {
+                nodes.add(node);
             }
         }
         return nodes;
@@ -589,6 +617,11 @@ public final class PathRegistry {
         public static final Standing NONE = new Standing(0, 1, 1, 0, 0, false);
     }
 
+    /** Raised when the trees change so much that every country gets its points back and may choose its path again. */
+    public int revision() {
+        return config.getInt("settings.revision", 0);
+    }
+
     public int titlePicks() {
         return Math.max(1, config.getInt("settings.title-picks", 5));
     }
@@ -627,6 +660,25 @@ public final class PathRegistry {
         return bonus;
     }
 
+    /** The country's nomad terms, or null for a settled one. */
+    public NomadBuff nomad(Country country) {
+        List<NomadBuff> buffs = enabled() ? buffs(country, NomadBuff.class) : List.of();
+        return buffs.isEmpty() ? null : buffs.getFirst();
+    }
+
+    /** Whether the country may enter the era at this index without its buildings. */
+    public boolean skipsBuildings(Country country, int eraIndex) {
+        NomadBuff nomad = nomad(country);
+        Era from = nomad != null && eras != null ? eras.byId(nomad.buildingsFrom()) : null;
+        return from != null && eraIndex < from.getIndex();
+    }
+
+    /** The country's plunder terms, or null. */
+    public PlunderBuff plunder(Country country) {
+        List<PlunderBuff> buffs = enabled() ? buffs(country, PlunderBuff.class) : List.of();
+        return buffs.isEmpty() ? null : buffs.getFirst();
+    }
+
     /** Factor applied to era resource requirements; 1.0 when the path grants no discount. */
     public double eraCostMultiplier(Country country) {
         if (!enabled()) {
@@ -638,6 +690,10 @@ public final class PathRegistry {
         }
         for (AllianceBuff alliance : alliances(country)) {
             multiplier *= Math.max(0, 1 - alliance.eraCostPerAlly() * alliance.counted(country));
+        }
+        PlunderBuff plunder = plunder(country);
+        if (plunder != null) {
+            multiplier *= 1 - Math.min(plunder.max(), country.getPlunder());
         }
         return multiplier;
     }

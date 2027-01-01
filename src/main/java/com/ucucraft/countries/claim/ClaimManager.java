@@ -296,6 +296,54 @@ public final class ClaimManager {
         return Result.OK;
     }
 
+    /** What a move came to; {@code at} is the chunk in the way, when one is. */
+    public record Move(Result result, ChunkPos at, int chunks) {
+    }
+
+    /** Carries the homeland, in the same shape, to where its middle chunk is center. With {@code dry} it only checks. */
+    public Move moveHome(Country country, ChunkPos center, boolean dry) {
+        UUID id = country.getId();
+        Set<ChunkPos> home = homeOf(id);
+        if (home.isEmpty()) {
+            return new Move(Result.WILDERNESS, center, 0);
+        }
+        if (config.claimDisabledWorlds().contains(center.world())) {
+            return new Move(Result.WORLD_DISABLED, center, 0);
+        }
+        for (ChunkPos pos : home) {
+            if (held.test(pos)) {
+                return new Move(Result.HELD_BY_BATTLE, pos, 0);
+            }
+        }
+        Set<ChunkPos> target = Outposts.shifted(home, center);
+        if (target.equals(home)) {
+            return new Move(Result.ALREADY_OWNED, center, 0);
+        }
+        for (ChunkPos pos : target) {
+            UUID owner = owners.get(pos);
+            if (allianceOwners.containsKey(pos) || reserved.test(pos) || owner != null && !home.contains(pos)) {
+                return new Move(Result.TAKEN, pos, 0);
+            }
+            if (held.test(pos)) {
+                return new Move(Result.HELD_BY_BATTLE, pos, 0);
+            }
+            if (Outposts.distance(pos, outpostsOf(id)) < config.outpostMinDistance()) {
+                return new Move(Result.OUTPOST_TOO_CLOSE, pos, 0);
+            }
+        }
+        if (!dry) {
+            Set<ChunkPos> own = byCountry.get(id);
+            own.removeAll(home);
+            owners.keySet().removeAll(home);
+            own.addAll(target);
+            for (ChunkPos pos : target) {
+                owners.put(pos, id);
+            }
+            save();
+        }
+        return new Move(Result.OK, center, target.size());
+    }
+
     public void releaseAll(Country country) {
         Set<ChunkPos> own = byCountry.remove(country.getId());
         outposts.remove(country.getId());

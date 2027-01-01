@@ -1,9 +1,10 @@
 # Paths — configuration reference
 
-A country's founder picks one path. The path's **trunk** grants **buffs** in **tiers**, each
-unlocked by an era from `eras.yml`, and its **branches** are skill trees: the country earns a
-**path point** at every era, and the leader spends them on nodes, each of which needs the node
-before it (see [Branches](#branches)). Everything below lives in `plugins/Countries/paths.yml`
+A country's leader picks one path. Every path gives three **era perks** (its `tiers`), one each at
+the Copper, Golden and Netherite Ages, and has **one tree**: a single root that forks into three
+branches. The country earns a **path point** at every era, and the leader spends them on nodes, each
+of which needs the node before it (see [The tree](#the-tree)). Anyone can look through every tree
+before choosing. Everything below lives in `plugins/Countries/paths.yml`
 and is applied live with `/country admin reload` — adding, moving or retuning a path never
 needs a code change.
 
@@ -14,7 +15,7 @@ Files involved:
 | `paths.yml` | Paths, tiers, buffs, and the path settings block. |
 | `lang/paths/<language>.yml` | Every path message shown to players. |
 | `lang/paths/<language>.yml` → `prefix` | Chat prefix for those messages. The same file may translate path, tier and ability names by id (`path.<id>…`, `ability.<id>`). |
-| `countries.yml` | Per-country `path`, `path-since`, `ability-cooldowns`. |
+| `countries.yml` | Per-country `path`, `path-since`, `path-nodes`, `path-revision`, `path-free-choice`, `ability-cooldowns`. |
 
 ## File layout
 
@@ -35,6 +36,10 @@ paths:
         effects:
           - type: attribute
             ...
+    root:                   # the one node the tree grows from, same fields as below
+      <node-id>:
+        era: copper-age
+        ...
     branches:
       <branch-id>:          # lowercase id
         display: "<red>Vanguard</red>"
@@ -42,10 +47,11 @@ paths:
           - "<gray>One line of pitch."
         nodes:
           <node-id>:        # lowercase id used by /path pick, unique in the path
-            era: copper-age # the tree row: the node opens at this era
-            requires: []    # node ids of this branch, any one of which must be taken; [] = root
-            icon: IRON_SWORD # optional: the item drawn on the node in the Branches screen
-            display: "<red>Edge</red>"
+            era: iron-age   # the tree's column: the node opens at this era
+            requires: [edge] # node ids of this path, the root included, any one of which must be taken
+            excludes: []    # node ids that can't be held together with this one
+            icon: CLOCK     # optional: the item drawn on the node in the menu
+            display: "<red>Tempo</red>"
             description:
               - "<gray>What this node gives."
             effects:
@@ -62,6 +68,7 @@ era id that does not exist is skipped with a warning in the server log.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `enabled` | `true` | Master switch. `false` = no buffs, no listeners, no buff task; `/path` answers "disabled". |
+| `revision` | `2` | Raise it after reworking the trees: at the next start or reload every country on a path whose picks are older gets all its points back and one free change of path. |
 | `leader-only` | `true` | Only the leader may run `/path choose`. |
 | `allow-change` | `false` | `false` = changing takes a Path Charter; `true` = `/path choose` may switch paths any time. |
 | `announce-choice` | `true` | Broadcast the choice server-wide instead of a private confirmation. |
@@ -207,6 +214,37 @@ Scales every `resource` requirement of the next era — `/country era` shows the
 numbers and ascension consumes the discounted amount. Country-wide, so it ignores `scope`.
 Each item stays at 1 minimum.
 
+### `nomad`
+
+```yaml
+- type: nomad
+  buildings-from: diamond-age  # eras before this one need no buildings
+  move-cooldown-hours: 72      # between two /country move
+```
+
+Country-wide, no `scope`. `building` requirements of the earlier eras count as met. The leader may
+use `/country move`: the homeland keeps its shape and its middle chunk lands where the leader
+stands. It asks once and wants `/country move confirm` in the same chunk within 30 seconds. It is
+refused at war, while a declared war is pending, during a raid, when other land is in the way, and
+closer than `outposts.min-distance` to the country's own outposts, which stay where they are.
+Nothing built is moved. The time of the last move is `moved-at` in `countries.yml`.
+
+### `plunder`
+
+```yaml
+- type: plunder
+  per-raid: 0.03               # off the next era's resources for robbing a country
+  per-battle: 0.06             # for a won battle
+  max: 0.12                    # most for one era
+  target-cooldown-hours: 72    # robbing the same country counts once in this long
+```
+
+Country-wide, no `scope`. A raid counts once a citizen picks a container's lock or cracks one with
+a breach charge on another country's land. Countries under `rating.losses.small-target.ratio` of the
+raiders' size don't count, and neither do battles the other side never came to. The share multiplies with
+`era-cost`, applies to `resource` and `trophy` requirements, and starts from zero in every era and on a
+change of path. Stored as `plunder` and `plundered` in `countries.yml`.
+
 ### `ability`
 
 ```yaml
@@ -245,7 +283,7 @@ Delays the "someone is intruding" alert a citizen of this country sets off on so
 land ([raids](CONFIG.md#raids)). Breaking, placing or opening something still alerts at once,
 and a breach charge always does. Delays from several tiers add up; the Thief class of the
 Skills plugin adds its own. Respects `scope` at the moment the player steps on the land. The
-shipped Shadows path gives 20, 45 and 90 seconds over its three tiers.
+shipped Shadows path gives 20 seconds from its first era perk and 15 more from Quiet Border.
 
 ### `on-kill`
 
@@ -301,7 +339,7 @@ multiply.
 ```
 
 Country-wide, same scope rule as `standing`, and only for battles the country starts itself. The
-Path of War has it from its first tier (Copper Age): 12 hours each with the shipped `config.yml`.
+Path of War has it from its second tier (Golden Age): 12 hours each with the shipped `config.yml`.
 The defenders' answer with another time keeps the usual notice.
 
 ### `alliance`
@@ -355,7 +393,7 @@ scope: [foreign-claims, sneaking]
 | `holding-shield` | A shield in either hand. |
 | `holding-sword`, `holding-axe`, `holding-bow`, `holding-crossbow`, `holding-trident` | That weapon in the main hand. |
 
-`claim-limit` and `era-cost` are country-wide and ignore scopes.
+`claim-limit`, `era-cost`, `nomad` and `plunder` are country-wide and ignore scopes.
 
 ## How buffs stack
 
@@ -369,6 +407,7 @@ Buffs from *all* unlocked tiers apply at once; nothing is replaced by a later ti
 | `drops` | Multiplied. |
 | `claim-limit` | Summed. |
 | `era-cost` | Multiplied. |
+| `nomad`, `plunder` | The first one counts. |
 | `ability` | Each id is its own ability with its own cooldown. |
 | `intrusion-stealth` | Summed. |
 | `on-kill` | Strongest amplifier wins. |
@@ -377,148 +416,72 @@ Buffs from *all* unlocked tiers apply at once; nothing is replaced by a later ti
 | `battle-terms` | Multiplied. |
 | `alliance` | Summed per kind. |
 
-Branch nodes the country picked stack with the trunk tiers in exactly the same way.
+Nodes the country picked stack with the era perks in exactly the same way.
 
-## Branches
+## The tree
 
-Each branch is a small skill tree. Its nodes sit at eras, the rows of the tree, and list the
-nodes they need in `requires`: any one of them must be taken first, and a node with none is the
-branch's root. The shipped trees all have the same shape:
+The shipped trees all have the same shape: a root at the Copper Age, a first node for each of the
+three branches, two routes, and a capstone that either route opens. That is 19 nodes per path.
 
 ```
-Copper        Iron         Golden       Diamond       Netherite
-            ┌ Tempo ────── Spearhead ── Bloodrush ───┐
-Edge ───────┤                                        ├── Charge
-            └ Heavy Hand ─ Cleave ───── Battle Fury ─┘
+Copper     Iron            Golden         Diamond          Netherite
+                         ┌ Spearhead ──── Bloodrush ─────┐
+         ┌ Tempo ────────┤                               ├─ Charge
+         │               └ Heavy Hand ─── Cleave ────────┘
+         │               ┌ Shieldwall ─── Last Stand ────┐
+Edge ────┼ Hearth ───────┤                               ├─ Hold the Line
+         │               └ Shield Bash ── Marked Archer ─┘
+         │               ┌ Skirmish Step  Fall Back ─────┐
+         └ Fletching ────┤                               ├─ Hunt
+                         └ Volley ─────── Steady Aim ────┘
 ```
 
-A root, two routes of three nodes, and a capstone that either route's last node opens: 8 nodes per
-branch, 24 per path.
+Nodes sit at eras, the columns of the tree, and list the nodes they need in `requires`: any one of
+them must be taken first. They may come from anywhere in the path. A file without a `root` still
+works: a node with no `requires` starts its own branch.
 
 **Points.** The country earns one path point at `points-from` and one more at every later era, so
-ten from Copper to Netherite. Picking a node spends one. Ten points fill a whole branch (eight)
-and start another, or take a route in each of two branches and their capstones.
+ten from Copper to Netherite. Picking a node spends one. Ten points fill the root and one branch
+(seven) and go partway into another.
 
-The leader (anyone, with `leader-only: false`) takes a node with `/path pick <node>` or the
-Branches screen of the Charter Hall (Paths → your path → Branches), which draws each branch as a
-tree growing from left to right by era and scrolls (wheel or W / S) between branches. A pick needs:
+**One capstone.** The shipped capstones name each other in `excludes`, so a country holds only one.
+
+**Looking before choosing.** Paths in the Charter Hall opens any path's whole tree, for players
+without a country too (they get a Paths tile). Clicking a node or an era perk shows it in full, and
+the Choose button sits above the tree. `/path info <path>` lists the same in chat.
+
+The leader (anyone, with `leader-only: false`) takes a node with `/path pick <node>` or on the
+country's own tree in the menu. A pick needs:
 
 - the node's era reached;
-- the node not taken yet;
-- a root, or one of the nodes in its `requires` taken;
+- the node not taken yet, and no node in its `excludes` taken;
+- the root, or one of the nodes in its `requires` taken;
 - a point left.
 
 A node at an era the country has fallen below (an admin `setera` back) stays stored but grants
 nothing until the era is reached again; it still counts as spent.
 
 **Respec.** `/path respec` clears every node and gives the points back. It is free once after
-each tree row (an era some node sits at) the country reaches; otherwise it costs `respec.cost`
+each tree column (an era some node sits at) the country reaches; otherwise it costs `respec.cost`
 and waits `respec.cooldown-hours`. Never while the country is at war or a war on it is pending.
-Changing the path clears the nodes and the free respec. It takes a Path Charter (UCUCraft Items, `path-charter` in config.yml), which the leader uses twice within ten seconds; sneaking, it only gives the branch picks back. It is refused at war, with a war pending and during a raid. `allow-change: true` makes changing free.
+
+**Changing the path** clears the nodes and the free respec. It takes a Path Charter (UCUCraft Items,
+`path-charter` in config.yml), which the leader uses twice within ten seconds; sneaking, it only gives
+the picks back. It is refused at war, with a war pending and during a raid. `allow-change: true` makes
+changing free.
+
+**After a rework.** When `revision` is higher than the one a country picked under, the country keeps
+its path, gets every point back and may run `/path choose` once without a charter, under the same
+war and raid rules. The offer waits until it is used, the leader is told on joining, and a charter
+isn't spent while it stands.
 
 **Title.** `title-picks` nodes in one branch show that branch as the country's title in
 `/path`, `/path tree` and when it is earned (a server-wide message).
 
-**Notices.** When an ascension earns a point, the leader is told to spend it and the citizens
-that one is waiting; a leader who logs in with points to spend is reminded.
+### Balance of the shipped paths
 
-**The menu** draws a line between nodes only when the parent sits in the row just before the
-child, which is how the shipped trees are built. A row may hold any number of nodes in a branch;
-two fit the screen best.
-
-**Before the trees.** Countries saved with the old picks (`path-picks`, one branch per milestone)
-are moved onto the trees on the first start: each pick becomes the branch's node at that era,
-root and first route first. A pick whose parent wasn't taken is dropped, and the country then gets
-its free respec back. The log says how many countries were moved.
-
-So a "+4 chunks" tier followed by a "+6 chunks" tier yields +10, and the tier text should say
-"+6 **more** chunks" to stay honest.
-
-## Recipes
-
-**Add a path.** Copy an existing block under `paths`, change the id, `display` and tier
-contents, `/country admin reload`. It shows up in `/path list` immediately.
-
-```yaml
-  faith:
-    display: "<light_purple>Path of Faith</light_purple>"
-    description:
-      - "<gray>Slow to fight, hard to break."
-    tiers:
-      copper-age:
-        display: "<gold>Foundation</gold>"
-        description:
-          - "<gray>Regeneration on your own land"
-        effects:
-          - type: potion
-            potion: REGENERATION
-            amplifier: 0
-            scope: own-claims
-```
-
-**Move a milestone.** Rename the tier key: `gold-age:` → `iron-age:`. Countries already past
-that era get the tier at once.
-
-**Change the cadence.** The shipped ladder unlocks on `copper-age`, `gold-age`,
-`netherite-age`, the third, seventh and twelfth eras. For a tier per era, give each path a tier for every era
-id; for two milestones only, delete one tier from each path.
-
-**Retune.** Every number — `amount`, `multiplier`, `flat`, `per-member`, `radius`,
-`cooldown-seconds`, `seconds`, `amplifier` — is a plain edit plus a reload.
-
-**Turn paths off.** `settings.enabled: false`. Countries keep their stored path but get no
-buffs, and `/path` reports that paths are disabled.
-
-**Let countries switch paths for free.** `settings.allow-change: true`.
-
-**Translate.** Copy `lang/paths/en.yml` to `lang/paths/<language>.yml` and set `language` in
-`config.yml`. Path and tier `display`/`description` text stays in `paths.yml` (same convention
-as era displays in `eras.yml`).
-
-## Commands and permissions
-
-| Command | Who |
-| --- | --- |
-| `/path`, `/path list`, `/path info <path>` | Anyone (`/country path ...` is the same). |
-| `/path choose <path>` | Leader, unless `settings.leader-only: false`. |
-| `/path use <ability> [player]` | Any citizen of the country. |
-| `/path pick <node>`, `/path respec` | Leader, unless `settings.leader-only: false`. |
-| `/path tree [country]` | Anyone. |
-| `/country admin setpick <country> <node> [off]`, `setpick <country> clear` | `ucucraft.countries.admin.setpath` — adds or removes nodes without the rules. |
-| `/country admin pathinfo <country>` | `ucucraft.countries.admin.setpath` — picks, extra chunks, era cost factor, war notice, shield factor, standing, pending wars. |
-| `/country admin setpath <country> <path\|none>` | `ucucraft.countries.admin.setpath` |
-| `/country admin reload` | `ucucraft.countries.admin.reload` — re-reads `eras.yml`, `paths.yml` and all language files. |
-
-Country names with spaces work in every command and tab-complete word by word.
-
-## Storage
-
-```yaml
-countries:
-  mali nalisniki:
-    ...
-    path: war
-    path-since: 1785938504802
-    path-nodes: [edge, tempo, heavy-hand]   # in the order they were taken
-    path-respec-free-used: 4     # era index of the tree row whose free respec was spent
-    path-respec-at: 1785939001233
-    pending-wars:
-      <other-country-uuid>: 1785990000000   # when a war under notice starts
-    ability-cooldowns:
-      warcry: 1785939001233
-```
-
-`path` is absent for a country that has not chosen — that is the default state for every new
-country; no path is ever assigned automatically.
-
-## Gotchas
-
-- Tier keys must match era ids in `eras.yml` exactly (`gold-age`, not `golden-age`).
-- Attribute and potion names are registry keys: `MAX_HEALTH` (not `GENERIC_MAX_HEALTH`),
-  `HASTE` (not `FAST_DIGGING`), `STRENGTH` (not `INCREASE_DAMAGE`).
-- The unlock announcement fires on a real ascension (`/country era advance` or an automatic
-  one), not on `/country admin setera`.
-- A `MAX_HEALTH` buff scoped to your own land drops the extra hearts the moment a player
-  steps off it — expected, and the reason to keep such buffs modest.
-- Warnings from a bad entry appear once at startup or reload in the server log, prefixed
-  `[Countries]`; the rest of `paths.yml` still loads.
+- Steady damage bonuses stay at or under 8%; the larger ones need a third hit in a row, an unhurt target or a
+  sweep. On-kill effects come from monsters only.
+- Abilities give level I effects (Foundry's Haste II aside); the strong ones are short or cool down for the whole country.
+- No passive invisibility, and at most three discounts on eras: a full Merchant pays 84% of the price.
+- Nothing depends on villagers, which the server doesn't have. `free-trade` still works for other servers.

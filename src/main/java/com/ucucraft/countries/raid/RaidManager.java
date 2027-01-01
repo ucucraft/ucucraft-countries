@@ -161,6 +161,15 @@ public final class RaidManager {
         return s != null && s.active;
     }
 
+    /**
+     * True while raiders are at it: an intruder has been announced, or the land was damaged, robbed or
+     * breached. Land that is only open, because its citizens are home, doesn't count.
+     */
+    public boolean raidUnderWay(Country country) {
+        Session s = sessions.get(country.getId());
+        return s != null && s.active && (s.raided || s.lastBreach > 0 || s.lastCharge > 0 || intruders(country) > 0);
+    }
+
     /** Players who may never raid this country: members, bypass, and the exempt relations. */
     public boolean exempt(Player player, Country owner) {
         if (owner.isMember(player.getUniqueId()) || player.hasPermission(BYPASS_PERMISSION)) {
@@ -318,6 +327,7 @@ public final class RaidManager {
         }
         s.picked.addAll(keys(container));
         s.raided = true;
+        robbed(raider.getUniqueId(), owner);
         endOwnGrace(raider.getUniqueId());
         loseForRaid(raider.getUniqueId(), owner, s, ratings.settings().blockLoss(), ratings.settings().blockLossCap());
         return true;
@@ -357,6 +367,21 @@ public final class RaidManager {
         if (placer != null) {
             endOwnGrace(placer);
             loseForRaid(placer, owner, s, ratings.settings().breachLoss(), 0);
+            if (cracked > 0) {
+                robbed(placer, owner);
+            }
+        }
+    }
+
+    /** A raider got into a container: a plundering country's next era gets cheaper, unless the victim is far smaller. */
+    private void robbed(UUID raider, Country owner) {
+        Country own = services.countries.getByPlayer(raider);
+        if (own == null || own == owner || RatingMath.smallTarget(owner.getMembers().size(), own.getMembers().size(),
+                ratings.settings().smallTargetRatio())) {
+            return;
+        }
+        if (services.paths.plunderRaid(own, owner)) {
+            services.eras.checkAuto(own);
         }
     }
 

@@ -15,15 +15,16 @@ import com.ucucraft.countries.model.Country;
 import com.ucucraft.countries.path.buff.AbilityBuff;
 import com.ucucraft.countries.path.buff.BuffContext;
 import com.ucucraft.countries.path.buff.PathBuff;
+import com.ucucraft.countries.path.buff.PlunderBuff;
 
 public final class PathManager {
 
-    public enum ChoiceResult { OK, DISABLED, UNKNOWN, LOCKED }
+    public enum ChoiceResult { OK, DISABLED, UNKNOWN, SAME, LOCKED, AT_WAR }
 
     public enum AbilityResult { OK, UNKNOWN, ON_COOLDOWN, UNAVAILABLE, NEEDS_PLAYER, NOT_CITIZEN }
 
     public enum PickResult { OK, DISABLED, NO_PATH, NO_BRANCHES, UNKNOWN_NODE, ALREADY_PICKED, NOT_REACHED,
-        NEEDS_PARENT, NO_POINTS }
+        NEEDS_PARENT, EXCLUDED, NO_POINTS }
 
     public enum LeaveResult { OK, NO_PATH, AT_WAR }
 
@@ -75,8 +76,16 @@ public final class PathManager {
         if (path == null) {
             return ChoiceResult.UNKNOWN;
         }
+        if (path == pathOf(country)) {
+            return ChoiceResult.SAME;
+        }
         if (country.hasPath() && !registry.allowChange()) {
-            return ChoiceResult.LOCKED;
+            if (!country.isFreePathChoice()) {
+                return ChoiceResult.LOCKED;
+            }
+            if (canLeave(country) == LeaveResult.AT_WAR) {
+                return ChoiceResult.AT_WAR;
+            }
         }
         set(country, path.getId());
         return ChoiceResult.OK;
@@ -90,7 +99,72 @@ public final class PathManager {
         country.getPathNodes().clear();
         country.setPathRespecFreeUsed(-1);
         country.setPathRespecAt(0);
+        country.setPathRevision(registry.revision());
+        country.setFreePathChoice(false);
+        country.setPlunder(0);
         countries.save();
+    }
+
+    /** {@code raider} robbed {@code victim}: takes a share off its next era, once per victim in a while. */
+    public boolean plunderRaid(Country raider, Country victim) {
+        PlunderBuff terms = registry.plunder(raider);
+        long now = System.currentTimeMillis();
+        if (terms == null || raider == victim || raider.getPlundered().getOrDefault(victim.getId(), 0L) > now
+                || !gainPlunder(raider, terms, terms.perRaid(), victim)) {
+            return false;
+        }
+        raider.getPlundered().values().removeIf(until -> until <= now);
+        raider.getPlundered().put(victim.getId(), now + Math.round(terms.targetCooldownHours() * 3_600_000L));
+        countries.save();
+        return true;
+    }
+
+    /** {@code winner} beat {@code loser} in a battle. */
+    public boolean plunderBattle(Country winner, Country loser) {
+        PlunderBuff terms = registry.plunder(winner);
+        return terms != null && gainPlunder(winner, terms, terms.perBattle(), loser);
+    }
+
+    private boolean gainPlunder(Country country, PlunderBuff terms, double gain, Country from) {
+        double after = terms.after(country.getPlunder(), gain);
+        if (after <= country.getPlunder()) {
+            return false;
+        }
+        double gained = after - country.getPlunder();
+        country.setPlunder(after);
+        countries.save();
+        for (Player member : online(country)) {
+            lang.send(member, "path-plunder-gained", "country", from.getName(), "gain", percent(gained),
+                    "total", percent(after), "max", percent(terms.max()));
+        }
+        return true;
+    }
+
+    /** 0.03 as "3", 0.025 as "2.5". */
+    public static String percent(double share) {
+        return java.math.BigDecimal.valueOf(Math.round(share * 1000) / 10.0).stripTrailingZeros().toPlainString();
+    }
+
+    /**
+     * Countries whose picks were made on an older revision of the trees get every point back and one
+     * free change of path. Returns how many did.
+     */
+    public int applyRevision() {
+        int moved = 0;
+        for (Country country : countries.all()) {
+            if (!country.hasPath() || country.getPathRevision() >= registry.revision()) {
+                continue;
+            }
+            long since = country.getPathSince();
+            set(country, country.getPathId());
+            country.setPathSince(since);
+            country.setFreePathChoice(true);
+            moved++;
+        }
+        if (moved > 0) {
+            countries.save();
+        }
+        return moved;
     }
 
     /** Whether the country may give its path up now; a war or a raid under way holds it. */
@@ -126,7 +200,7 @@ public final class PathManager {
         if (path == null) {
             return PickResult.NO_PATH;
         }
-        if (path.getBranches().isEmpty()) {
+        if (path.nodes().isEmpty()) {
             return PickResult.NO_BRANCHES;
         }
         PathTier node = path.node(nodeId);
@@ -138,6 +212,9 @@ public final class PathManager {
         }
         if (node.getEraIndex() > country.getEraIndex()) {
             return PickResult.NOT_REACHED;
+        }
+        if (registry.excluded(country, node)) {
+            return PickResult.EXCLUDED;
         }
         if (!registry.reachable(country, node)) {
             return PickResult.NEEDS_PARENT;
@@ -155,53 +232,6 @@ public final class PathManager {
             countries.save();
         }
         return result;
-    }
-
-    /**
-     * Turns picks saved before the tree (one branch per milestone) into nodes: the branch's node at
-     * that era, root and first route first. A pick whose parent wasn't picked is dropped, and then the
-     * country gets its free respec back. Returns how many countries had old picks.
-     */
-    public int migrateLegacyPicks() {
-        int moved = 0;
-        for (Country country : countries.all()) {
-            if (country.getLegacyPathPicks().isEmpty()) {
-                continue;
-            }
-            moved++;
-            Path path = pathOf(country);
-            boolean dropped = false;
-            List<PathTier> order = new ArrayList<>(registry.milestones());
-            for (PathTier milestone : order) {
-                String branchId = country.getLegacyPathPicks().get(milestone.getEraId());
-                PathBranch branch = path != null && branchId != null ? path.branch(branchId) : null;
-                if (branchId == null) {
-                    continue;
-                }
-                PathTier chosen = null;
-                if (branch != null) {
-                    for (PathTier node : branch.nodes()) {
-                        if (node.getEraId().equals(milestone.getEraId()) && registry.reachable(country, node)) {
-                            chosen = node;
-                            break;
-                        }
-                    }
-                }
-                if (chosen != null && registry.pointsLeft(country) > 0) {
-                    country.getPathNodes().add(chosen.getId());
-                } else {
-                    dropped = true;
-                }
-            }
-            if (dropped) {
-                country.setPathRespecFreeUsed(-1);
-            }
-            country.getLegacyPathPicks().clear();
-        }
-        if (moved > 0) {
-            countries.save();
-        }
-        return moved;
     }
 
     /** A free respec is waiting: the country reached a milestone after it last used one. */

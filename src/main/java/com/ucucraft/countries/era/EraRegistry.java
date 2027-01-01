@@ -104,7 +104,7 @@ public final class EraRegistry {
             }
             List<Requirement> requirements = new ArrayList<>();
             for (Map<?, ?> reqEntry : section.getMapList("requirements")) {
-                Requirement requirement = factory.create(Sections.of(reqEntry));
+                Requirement requirement = factory.create(Sections.of(reqEntry), index);
                 if (requirement != null) {
                     requirements.add(requirement);
                 }

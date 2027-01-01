@@ -129,4 +129,14 @@ class OutpostsTest {
         assertNull(AllyAccess.parse("everything"));
         assertNull(AllyAccess.parse(null));
     }
+
+    @Test
+    void movedLandKeepsItsShapeAroundTheNewMiddle() {
+        Set<ChunkPos> home = Set.of(new ChunkPos("world", 0, 0), new ChunkPos("world", 1, 0), new ChunkPos("world", 2, 0),
+                new ChunkPos("world", 1, 1));
+        assertEquals(Set.of(new ChunkPos("other", 9, -5), new ChunkPos("other", 10, -5), new ChunkPos("other", 11, -5),
+                new ChunkPos("other", 10, -4)), Outposts.shifted(home, new ChunkPos("other", 10, -5)));
+        assertEquals(home, Outposts.shifted(home, new ChunkPos("world", 1, 0)));
+        assertTrue(Outposts.shifted(Set.of(), new ChunkPos("world", 0, 0)).isEmpty());
+    }
 }

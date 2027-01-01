@@ -99,6 +99,10 @@ public final class HallScreen extends Screen {
                     () -> ui.push(new CountriesScreen(c))));
             tiles.add(tile("land", "minecraft:filled_map", "ui-tile-land", "ui-tile-land-sub-view",
                     () -> ui.push(new LandScreen(c))));
+            if (me.pathsEnabled()) {
+                tiles.add(tile("paths", "minecraft:enchanting_table", "ui-tile-paths", "ui-tile-paths-sub",
+                        () -> ui.push(new PathsScreen(c))));
+            }
             return tiles;
         }
         tiles.add(tile("country", "minecraft:lodestone", "ui-tile-country", "ui-tile-country-sub",

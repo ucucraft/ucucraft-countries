@@ -8,12 +8,13 @@ import com.ucucraft.countries.path.buff.PathBuff;
 
 /**
  * One trunk tier, or one node of a branch tree: the era that unlocks it and the buffs it grants.
- * A node also has an id, unique in its path, the nodes it needs (any one of them) and an icon.
+ * A node also has an id, unique in its path, the nodes it needs (any one of them), the nodes it rules out and an icon.
  */
 public final class PathTier {
 
     private final String id;
     private final List<String> requires;
+    private final List<String> excludes;
     private final String eraId;
     private final int eraIndex;
     private final String display;
@@ -22,13 +23,14 @@ public final class PathTier {
     private final Material icon;
 
     public PathTier(String eraId, int eraIndex, String display, List<String> description, List<PathBuff> buffs) {
-        this(eraId, eraId, List.of(), eraIndex, display, description, buffs, Material.PAPER);
+        this(eraId, eraId, List.of(), List.of(), eraIndex, display, description, buffs, Material.PAPER);
     }
 
-    public PathTier(String id, String eraId, List<String> requires, int eraIndex, String display,
+    public PathTier(String id, String eraId, List<String> requires, List<String> excludes, int eraIndex, String display,
                     List<String> description, List<PathBuff> buffs, Material icon) {
         this.id = id;
         this.requires = requires;
+        this.excludes = excludes;
         this.eraId = eraId;
         this.eraIndex = eraIndex;
         this.display = display;
@@ -42,9 +44,14 @@ public final class PathTier {
         return id;
     }
 
-    /** Node ids of which one must be taken first; empty for a branch root and for trunk tiers. */
+    /** Node ids of which one must be taken first; empty for a root and for trunk tiers. */
     public List<String> getRequires() {
         return requires;
+    }
+
+    /** Node ids that can't be held together with this one. */
+    public List<String> getExcludes() {
+        return excludes;
     }
 
     public String getEraId() {

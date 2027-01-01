@@ -57,14 +57,12 @@ The branches became skill trees on 2026-12-22. Tried on a local server with a bo
 
 The Branches screen was redrawn on 2026-12-25 in the style of the class trees, with an icon on every node and a list that scrolls. Checked in the offline renderer and by the in-game self-test with a bot, not seen in a real client.
 
-- [ ] The new Branches screen: icons, links and the taken, open and locked looks of nodes; the wheel and W / S scroll to every branch; clicking a node shows it below, and Pick takes it after a confirm
-- [ ] `/path respec`: free once per tree row reached, then 8 diamonds and 24 hours, refused at war or with a war pending
+- [ ] `/path respec`: free once per tree column reached, then 8 diamonds and 24 hours, refused at war or with a war pending
 - [ ] The point message on a real ascension (not `setera`), and the leader's reminder on login
-- [ ] A live country that had picks before the tree: its picks moved onto the tree on the first start, and the free respec back if one was dropped
 - [ ] New attributes in play: faster swimming, oxygen, step height, block reach, mining efficiency, safe fall
-- [ ] On-kill potions (Bloodrush, Vanish) and per-player cooldowns for Charge, Hunt, Ambush and Riptide Run
+- [ ] On-kill potions (Bloodrush, Fall Back) and per-player cooldowns for Charge, Hunt, Ambush, Ghost and Riptide Run
 - [ ] War notice: `/country war` on a Neutral country is announced, starts after the notice, and `/country peace` before then calls it off
-- [ ] Neutral Flag: outsiders not at war can't raid; Sanctuary closes the land and is refused during a raid
+- [ ] Neutral Flag: outsiders not at war can't raid
 - [ ] Herald: smaller losses, the rating floor at 20, named alerts, the tier bonus on shields; Amnesty with `/path use amnesty <player>`
 - [ ] Envoy: chunks and era discounts per ally, allies getting at-peace buffs on your land, longer offers, Summit reaching allies
 
@@ -209,12 +207,24 @@ Tested with bots and one real client on a scratch server on 2026-12-25: arrangin
 
 Tried on a local server with a simulated player on 2026-12-31: vein mining, tree felling (a log pillar stays), the 3×3 tunnel, smelting, pocketed drops, replanting, no fall damage at home, Last Stand and its cooldown, the axe and arrow effects, monsters ignoring a sneaking player, half the levels kept, no natural monsters at home, glowing strangers, the border stone, the charter with its confirmation and its refusal at war, and a trophy payment taken from the vault.
 
-- [ ] The other perks in play: combo, opener, shield bash and mark, arrow return, sculk silence, double loot, bounty, free trades, ore chime, refund, tool care, twins, thrift
-- [ ] A country that picked nodes before the change keeps them, now with the new effects
-- [ ] The Branches screen shows the new names and icons, and long descriptions fit in both languages
+- [ ] The other perks in play: combo, opener, shield bash and mark, arrow return, sculk silence, double loot, bounty, ore chime, refund, tool care, twins, thrift
 - [ ] A shield bash and Last Stand feel fair in PvP and in a battle
 - [ ] Border stone: every recipe crafts it, the limit in the land office rises, and the stone is refused at the era's cap
 - [ ] Sneaking with a border stone draws the borders for ten seconds in a real client
 - [ ] The charter: the leader sees the warning, a second use clears the path for the whole server to see, and sneaking gives only the picks back
 - [ ] Trophies show with their icons in Progress and fill from the vault
 - [ ] Armoury, Observatory and Sanctum: a sensible build passes, and the larger Citadel too
+
+### One tree per path, new balance and a free change of path · new
+
+**Kind:** Needs testing · **Environment:** live server with real players
+
+Tried on a local server with a simulated player on 2027-01-01, on copies of the live countries: the four countries with a path got their points back and a free change, and kept everything else; picking from the root to a capstone, the second capstone refused, the change refused at war, used once and then locked, and the charter kept while the change is free. The menu passed the offline renderer in both languages and the in-game self-test, and was not seen in a real client.
+
+- [ ] Paths in `/country`: each tree, its icons and links, clicking nodes and the three era perks at the bottom
+- [ ] A player without a country opens Paths and looks through a tree; Choose is off and says why
+- [ ] The leader of an existing country is told about the free change on joining, changes the path once, and the second try asks for a charter
+- [ ] A country over its chunk limit after losing path chunks keeps its land and can't claim more
+- [ ] Path of War: a lock picked or a chest cracked in a raid takes 3% off the next era once per victim in 3 days, a won battle 6%, and never more than 12% in all
+- [ ] Path of War: `/country move` carries the land, the map and Dynmap follow, and the old land is open to all
+- [ ] The new numbers feel fair in PvP, mining and farming; Ghost, Ambush and Charge in a fight

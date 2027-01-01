@@ -63,7 +63,7 @@ class LangFilesTest {
         }
         YamlConfiguration paths = load("paths.yml");
         Set<String> abilities = new TreeSet<>();
-        Matcher m = Pattern.compile("(?m)^\\s+id: ([a-z-]+)$").matcher(read("paths.yml"));
+        Matcher m = Pattern.compile("type: ability, id: ([a-z-]+)").matcher(read("paths.yml"));
         while (m.find()) {
             abilities.add(m.group(1));
         }

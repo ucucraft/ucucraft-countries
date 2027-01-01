@@ -121,12 +121,8 @@ public final class CountryStorage {
             for (String node : section.getStringList("path-nodes")) {
                 country.getPathNodes().add(node.toLowerCase());
             }
-            ConfigurationSection picks = section.getConfigurationSection("path-picks");
-            if (picks != null) {
-                for (String milestone : picks.getKeys(false)) {
-                    country.getLegacyPathPicks().put(milestone, picks.getString(milestone));
-                }
-            }
+            country.setPathRevision(section.getInt("path-revision", 0));
+            country.setFreePathChoice(section.getBoolean("path-free-choice", false));
             ConfigurationSection relics = section.getConfigurationSection("relics");
             if (relics != null) {
                 for (String slot : relics.getKeys(false)) {
@@ -161,6 +157,18 @@ public final class CountryStorage {
                 }
             }
             country.setBorderStones(section.getInt("border-stones", 0));
+            country.setPlunder(section.getDouble("plunder", 0));
+            country.setMovedAt(section.getLong("moved-at", 0));
+            ConfigurationSection plundered = section.getConfigurationSection("plundered");
+            if (plundered != null) {
+                for (String other : plundered.getKeys(false)) {
+                    try {
+                        country.getPlundered().put(UUID.fromString(other), plundered.getLong(other));
+                    } catch (IllegalArgumentException ignored) {
+                        // a hand-edited id; that country simply counts again
+                    }
+                }
+            }
             ConfigurationSection cooldowns = section.getConfigurationSection("ability-cooldowns");
             if (cooldowns != null) {
                 for (String ability : cooldowns.getKeys(false)) {
@@ -213,8 +221,11 @@ public final class CountryStorage {
             if (!country.getPathNodes().isEmpty()) {
                 yaml.set(path + ".path-nodes", new java.util.ArrayList<>(country.getPathNodes()));
             }
-            for (Map.Entry<String, String> pick : country.getLegacyPathPicks().entrySet()) {
-                yaml.set(path + ".path-picks." + pick.getKey(), pick.getValue());
+            if (country.getPathRevision() > 0) {
+                yaml.set(path + ".path-revision", country.getPathRevision());
+            }
+            if (country.isFreePathChoice()) {
+                yaml.set(path + ".path-free-choice", true);
             }
             for (Map.Entry<Integer, ItemStack> relic : country.getRelics().entrySet()) {
                 yaml.set(path + ".relics." + relic.getKey(), Base64.getEncoder().encodeToString(relic.getValue().serializeAsBytes()));
@@ -227,6 +238,15 @@ public final class CountryStorage {
             }
             if (country.getBorderStones() > 0) {
                 yaml.set(path + ".border-stones", country.getBorderStones());
+            }
+            if (country.getPlunder() > 0) {
+                yaml.set(path + ".plunder", country.getPlunder());
+            }
+            if (country.getMovedAt() > 0) {
+                yaml.set(path + ".moved-at", country.getMovedAt());
+            }
+            for (Map.Entry<UUID, Long> robbed : country.getPlundered().entrySet()) {
+                yaml.set(path + ".plundered." + robbed.getKey(), robbed.getValue());
             }
             if (country.getPathRespecAt() > 0) {
                 yaml.set(path + ".path-respec-at", country.getPathRespecAt());

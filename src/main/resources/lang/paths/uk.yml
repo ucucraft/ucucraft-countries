@@ -7,6 +7,10 @@ path-no-country: "<red>Щоб іти шляхом, потрібна країна
 path-not-leader: "<red>Шлях обирає лише очільник країни."
 path-unknown: "<red>Шляху <yellow>{path}</yellow> немає. Скористайтеся <yellow>/country path list</yellow>."
 path-already-chosen: "<red>Ваша країна вже йде шляхом <white>{path}</white>, змінити його можна лише <white>Хартією шляху</white>."
+path-already-walking: "<red>Ваша країна вже йде шляхом <white>{path}</white>."
+path-choose-war: "<red>Не можна змінити шлях, доки країна воює, на неї оголошено війну чи її рейдять."
+path-free-choice-waiting: "<yellow>Дерева шляхів перероблено: усі очки повернено, а країна може <white>один раз безкоштовно змінити шлях</white>. Перегляньте їх у <white>/country</white> або через <white>/path info <шлях></white>."
+path-plunder-gained: "<green>Здобич від <yellow>{country}</yellow>: наступна епоха потребує на {gain}% менше ресурсів. <gray>Накопичено: {total}% з {max}%."
 path-chosen: "<green>Тепер ваша країна йде шляхом {path}<green>."
 path-announce-chosen: "<yellow>{country}</yellow> <gray>обирає</gray> {path}<gray>."
 path-choose-hint: "<gray>Оберіть шлях країни командою <yellow>/path choose <шлях></yellow>."
@@ -59,6 +63,7 @@ path-no-branches: "<red>Шлях вашої країни не має гілок.
 path-pick-unknown-node: "<red>У шляху немає вузла <yellow>{node}</yellow>. Id вузлів є в <yellow>/path tree</yellow>."
 path-pick-taken: "<red>Ваша країна вже має {node}<red>."
 path-pick-needs-parent: "<red>Спершу оберіть {parents}<red>, тоді — {node}<red>."
+path-pick-excluded: "<red>{node}<red> не поєднується з вершиною, яку ваша країна вже має."
 path-pick-no-points: "<red>Очок шляху не лишилося. Країна отримує одне з кожною новою епохою."
 path-pick-not-reached: "<red>Ваша країна ще не досягла епохи {era}<red>."
 path-respec-nothing: "<red>Ваша країна не має виборів гілок, які можна скинути."
@@ -69,6 +74,7 @@ path-respec-done: "<green><yellow>{player}</yellow> скидає вибори г
 path-tree-none: "<red><yellow>{country}</yellow> не йде жодним шляхом."
 path-tree-header: "<gray>--- <yellow>{country}</yellow> <gray>- {path} <gray>---"
 path-tree-branch: "<white>{branch} <gray>(обрано: {count})"
+path-tree-branch-plain: "<white>{branch}"
 path-tree-row-taken: "  <green>+</green> {node} <dark_gray>{id}</dark_gray> <gray>({era}<gray>{needs}<gray>) {text}"
 path-tree-row-open: "  <yellow>?</yellow> {node} <dark_gray>{id}</dark_gray> <gray>({era}<gray>{needs}<gray>) {text}"
 path-tree-row-locked: "  <dark_gray>-</dark_gray> {node} <dark_gray>{id}</dark_gray> <gray>({era}<gray>{needs}<gray>) {text}"
@@ -93,133 +99,88 @@ path:
   war:
     display: "<red>Шлях війни</red>"
     description:
-      - "<gray>Напад і оборона водночас: бийте сильніше, тримайте землю довше."
+      - "<gray>Кочівники, що живуть набігами: легші епохи, земля, яку можна перенести, і сильніший удар."
     tiers:
       copper-age:
         display: "<gold>Основа</gold>"
-        description:
-          - "<gray>+2 броні на власній землі"
-          - "<gray>Битви: призначаєте з удвічі меншим попередженням, а перерва перед новим нападом на ту саму країну вдвічі коротша"
+        description: ["<gray>Кочівники: епохи на 10% дешевші, до Діамантової без будівель, /country move переносить землю. Набіг здешевлює нову епоху на 3%, виграна битва на 6%, до 12%"]
       gold-age:
         display: "<yellow>Зростання</yellow>"
-        description:
-          - "<gray>-50% шкоди від вибухів на власній землі (стійкість до облоги)"
+        description: ["<gray>+2 броні та -30% шкоди від вибухів на власній землі. Попередження про битву й перерва перед новим нападом на ту саму країну вдвічі коротші"]
       netherite-age:
         display: "<#e87070>Вершина</#e87070>"
-        description:
-          - "<gray>Бойовий клич: підсилює всіх громадян у мережі під час війни"
+        description: ["<gray>Бойовий клич: Сила I й Опір I усім громадянам у мережі на хвилину, лише під час війни (раз на годину)"]
+    root:
+      edge:
+        display: "<red>Лезо</red>"
+        description: ["<gray>Кожен третій заряджений удар поспіль по одній цілі завдає на 20% більше"]
     branches:
       vanguard:
         display: "<red>Авангард</red>"
-        description:
-          - "<gray>Ближній бій: бити першими й найсильніше."
+        description: ["<gray>Ближній бій: бити першими й найсильніше."]
         nodes:
-          edge:
-            display: "<red>Лезо</red>"
-            description:
-              - "<gray>Кожен третій заряджений удар поспіль по одній цілі завдає на 35% більше"
           tempo:
             display: "<red>Темп</red>"
-            description:
-              - "<gray>+0,4 до швидкості атаки"
+            description: ["<gray>+0,15 до швидкості атаки"]
           spearhead:
             display: "<red>Вістря</red>"
-            description:
-              - "<gray>+10% шкоди в ближньому бою на ворожій землі"
-          bloodrush:
-            display: "<red>Жага крові</red>"
-            description:
-              - "<gray>Сила I на 5 секунд після вбивства монстра чи гравця"
+            description: ["<gray>+8% шкоди в ближньому бою на ворожій землі"]
           heavy-hand:
             display: "<red>Важка рука</red>"
-            description:
-              - "<gray>Заряджені удари сокирою послаблюють ціль на 4 секунди"
+            description: ["<gray>Заряджені удари сокирою послаблюють ціль на 3 секунди"]
+          bloodrush:
+            display: "<red>Жага крові</red>"
+            description: ["<gray>Сила I на 5 секунд після вбивства монстра"]
           cleave:
             display: "<red>Розмах</red>"
-            description:
-              - "<gray>+20% шкоди розмахом меча"
-          battle-fury:
-            display: "<red>Бойовий запал</red>"
-            description:
-              - "<gray>Під час війни вбивство дає 4 додаткові серця на 20 секунд"
+            description: ["<gray>+20% шкоди розмахом меча"]
           charge:
-            display: "<#e87070>Натиск</#e87070>"
-            description:
-              - "<gray>Натиск: Швидкість II і Сила I на 15 секунд (кожному громадянину, раз на 4 хвилини)"
+            display: "<red>Натиск</red>"
+            description: ["<gray>Натиск: Швидкість I і Сила I на 10 секунд (кожному громадянину, раз на 5 хвилин)"]
       bulwark:
         display: "<gold>Твердиня</gold>"
-        description:
-          - "<gray>Оборона: стіна, за якою стоять інші."
+        description: ["<gray>Оборона: стіна, за якою стоять інші."]
         nodes:
           hearth:
             display: "<gold>Домашнє вогнище</gold>"
-            description:
-              - "<gray>+2 серця на власній землі"
+            description: ["<gray>+1 серце на власній землі"]
           shieldwall:
             display: "<gold>Стіна щитів</gold>"
-            description:
-              - "<gray>-10% отриманої шкоди зі щитом у руці"
-          rooted:
-            display: "<gold>Вкорінений</gold>"
-            description:
-              - "<gray>+20% стійкості до відкидання"
-          bastion:
-            display: "<gold>Бастіон</gold>"
-            description:
-              - "<gray>-15% отриманої шкоди на власній землі"
+            description: ["<gray>-8% отриманої шкоди зі щитом у руці"]
           stout:
             display: "<gold>Удар щитом</gold>"
-            description:
-              - "<gray>Хто б'є у ваш піднятий щит зблизька, того відкидає"
+            description: ["<gray>Хто б'є у ваш піднятий щит зблизька, того відштовхує"]
           field-dressing:
             display: "<gold>Останній рубіж</gold>"
-            description:
-              - "<gray>Останній рубіж: на власній землі смертельний удар лишає вам одне серце (раз на 15 хвилин)"
+            description: ["<gray>Останній рубіж: на власній землі смертельний удар лишає вам одне серце (раз на 30 хвилин)"]
           siegecraft:
             display: "<gold>Мічений стрілець</gold>"
-            description:
-              - "<gray>Заблокована стріла сповільнює стрільця й підсвічує його на 5 секунд"
+            description: ["<gray>Заблокована стріла сповільнює стрільця й підсвічує його на 4 секунди"]
           hold-the-line:
             display: "<gold>Тримати стрій</gold>"
-            description:
-              - "<gray>Тримати стрій: Опір II громадянам у радіусі 12 блоків на 15 секунд (раз на 10 хвилин)"
+            description: ["<gray>Тримати стрій: Опір I громадянам у радіусі 12 блоків на 15 секунд (раз на 10 хвилин)"]
       skirmisher:
         display: "<yellow>Застрільник</yellow>"
-        description:
-          - "<gray>Дальній бій і темп: луки, арбалети й офіцери, що їх згуртовують."
+        description: ["<gray>Дальній бій і темп: луки, арбалети й офіцери, що їх згуртовують."]
         nodes:
           fletching:
             display: "<yellow>Оперення</yellow>"
-            description:
-              - "<gray>30% ваших звичайних стріл не витрачаються"
+            description: ["<gray>25% ваших звичайних стріл не витрачаються"]
           light-feet:
             display: "<yellow>Крок застрільника</yellow>"
-            description:
-              - "<gray>Влучання стрілою дає вам швидкість I на 3 секунди"
+            description: ["<gray>Влучна стріла дає вам Швидкість I на 3 секунди"]
           volley:
             display: "<yellow>Залп</yellow>"
-            description:
-              - "<gray>Ваші стріли підсвічують влучених на 6 секунд"
-          rally:
-            display: "<yellow>Згуртування</yellow>"
-            description:
-              - "<gray>Згуртування: Сила I і Швидкість I громадянам у радіусі 24 блоків на 60 секунд під час війни (раз на 5 хвилин)"
-          steady-aim:
-            display: "<yellow>Твердий приціл</yellow>"
-            description:
-              - "<gray>+10% шкоди снарядами, коли крадетеся"
-          crossbowman:
-            display: "<yellow>Арбалетник</yellow>"
-            description:
-              - "<gray>+15% шкоди снарядами з арбалетом"
+            description: ["<gray>Ваші стріли підсвічують ціль на 5 секунд"]
           fall-back:
             display: "<yellow>Відхід</yellow>"
-            description:
-              - "<gray>Швидкість II на 4 секунди після вбивства"
+            description: ["<gray>Швидкість I на 4 секунди після вбивства монстра"]
+          steady-aim:
+            display: "<yellow>Твердий приціл</yellow>"
+            description: ["<gray>+8% шкоди від стріл, коли крадетеся"]
           hunt:
             display: "<yellow>Полювання</yellow>"
-            description:
-              - "<gray>Полювання: Швидкість II і Стрибучість I на 20 секунд (кожному громадянину, раз на 3 хвилини)"
+            description: ["<gray>Полювання: Швидкість I і Стрибучість на 15 секунд (кожному громадянину, раз на 4 хвилини)"]
   shadows:
     display: "<#b78cff>Шлях тіней</#b78cff>"
     description:
@@ -227,128 +188,84 @@ path:
     tiers:
       copper-age:
         display: "<gold>Основа</gold>"
-        description:
-          - "<gray>Сповіщення про ваше вторгнення чекають 20 секунд"
+        description: ["<gray>На чужій землі тривога через вас лунає на 20 секунд пізніше"]
       gold-age:
         display: "<yellow>Зростання</yellow>"
-        description:
-          - "<gray>Нічне бачення після смеркання"
+        description: ["<gray>Нічне бачення вночі"]
       netherite-age:
         display: "<#b78cff>Вершина</#b78cff>"
-        description:
-          - "<gray>Завіса: ховає громадян поруч на п'ять хвилин"
+        description: ["<gray>Завіса: Невидимість і Швидкість I громадянам у радіусі 16 блоків на хвилину (раз на 20 хвилин)"]
+    root:
+      soft-steps:
+        display: "<#b78cff>М'які кроки</#b78cff>"
+        description: ["<gray>Ви крадетеся швидше"]
     branches:
       infiltrator:
         display: "<#b78cff>Лазутчик</#b78cff>"
-        description:
-          - "<gray>Скритність: увійти й вийти, перш ніж хтось помітить."
+        description: ["<gray>Скритність: увійти й вийти, перш ніж хтось помітить."]
         nodes:
-          soft-steps:
-            display: "<#b78cff>М'які кроки</#b78cff>"
-            description:
-              - "<gray>Рух навпочіпки майже зі швидкістю ходьби"
           quiet-border:
             display: "<#b78cff>Тихий кордон</#b78cff>"
-            description:
-              - "<gray>Сповіщення про вторгнення чекають на 25 секунд довше"
+            description: ["<gray>Тривога на чужій землі лунає ще на 15 секунд пізніше"]
           catfall:
             display: "<#b78cff>Котяче падіння</#b78cff>"
-            description:
-              - "<gray>Падіння на 3 блоки вище без шкоди"
-          long-silence:
-            display: "<#b78cff>Глухий скалк</#b78cff>"
-            description:
-              - "<gray>Скалкові сенсори й крикуни вас не чують"
+            description: ["<gray>Ви безпечно падаєте на 3 блоки далі"]
           spring-step:
             display: "<#b78cff>Непомітний</#b78cff>"
-            description:
-              - "<gray>Звичайні монстри не помічають вас, поки ви крадетеся"
+            description: ["<gray>Коли крадетеся, звичайні монстри (до 10 сердець) не нападають першими"]
+          long-silence:
+            display: "<#b78cff>Глухий скалк</#b78cff>"
+            description: ["<gray>Скалк вас не чує"]
           smoke-step:
             display: "<#b78cff>Димовий крок</#b78cff>"
-            description:
-              - "<gray>Швидкість I, коли крадетеся чужою землею"
-          silent-run:
-            display: "<#b78cff>Тихий біг</#b78cff>"
-            description:
-              - "<gray>Крадетеся з повною швидкістю ходьби на чужій землі"
+            description: ["<gray>Швидкість I, коли крадетеся чужою землею"]
           ghost:
             display: "<#b78cff>Привид</#b78cff>"
-            description:
-              - "<gray>Невидимість навпочіпки на чужій землі"
+            description: ["<gray>Привид: Невидимість на 15 секунд (кожному громадянину, раз на 5 хвилин)"]
       cutthroat:
         display: "<#e87070>Різник</#e87070>"
-        description:
-          - "<gray>Засідка: вдарити з темряви й зникнути."
+        description: ["<gray>Засідка: вдарити з темряви й зникнути."]
         nodes:
           night-blade:
             display: "<#e87070>Нічне лезо</#e87070>"
-            description:
-              - "<gray>+10% завданої шкоди вночі"
-          raider:
-            display: "<#e87070>Наїзник</#e87070>"
-            description:
-              - "<gray>+15% завданої шкоди на ворожій землі"
-          quick-knife:
-            display: "<#e87070>Швидкий ніж</#e87070>"
-            description:
-              - "<gray>Заряджені удари крадькома отруюють ціль на 4 секунди"
-          vanish:
-            display: "<#e87070>Зникнення</#e87070>"
-            description:
-              - "<gray>Невидимість на 3 секунди після вбивства"
+            description: ["<gray>+6% шкоди вночі"]
           backstab:
             display: "<#e87070>Перша кров</#e87070>"
-            description:
-              - "<gray>Перший заряджений удар по неушкодженій цілі завдає на 25% більше"
+            description: ["<gray>Заряджений удар по неушкодженій цілі завдає на 15% більше"]
+          quick-knife:
+            display: "<#e87070>Швидкий ніж</#e87070>"
+            description: ["<gray>Заряджені удари крадькома отруюють ціль на 3 секунди"]
           slip-away:
             display: "<#e87070>Вислизнути</#e87070>"
-            description:
-              - "<gray>Швидкість II на 5 секунд після вбивства"
+            description: ["<gray>Швидкість I на 5 секунд після вбивства монстра"]
           dirk:
             display: "<#e87070>Кинджал</#e87070>"
-            description:
-              - "<gray>Монстри, вбиті вами вночі, з шансом 25% дають удвічі більше здобичі"
+            description: ["<gray>Уночі вбитий монстр у 20% випадків дає подвійну здобич"]
           ambush:
             display: "<#e87070>Засідка</#e87070>"
-            description:
-              - "<gray>Засідка: Сила II на 6 секунд (кожному громадянину, раз на 2 хвилини)"
+            description: ["<gray>Засідка: Сила I на 8 секунд (кожному громадянину, раз на 3 хвилини)"]
       smuggler:
         display: "<dark_aqua>Контрабандист</dark_aqua>"
-        description:
-          - "<gray>Нічне море: бухти, течії й незадекларований вантаж."
+        description: ["<gray>Нічне море: бухти, течії й незадекларований вантаж."]
         nodes:
           night-swim:
             display: "<dark_aqua>Нічний заплив</dark_aqua>"
-            description:
-              - "<gray>Швидше плавання вночі"
+            description: ["<gray>Уночі ви пливете швидше"]
           deep-lungs:
             display: "<dark_aqua>Глибокі легені</dark_aqua>"
-            description:
-              - "<gray>Довше тримаєте подих під водою"
-          current-rider:
-            display: "<dark_aqua>Вершник течій</dark_aqua>"
-            description:
-              - "<gray>Грація дельфіна у воді"
-          contraband:
-            display: "<dark_aqua>Контрабанда</dark_aqua>"
-            description:
-              - "<gray>На чужій землі чверть ваших угод із селянами не витрачає їхній запас"
+            description: ["<gray>Ви значно довше затримуєте подих"]
           dark-water:
             display: "<dark_aqua>Темна вода</dark_aqua>"
-            description:
-              - "<gray>Нічне бачення у воді"
-          salt-blood:
-            display: "<dark_aqua>Солона кров</dark_aqua>"
-            description:
-              - "<gray>Удвічі менше шкоди від утоплення"
+            description: ["<gray>Нічне бачення у воді"]
+          current-rider:
+            display: "<dark_aqua>Вершник течій</dark_aqua>"
+            description: ["<gray>Грація дельфіна у воді вночі"]
           black-market:
             display: "<dark_aqua>Чорний ринок</dark_aqua>"
-            description:
-              - "<gray>Монстри, вбиті вами вночі, з шансом 6% дають смарагд"
+            description: ["<gray>Уночі вбитий монстр у 5% випадків лишає смарагд"]
           riptide-run:
             display: "<dark_aqua>Втеча з відпливом</dark_aqua>"
-            description:
-              - "<gray>Втеча з відпливом: грація дельфіна й невидимість на 60 секунд (кожному громадянину, раз на 10 хвилин)"
+            description: ["<gray>Втеча з відпливом: Грація дельфіна й Невидимість на 30 секунд (кожному громадянину, раз на 10 хвилин)"]
   industry:
     display: "<gold>Шлях промисловості</gold>"
     description:
@@ -356,128 +273,84 @@ path:
     tiers:
       copper-age:
         display: "<gold>Основа</gold>"
-        description:
-          - "<gray>Квапливість на власній землі"
+        description: ["<gray>Квапливість I на власній землі"]
       gold-age:
         display: "<yellow>Зростання</yellow>"
-        description:
-          - "<gray>Ресурсні вимоги епох на 10% дешевші"
+        description: ["<gray>Епохи коштують на 5% менше"]
       netherite-age:
         display: "<gold>Вершина</gold>"
-        description:
-          - "<gray>Ливарня: квапливість III і швидкість для всіх громадян у мережі"
+        description: ["<gray>Ливарня: Квапливість II усім громадянам у мережі на 3 хвилини (раз на 30 хвилин)"]
+    root:
+      quarryman:
+        display: "<gold>Догляд за знаряддям</gold>"
+        description: ["<gray>Інструменти зношуються на 15% повільніше"]
     branches:
       delver:
         display: "<gray>Рудокоп</gray>"
-        description:
-          - "<gray>Видобуток: глибші шахти, багатші жили."
+        description: ["<gray>Видобуток: глибші шахти, багатші жили."]
         nodes:
           prospecting:
             display: "<gray>Розвідка</gray>"
-            description:
-              - "<gray>+25% видобутку руди"
+            description: ["<gray>+10% здобичі з руд"]
           shaft-work:
             display: "<gray>Жильники</gray>"
-            description:
-              - "<gray>Видобуток руди забирає ще до 6 блоків жили; крадькома — лише один"
-          tempered-picks:
-            display: "<gray>Прохідники</gray>"
-            description:
-              - "<gray>Крадькома ви копаєте звичайний камінь 3 на 3"
-          lamplight:
-            display: "<gray>Світло лампи</gray>"
-            description:
-              - "<gray>Нічне бачення під землею"
+            description: ["<gray>Видобута руда забирає ще до 3 блоків тієї ж жили"]
           coal-seams:
             display: "<gray>Гаряча кирка</gray>"
-            description:
-              - "<gray>Залізна, мідна й золота руда дає злитки"
-          pit-props:
-            display: "<gray>Кріплення</gray>"
-            description:
-              - "<gray>-25% отриманої шкоди під землею"
+            description: ["<gray>Залізна, мідна й золота руди дають зливки"]
+          tempered-picks:
+            display: "<gray>Прохідники</gray>"
+            description: ["<gray>Крадькома ваше кайло копає звичайний камінь 3 на 3"]
           gem-sense:
             display: "<gray>Чуття самоцвітів</gray>"
-            description:
-              - "<gray>Камінь дзвенить під киркою, коли за 5 блоків є діаманти чи смарагди"
+            description: ["<gray>Коли копаєте камінь, дзвін видає алмази й смарагди в межах 4 блоків"]
           deep-vein:
             display: "<gray>Глибока жила</gray>"
-            description:
-              - "<gray>Ще +25% видобутку руди й квапливість III під землею"
+            description: ["<gray>+15% здобичі з руд і Квапливість II під землею"]
       builder:
         display: "<white>Будівничий</white>"
-        description:
-          - "<gray>Будівництво: дотягнутися далі, підійматися легше, зводити стіни швидше."
+        description: ["<gray>Будівництво: дотягнутися далі, підійматися легше, зводити стіни швидше."]
         nodes:
           long-arm:
             display: "<white>Довга рука</white>"
-            description:
-              - "<gray>+1 блок досяжності"
+            description: ["<gray>Ви дотягуєтеся на пів блока далі"]
           scaffold-legs:
             display: "<white>Риштувальні ноги</white>"
-            description:
-              - "<gray>Ступаєте на пів блока вгору без стрибка"
+            description: ["<gray>Ви сходите на повні блоки без стрибка"]
           masonry:
             display: "<white>Мурування</white>"
-            description:
-              - "<gray>20% дощок, каменю й скла, що ви ставите на власній землі, не витрачаються"
+            description: ["<gray>На власній землі 10% поставлених дощок, каменю й скла не витрачаються"]
           steeplejack:
             display: "<white>Верхолаз</white>"
-            description:
-              - "<gray>На власній землі падіння не завдає шкоди"
-          quarryman:
-            display: "<white>Догляд за знаряддям</white>"
-            description:
-              - "<gray>Інструменти з шансом 30% не зношуються"
+            description: ["<gray>Жодної шкоди від падіння на власній землі"]
           deft-hands:
             display: "<white>Вправні руки</white>"
-            description:
-              - "<gray>Усе, що ви ламаєте, одразу потрапляє в інвентар"
-          public-works:
-            display: "<white>Громадські роботи</white>"
-            description:
-              - "<gray>Ще +4 чанки"
+            description: ["<gray>Зламані блоки одразу потрапляють до інвентаря"]
           master-builder:
             display: "<white>Майстер-будівничий</white>"
-            description:
-              - "<gray>Ще +2 блоки досяжності й квапливість II на власній землі"
+            description: ["<gray>Ви дотягуєтеся ще на 1,5 блока далі, а країна має +4 чанки"]
       harvester:
         display: "<green>Збирач</green>"
-        description:
-          - "<gray>Поля, ліси й сіті: їжа й деревина, на яких тримається епоха."
+        description: ["<gray>Поля, ліси й сіті: їжа й деревина, на яких тримається епоха."]
         nodes:
           good-soil:
             display: "<green>Добрий ґрунт</green>"
-            description:
-              - "<gray>+25% урожаю"
+            description: ["<gray>+15% врожаю"]
           timber:
             display: "<green>Деревина</green>"
-            description:
-              - "<gray>Зрубане дерево падає цілим, до 40 колод; крадькома — лише одна"
-          full-nets:
-            display: "<green>Різники</green>"
-            description:
-              - "<gray>Тварини, яких ви забиваєте, з шансом 40% дають удвічі більше"
-          granaries:
-            display: "<green>Скотарі</green>"
-            description:
-              - "<gray>Тварини, яких ви розводите, з шансом 35% дають двійню"
+            description: ["<gray>Сокира валить усе дерево, до 24 колод"]
           woodsman:
             display: "<green>Сівач</green>"
-            description:
-              - "<gray>Стиглі посіви, які ви збираєте, одразу засіваються знову"
-          haymaker:
-            display: "<green>Польовий пайок</green>"
-            description:
-              - "<gray>Праця в дикій місцевості забирає вдвічі менше ситості"
-          bumper-crop:
-            display: "<green>Щедрий урожай</green>"
-            description:
-              - "<gray>Ще +25% урожаю"
+            description: ["<gray>Стиглі рослини саджаються знову самі"]
+          full-nets:
+            display: "<green>Різники</green>"
+            description: ["<gray>Забита тварина у 25% випадків дає подвійну здобич"]
+          granaries:
+            display: "<green>Скотарі</green>"
+            description: ["<gray>Розведені тварини у 25% випадків мають двійню"]
           feast:
             display: "<green>Бенкет</green>"
-            description:
-              - "<gray>Бенкет: ситість і регенерація громадянам у радіусі 16 блоків на 30 секунд (раз на 15 хвилин)"
+            description: ["<gray>Бенкет: громадяни в радіусі 16 блоків ситі й мають Регенерацію I на 15 секунд (раз на 15 хвилин)"]
   trade:
     display: "<green>Шлях торгівлі</green>"
     description:
@@ -485,128 +358,84 @@ path:
     tiers:
       copper-age:
         display: "<gold>Основа</gold>"
-        description:
-          - "<gray>+4 чанки, +1 чанк за кожного громадянина"
+        description: ["<gray>+4 чанки для країни"]
       gold-age:
         display: "<yellow>Зростання</yellow>"
-        description:
-          - "<gray>Ресурсні вимоги епох на 10% дешевші"
+        description: ["<gray>Епохи коштують на 5% менше"]
       netherite-age:
         display: "<green>Вершина</green>"
-        description:
-          - "<gray>Караван: швидкість, квапливість і ситість для всіх громадян у мережі"
+        description: ["<gray>Караван: Швидкість I і Квапливість I усім громадянам у мережі на 5 хвилин (раз на 30 хвилин)"]
+    root:
+      trade-roads:
+        display: "<green>Торгові шляхи</green>"
+        description: ["<gray>Ви ходите на 5% швидше землею будь-якої країни"]
     branches:
       settler:
         display: "<green>Поселенець</green>"
-        description:
-          - "<gray>Земля: ширші кордони й люди, яким вдома в дикій природі."
+        description: ["<gray>Земля: ширші кордони й люди, яким вдома в дикій природі."]
         nodes:
           charter-lands:
             display: "<green>Дарчі землі</green>"
-            description:
-              - "<gray>Ще +4 чанки, ще +1 за кожного громадянина"
-          frontier-folk:
-            display: "<green>Люди прикордоння</green>"
-            description:
-              - "<gray>+2 серця в дикій місцевості"
+            description: ["<gray>+4 чанки для країни"]
           homesteads:
             display: "<green>Садиби</green>"
-            description:
-              - "<gray>Ще +6 чанків, ще +1 за кожного громадянина"
-          trailblazers:
-            display: "<green>Першопрохідці</green>"
-            description:
-              - "<gray>Звичайні монстри не чіпають вас у дикій місцевості, доки ви не нападете"
-          land-grant:
-            display: "<green>Земельна грамота</green>"
-            description:
-              - "<gray>Ще +4 чанки"
+            description: ["<gray>+5 чанків для країни"]
+          frontier-folk:
+            display: "<green>Люди прикордоння</green>"
+            description: ["<gray>+1 серце в дикій місцевості"]
           waystations:
             display: "<green>Під вартою</green>"
-            description:
-              - "<gray>На вашій землі монстри самі не з'являються"
-          surveyors:
-            display: "<green>Дорожній пайок</green>"
-            description:
-              - "<gray>Поза домом голод на 40% слабший"
+            description: ["<gray>На землі вашої країни монстри самі не з'являються"]
+          trailblazers:
+            display: "<green>Першопрохідці</green>"
+            description: ["<gray>Коли крадетеся в дикій місцевості, звичайні монстри (до 10 сердець) не нападають першими"]
           royal-charter:
             display: "<green>Королівська грамота</green>"
-            description:
-              - "<gray>Ще +12 чанків, ще +2 за кожного громадянина"
+            description: ["<gray>+8 чанків для країни й ще 1 за кожного громадянина"]
       merchant:
         display: "<yellow>Купець</yellow>"
-        description:
-          - "<gray>Селяни: кращі ціни й слава, що мандрує далі за вас."
+        description: ["<gray>Монета: нагороди, дешевші епохи й жодних втрат у дорозі."]
         nodes:
-          lucky-ledger:
-            display: "<yellow>Добрі умови</yellow>"
-            description:
-              - "<gray>15% ваших угод із селянами не витрачає їхній запас"
-          market-square:
-            display: "<yellow>Ринкова площа</yellow>"
-            description:
-              - "<gray>Герой села I на власній землі (знижки в селян)"
-          guild-dues:
-            display: "<yellow>Цехові внески</yellow>"
-            description:
-              - "<gray>Ресурсні вимоги епох на 10% дешевші"
-          known-name:
-            display: "<yellow>Відоме ім'я</yellow>"
-            description:
-              - "<gray>Герой села II всюди"
-          trade-roads:
-            display: "<yellow>Торгові шляхи</yellow>"
-            description:
-              - "<gray>На 10% швидші на будь-якій зайнятій землі"
           fair-prices:
             display: "<yellow>Винагороди</yellow>"
-            description:
-              - "<gray>Вбиті вами монстри з шансом 5% дають смарагд"
+            description: ["<gray>Вбитий монстр у 4% випадків лишає смарагд"]
           counting-house:
             display: "<yellow>Контора</yellow>"
-            description:
-              - "<gray>Після смерті у вас лишається половина рівнів"
+            description: ["<gray>Після смерті у вас лишається 30% рівнів"]
+          guild-dues:
+            display: "<yellow>Цехові внески</yellow>"
+            description: ["<gray>Епохи коштують на 5% менше"]
+          provisions:
+            display: "<yellow>Припаси</yellow>"
+            description: ["<gray>У дикій місцевості голод настає на 30% повільніше"]
+          bulk-goods:
+            display: "<yellow>Гуртовий товар</yellow>"
+            description: ["<gray>Вбитий монстр у 15% випадків дає подвійну здобич"]
           market-day:
             display: "<yellow>Ярмарок</yellow>"
-            description:
-              - "<gray>Ярмарок: Герой села III громадянам у радіусі 24 блоків на 10 хвилин (раз на 30 хвилин)"
+            description: ["<gray>Епохи коштують на 7% менше, а вбитий монстр лишає смарагд ще на 4% частіше"]
       navigator:
         display: "<aqua>Мореплавець</aqua>"
-        description:
-          - "<gray>Море: архіпелаг належить тому, хто перепливає його найшвидше."
+        description: ["<gray>Море: архіпелаг належить тому, хто перепливає його найшвидше."]
         nodes:
           strong-stroke:
             display: "<aqua>Сильний гребок</aqua>"
-            description:
-              - "<gray>Швидше плавання"
+            description: ["<gray>Ви пливете швидше"]
           pearl-diver:
             display: "<aqua>Перлолов</aqua>"
-            description:
-              - "<gray>Значно довше тримаєте подих під водою"
-          dolphin-friend:
-            display: "<aqua>Друг дельфінів</aqua>"
-            description:
-              - "<gray>Грація дельфіна у воді"
-          tidecaller:
-            display: "<aqua>Заклинач припливу</aqua>"
-            description:
-              - "<gray>Сила провідника у воді"
+            description: ["<gray>Ви значно довше затримуєте подих"]
           sea-eyes:
             display: "<aqua>Морські мисливці</aqua>"
-            description:
-              - "<gray>У воді вбиті вами монстри з шансом 30% дають удвічі більше здобичі"
+            description: ["<gray>У воді вбита істота у 20% випадків дає подвійну здобич"]
+          dolphin-friend:
+            display: "<aqua>Друг дельфінів</aqua>"
+            description: ["<gray>Грація дельфіна у воді"]
           weathered:
             display: "<aqua>Загартовані морем</aqua>"
-            description:
-              - "<gray>-25% отриманої шкоди у воді"
-          harbor-rights:
-            display: "<aqua>Портове право</aqua>"
-            description:
-              - "<gray>Ще +4 чанки"
+            description: ["<gray>-15% отриманої шкоди у воді"]
           fair-winds:
             display: "<aqua>Попутний вітер</aqua>"
-            description:
-              - "<gray>Попутний вітер: грація дельфіна й Швидкість II для всіх громадян у мережі на 5 хвилин (раз на 30 хвилин)"
+            description: ["<gray>Попутний вітер: Грація дельфіна й Швидкість I усім громадянам у мережі на 2 хвилини (раз на 30 хвилин)"]
   diplomacy:
     display: "<aqua>Шлях дипломатії</aqua>"
     description:
@@ -614,146 +443,99 @@ path:
     tiers:
       copper-age:
         display: "<gold>Основа</gold>"
-        description:
-          - "<gray>Громадяни отримують +1 рейтингу на день і +1 серце в мирний час"
+        description: ["<gray>У мирі: +1 серце, а рейтинг громадян росте ще на 1 за день"]
       gold-age:
         display: "<yellow>Зростання</yellow>"
-        description:
-          - "<gray>Договори дають подвійний рейтинг"
-          - "<gray>Герой села I на власній землі в мирний час"
+        description: ["<gray>Договори дають удвічі більше рейтингу"]
       netherite-age:
         display: "<aqua>Вершина</aqua>"
-        description:
-          - "<gray>Злагода: регенерація й опір для ваших громадян і громадян союзників у мирний час"
+        description: ["<gray>Злагода: Опір I на 2 хвилини й Регенерація I на 30 секунд громадянам і союзникам у мережі, лише в мирі (раз на 30 хвилин)"]
+    root:
+      good-name:
+        display: "<aqua>Добре ім'я</aqua>"
+        description: ["<gray>Громадяни втрачають на 15% менше рейтингу"]
     branches:
       envoy:
         display: "<aqua>Посол</aqua>"
-        description:
-          - "<gray>Союзи: кожен друг робить країну більшою."
+        description: ["<gray>Союзи: кожен друг робить країну більшою."]
         nodes:
           embassies:
             display: "<aqua>Посольства</aqua>"
-            description:
-              - "<gray>+2 чанки за кожен союз (до 3 союзів)"
-          open-door:
-            display: "<aqua>Відчинені двері</aqua>"
-            description:
-              - "<gray>Запрошення до союзу й пропозиції миру діють 10 хвилин"
+            description: ["<gray>+2 чанки за кожного союзника, щонайбільше за трьох"]
           hospitality:
             display: "<aqua>Гостинність</aqua>"
-            description:
-              - "<gray>Громадяни союзників на вашій землі отримують ваші мирні підсилення"
+            description: ["<gray>Союзники на вашій землі мають ваші мирні ефекти"]
+          open-door:
+            display: "<aqua>Відчинені двері</aqua>"
+            description: ["<gray>Ваші пропозиції чинні 10 хвилин, а договори дають на 25% більше рейтингу"]
           common-market:
             display: "<aqua>Спільний ринок</aqua>"
-            description:
-              - "<gray>Епохи на 3% дешевші за кожен союз (до 3 союзів)"
-          joint-ventures:
-            display: "<aqua>Спільні справи</aqua>"
-            description:
-              - "<gray>Ще +1 чанк за кожен союз (до 3 союзів)"
-          treaty-ports:
-            display: "<aqua>Договірні порти</aqua>"
-            description:
-              - "<gray>Договори дають на 50% більше рейтингу"
+            description: ["<gray>Епохи коштують на 2% менше за кожного союзника, щонайбільше за трьох"]
           peace-dividend:
             display: "<aqua>Мирний дивіденд</aqua>"
-            description:
-              - "<gray>+1 рейтингу на день у мирний час"
+            description: ["<gray>У мирі рейтинг громадян росте ще на 1 за день"]
           summit:
             display: "<aqua>Саміт</aqua>"
-            description:
-              - "<gray>Саміт: регенерація й Герой села для ваших громадян і громадян союзників на 5 хвилин (раз на 30 хвилин)"
+            description: ["<gray>Саміт: Швидкість I на 3 хвилини й Регенерація I на 30 секунд громадянам і союзникам у мережі (раз на 30 хвилин)"]
       neutral:
         display: "<white>Нейтрал</white>"
-        description:
-          - "<gray>Захист: країна, яку ніхто не застане зненацька."
+        description: ["<gray>Захист: країна, яку ніхто не застане зненацька."]
         nodes:
           watchful:
             display: "<white>Пильність</white>"
-            description:
-              - "<gray>Щити після набігів на вашу землю тривають на 50% довше"
+            description: ["<gray>Після рейду ваша земля закрита на 25% довше"]
           formal-notice:
             display: "<white>Офіційне попередження</white>"
-            description:
-              - "<gray>Оголошена вам війна починається через 12 годин"
-          neutral-flag:
-            display: "<white>Нейтральний прапор</white>"
-            description:
-              - "<gray>Грабувати вашу землю можуть лише країни, що з вами воюють"
-          long-notice:
-            display: "<white>Довге попередження</white>"
-            description:
-              - "<gray>Війни проти вас починаються через 24 години; набіг на вас коштує подвійного рейтингу"
+            description: ["<gray>Війна проти вас починається лише за 12 годин"]
           thick-walls:
             display: "<white>Товсті мури</white>"
-            description:
-              - "<gray>-25% шкоди від вибухів на власній землі"
-          iron-shutters:
-            display: "<white>Залізні віконниці</white>"
-            description:
-              - "<gray>Щити після набігу тримаються ще на 50% довше"
+            description: ["<gray>-20% шкоди від вибухів на власній землі"]
+          long-notice:
+            display: "<white>Довге попередження</white>"
+            description: ["<gray>Війна проти вас починається лише за 24 години"]
           deterrent:
             display: "<white>Стримування</white>"
-            description:
-              - "<gray>Набіг на вас коштує на 50% більше рейтингу"
-          sanctuary:
-            display: "<white>Святилище</white>"
-            description:
-              - "<gray>Святилище: закрити вашу землю на 2 години навіть із громадянами в мережі, у мирний час (раз на 3 дні)"
+            description: ["<gray>Хто рейдить вашу землю, втрачає на 50% більше рейтингу"]
+          neutral-flag:
+            display: "<white>Нейтральний прапор</white>"
+            description: ["<gray>Рейдити вашу землю можуть лише країни, що воюють із вами"]
       herald:
         display: "<gold>Глашатай</gold>"
-        description:
-          - "<gray>Репутація: добре ім'я, яке важко втратити."
+        description: ["<gray>Репутація: добре ім'я, яке важко втратити."]
         nodes:
-          good-name:
-            display: "<gold>Добре ім'я</gold>"
-            description:
-              - "<gray>Громадяни втрачають на 25% менше рейтингу"
           watchmen:
             display: "<gold>Вартові</gold>"
-            description:
-              - "<gray>Сповіщення про вторгнення на вашу землю називають порушника"
+            description: ["<gray>Тривога на вашій землі називає порушника"]
           benefit-of-the-doubt:
             display: "<gold>Презумпція довіри</gold>"
-            description:
-              - "<gray>Рейтинг громадян ніколи не падає нижче рівня «Підозрілий» (20)"
-          renown:
-            display: "<gold>Слава</gold>"
-            description:
-              - "<gray>Ваш рівень рейтингу рахується на один вищим для пільгового часу й щитів"
+            description: ["<gray>Рейтинг громадян не падає нижче 20"]
           town-crier:
             display: "<gold>Глашатай</gold>"
-            description:
-              - "<gray>+1 рейтингу на день"
-          fair-hearing:
-            display: "<gold>Освітлені шляхи</gold>"
-            description:
-              - "<gray>На вашій землі монстри самі не з'являються"
+            description: ["<gray>Рейтинг громадян росте ще на 1 за день"]
+          renown:
+            display: "<gold>Слава</gold>"
+            description: ["<gray>Ваш рівень рейтингу рахується на один вищим для пільгового часу й щитів від рейдів"]
           esteem:
             display: "<gold>Під наглядом</gold>"
-            description:
-              - "<gray>Чужинці на вашій землі світяться; союзники й довірені — ні"
+            description: ["<gray>Чужинці на вашій землі світяться"]
           amnesty:
             display: "<gold>Амністія</gold>"
-            description:
-              - "<gray>Амністія: повернути 15 рейтингу одному громадянину, названому в /path use amnesty (раз на 7 днів)"
+            description: ["<gray>Амністія: повертає 10 рейтингу громадянину, названому в /path use amnesty (раз на 7 днів)"]
 
 # --- Назви здібностей з paths.yml (за id) ---
 ability:
   charge: "<#e87070>Натиск</#e87070>"
   hold-the-line: "<gold>Тримати стрій</gold>"
-  rally: "<red>Згуртування</red>"
   hunt: "<yellow>Полювання</yellow>"
   warcry: "<#e87070>Бойовий клич</#e87070>"
   ambush: "<#e87070>Засідка</#e87070>"
   riptide-run: "<dark_aqua>Втеча з відпливом</dark_aqua>"
+  ghost: "<#b78cff>Привид</#b78cff>"
   veil: "<#b78cff>Завіса</#b78cff>"
   feast: "<green>Бенкет</green>"
   foundry: "<gold>Ливарня</gold>"
-  market-day: "<yellow>Ярмарок</yellow>"
   fair-winds: "<aqua>Попутний вітер</aqua>"
   caravan: "<green>Караван</green>"
   summit: "<aqua>Саміт</aqua>"
-  sanctuary: "<white>Святилище</white>"
   amnesty: "<gold>Амністія</gold>"
   concord: "<aqua>Злагода</aqua>"

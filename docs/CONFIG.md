@@ -499,7 +499,7 @@ debt is paid from whatever the loser puts into its vault. Unpaid in time, it cos
 | `battle.notice-hours`, `max-ahead-days` | `24`, `7` | How far ahead a battle is arranged. Staff aren't bound by it, nor by the hours, cooldown, grace or debt. |
 | `battle.counter.hours`, `within-hours` | `12`, `48` | How soon the defenders' leader must answer with another time, and how far from the first time it may be. It keeps the same rules as the first. |
 | `battle.hours.from`, `to`, `time-zone` | `18:00`, `23:00`, `Europe/Kyiv` | When a battle may start. |
-| `battle.cooldown-hours` | `24` | How long an attacked country is left alone: from the end of one battle to the start of the next one against it. The Path of War halves this and `notice-hours` for the attacker (`battle-terms` in paths.yml). |
+| `battle.cooldown-hours` | `24` | How long an attacked country is left alone: from the end of one battle to the start of the next one against it. From the Golden Age the Path of War halves this and `notice-hours` for the attacker (`battle-terms` in paths.yml). |
 | `battle.reminder-minutes` | `[60, 10, 1]` | Reminders before the start. |
 | `battle.lives` | `3` | Lives per player. |
 | `battle.show-up-minutes`, `empty-seconds`, `max-minutes` | `15`, `120`, `180` | A side that never came, a side that left, and the time limit, which is a draw. |

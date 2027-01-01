@@ -39,6 +39,11 @@ public final class BuffFactory {
             case "drops" -> drops(section, scope);
             case "claim-limit" -> new ClaimBuff(section.getInt("flat", 0), section.getInt("per-member", 0));
             case "era-cost" -> new EraCostBuff(section.getDouble("multiplier", 1.0));
+            case "nomad" -> new NomadBuff(section.getString("buildings-from", ""),
+                    Math.max(0, section.getDouble("move-cooldown-hours", 72)));
+            case "plunder" -> new PlunderBuff(Math.max(0, section.getDouble("per-raid", 0)),
+                    Math.max(0, section.getDouble("per-battle", 0)), Math.clamp(section.getDouble("max", 0), 0, 0.9),
+                    Math.max(0, section.getDouble("target-cooldown-hours", 72)));
             case "temper" -> new TemperBuff(Math.max(0, section.getDouble("degrees", 0)), scope);
             case "growth" -> new GrowthBuff(Math.max(0, Math.min(1, section.getDouble("kindred-chance", 0))));
             case "ability" -> ability(section, scope);

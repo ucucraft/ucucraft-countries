@@ -79,6 +79,10 @@ public final class EraSub implements SubCommand {
             services.eraMessages.sendRaw(player, "era-req-none");
             return;
         }
+        if (services.paths.registry().plunder(country) != null && country.getPlunder() > 0) {
+            services.eraMessages.sendRaw(player, "era-plunder",
+                    "percent", com.ucucraft.countries.path.PathManager.percent(country.getPlunder()));
+        }
         for (Requirement requirement : next.getRequirements()) {
             String text = requirement.describe(services.eraMessages, country);
             services.eraMessages.sendRaw(player,

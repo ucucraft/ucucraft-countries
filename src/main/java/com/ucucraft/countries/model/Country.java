@@ -25,7 +25,6 @@ public final class Country {
     private final Map<String, Long> abilityCooldowns = new LinkedHashMap<>();
     private final Set<String> pathNodes = new LinkedHashSet<>();
     private final Map<UUID, String> allyAccess = new LinkedHashMap<>();
-    private final Map<String, String> legacyPathPicks = new LinkedHashMap<>();
     private final Map<Integer, ItemStack> relics = new java.util.TreeMap<>();
     private final Map<Integer, Long> relicEmptied = new java.util.TreeMap<>();
     private final Map<UUID, Long> pendingWars = new LinkedHashMap<>();
@@ -35,7 +34,12 @@ public final class Country {
     private final Map<String, BuildingReview> buildingReviews = new LinkedHashMap<>();
     private int pathRespecFreeUsed = -1;
     private long pathRespecAt;
+    private int pathRevision;
+    private boolean freePathChoice;
     private int borderStones;
+    private double plunder;
+    private long movedAt;
+    private final Map<UUID, Long> plundered = new LinkedHashMap<>();
     private final Map<UUID, String> ranks = new LinkedHashMap<>();
     private ItemStack flag;
     private int eraIndex;
@@ -244,9 +248,22 @@ public final class Country {
         return pathNodes;
     }
 
-    /** Picks saved before the tree (milestone era id to branch id), waiting to be turned into nodes. */
-    public Map<String, String> getLegacyPathPicks() {
-        return legacyPathPicks;
+    /** The paths.yml revision the country's picks belong to. */
+    public int getPathRevision() {
+        return pathRevision;
+    }
+
+    public void setPathRevision(int pathRevision) {
+        this.pathRevision = pathRevision;
+    }
+
+    /** One free change of path is waiting, given when the trees were reworked. */
+    public boolean isFreePathChoice() {
+        return freePathChoice;
+    }
+
+    public void setFreePathChoice(boolean freePathChoice) {
+        this.freePathChoice = freePathChoice;
     }
 
     /** Era index of the milestone whose free respec was spent; -1 when none was. */
@@ -259,6 +276,29 @@ public final class Country {
     }
 
     /** Border stones set for good; each raises the chunk limit. */
+    /** Share raids and battles have taken off the next era. */
+    public double getPlunder() {
+        return plunder;
+    }
+
+    public void setPlunder(double plunder) {
+        this.plunder = Math.max(0, plunder);
+    }
+
+    /** Countries robbed lately, to the time robbing them counts again. */
+    public Map<UUID, Long> getPlundered() {
+        return plundered;
+    }
+
+    /** When the homeland was last moved; 0 for never. */
+    public long getMovedAt() {
+        return movedAt;
+    }
+
+    public void setMovedAt(long movedAt) {
+        this.movedAt = movedAt;
+    }
+
     public int getBorderStones() {
         return borderStones;
     }

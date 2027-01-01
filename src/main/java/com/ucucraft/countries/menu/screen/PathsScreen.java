@@ -42,7 +42,8 @@ public final class PathsScreen extends Screen {
                     kit.muted(c.t("ui-paths-unchosen-sub")));
         } else {
             summary.add(Label.of(paths.own().name()).color(kit.c("title")).id("own"),
-                    paths.nextTier() != null
+                    paths.freeChange() ? Label.of(c.t("ui-paths-free")).color(kit.c("accent")).id("next")
+                            : paths.nextTier() != null
                             ? kit.muted(c.t("ui-paths-next", "tier", FontMetrics.plain(paths.nextTier()),
                             "era", FontMetrics.plain(paths.nextTierEra()))).id("next")
                             : kit.muted(c.t("ui-paths-complete")).id("next"));
@@ -55,7 +56,7 @@ public final class PathsScreen extends Screen {
                             Paragraph.of(first).color(kit.c("text-muted")).maxLines(2).id("pitch"))
                     .id("p-" + path.id()).padding(4).gap(2).background(kit.c("surface")).hover(kit.c("surface-hover"))
                     .hoverAccent(kit.c("accent")).tooltip(c.t(path.mine() ? "ui-paths-yours" : "ui-paths-open"))
-                    .onClick(() -> ui.push(new PathScreen(c, path.id()))));
+                    .onClick(() -> ui.push(new PathTreeScreen(c, path.id()))));
         }
         Box abilities = Box.row().gap(4).id("abilities").height(16);
         for (Ability ability : paths.abilities().subList(0, Math.min(4, paths.abilities().size()))) {

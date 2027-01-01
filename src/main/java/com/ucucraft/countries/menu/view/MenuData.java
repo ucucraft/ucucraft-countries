@@ -204,32 +204,40 @@ public interface MenuData {
     record PathTier(Component name, Component era, boolean unlocked, List<Component> lines) {
     }
 
-    /** lockedKey names the lang key explaining why choosing is not possible; null when it is. */
-    record PathDetail(PathCard card, List<PathTier> tiers, String lockedKey, boolean changeable) {
-    }
-
-    /** How a branch node stands for the viewer's country. */
-    enum NodeState { TAKEN, OPEN, NO_POINTS, NEEDS_PARENT, LOCKED }
+    /** How a node stands for the viewer's country; BROWSE on a path the country doesn't walk. */
+    enum NodeState { TAKEN, OPEN, NO_POINTS, NEEDS_PARENT, EXCLUDED, LOCKED, BROWSE }
 
     /**
-     * One node of a branch tree.
+     * One node of a path's tree.
      *
      * @param id      node id used by /path pick
-     * @param column  index of its era among the tree's rows (milestones)
-     * @param parents indexes, in the branch's node list, of the nodes it needs (any one)
-     * @param needs   names of those nodes joined with "or"; null for a root
+     * @param column  index of its era among the tree's columns (milestones)
+     * @param parents indexes, in the branch's node list, of the nodes it needs (any one); ROOT for the path's root
      * @param icon    icon key, such as "minecraft:iron_sword"
      */
     record PathNode(String id, int column, Component name, List<Component> lines, List<Integer> parents,
-                    Component needs, NodeState state, String icon) {
+                    NodeState state, String icon) {
+
+        public static final int ROOT = -1;
     }
 
     record PathBranchRow(String id, Component name, int picks, List<PathNode> nodes) {
     }
 
     /**
-     * The viewer's country's branch tree.
+     * One path's tree, as the viewer's country sees it.
      *
+     * @param root      the node everything grows from, or null when every branch has its own
+     * @param tiers     the era perks every country on the path gets
+     * @param reached   index of the last column whose era the country has reached; -1 for none
+     * @param own       points and respec when the country walks this path, otherwise null
+     * @param choice    what choosing this path takes; null when the country walks it already
+     */
+    record PathTree(PathCard card, List<Component> milestones, PathNode root, List<PathBranchRow> branches,
+                    List<PathTier> tiers, int reached, OwnTree own, PathChoice choice) {
+    }
+
+    /**
      * @param title       the branch title the country holds, or null
      * @param titlePicks  nodes in one branch that earn its title
      * @param pointsLeft  path points not spent yet
@@ -238,12 +246,19 @@ public interface MenuData {
      * @param respecFree  the next respec is free
      * @param respecCost  what a paid respec costs, as text
      * @param respecItems the same cost as items
-     * @param respecWait  seconds until a paid respec is possible
-     * @param respecBlockedKey lang key explaining why no respec is possible now (war, nothing picked); null when it is
+     * @param respecWait  seconds until the next paid respec
+     * @param respecBlockedKey lang key explaining why nobody can respec now; null when they can
      */
-    record PathTree(Component path, List<Component> milestones, List<PathBranchRow> branches, Component title,
-                    int titlePicks, int pointsLeft, int points, String lockedKey, boolean respecFree,
-                    String respecCost, List<ItemAmount> respecItems, long respecWait, String respecBlockedKey) {
+    record OwnTree(Component title, int titlePicks, int pointsLeft, int points, String lockedKey, boolean respecFree,
+                   String respecCost, List<ItemAmount> respecItems, long respecWait, String respecBlockedKey) {
+    }
+
+    /**
+     * @param lockedKey lang key explaining why choosing is not possible; null when it is
+     * @param switching the country leaves another path for it
+     * @param repeatable it can be changed again freely afterwards
+     */
+    record PathChoice(String lockedKey, boolean switching, boolean repeatable) {
     }
 
     record Ability(String id, Component name, long cooldownSeconds) {
@@ -299,7 +314,8 @@ public interface MenuData {
     record Dye(String id, int argb) {
     }
 
-    record Paths(PathCard own, Component nextTier, Component nextTierEra, List<PathCard> all, List<Ability> abilities) {
+    record Paths(PathCard own, Component nextTier, Component nextTierEra, List<PathCard> all, List<Ability> abilities,
+                 boolean freeChange) {
     }
 
     Me me(UUID viewer);
@@ -346,10 +362,8 @@ public interface MenuData {
     /** Null when the viewer has no country or paths are off. */
     Paths paths(UUID viewer);
 
-    PathDetail path(UUID viewer, String id);
-
-    /** The viewer's country's branch tree; null without a country, a path, or branches. */
-    PathTree tree(UUID viewer);
+    /** The tree of that path, whether or not the viewer has a country; null for an unknown path or with paths off. */
+    PathTree tree(UUID viewer, String path);
 
     /** A page (from 1) of the viewer's country's vault; null without a country. */
     Treasury treasury(UUID viewer, int page);

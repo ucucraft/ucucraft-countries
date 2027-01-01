@@ -149,6 +149,7 @@ public final class EraManager {
         cost.values().removeIf(n -> n <= 0);
         paid.accept(country, cost);
         country.setEraIndex(next.getIndex());
+        country.setPlunder(0);
         country.setActiveEraMinutes(0);
         country.setEraSince(System.currentTimeMillis());
         registry.saveVaults();
