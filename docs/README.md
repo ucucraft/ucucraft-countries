@@ -188,10 +188,10 @@ winner. Leaders arrange them with `/ticket battle` (UcucraftTickets). See [CONFI
 The leader picks one path for the country (`/path choose <path>`) after looking through any of their
 trees in the menu; changing it later takes a Path Charter. Every country on a path gets its three **era
 perks** (Copper, Golden and Netherite by default). The path's **tree** starts at one root in the Copper Age
-and forks into three branches; each has a first node (Iron), two routes (Golden, Diamond) and a Netherite
-capstone, and a country holds only one capstone. The country earns a **path point** at every era from
-Copper to Netherite, ten in all, and the leader spends one per node with `/path pick <node>` or on the tree
-in the menu. Ten points fill the root and one branch and leave three for another. Five nodes in one branch
+and forks into three branches of different shapes, 12 to 14 nodes in all: some run to a Netherite capstone,
+some end early. A country holds only one of the path's two capstones. It earns a **path point** at seven eras
+(Copper, Iron, Golden, Gunpowder, Diamond, Relic, Netherite), and the leader spends one per node with
+`/path pick <node>` or on the tree in the menu, which buys about half of it. Three nodes in one branch
 earn its title. `/path respec` clears every node: free once after each tree column the country reaches,
 otherwise 8 diamonds and a 24-hour wait, and never during a war.
 

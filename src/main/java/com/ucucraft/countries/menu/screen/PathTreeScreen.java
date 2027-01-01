@@ -27,7 +27,7 @@ import net.kyori.adventure.text.format.TextColor;
 
 /**
  * One path's whole tree, for a country that walks it and for anyone still looking: a column per era,
- * the root on the left, and three branches forking off it, drawn like the class trees in Skills. The
+ * the root on the left, and the branches forking off it, each as tall as the ways it splits, drawn like the class trees in Skills. The
  * strip below it tells what the clicked node gives, and the row at the bottom holds the three era perks
  * every country on the path gets. The leader picks nodes here, or chooses the path itself.
  */
@@ -43,6 +43,8 @@ public final class PathTreeScreen extends Screen {
     /** Room one lane of a branch takes at least and at most. */
     static final float LANE_MIN = 13.5f;
     static final float LANE_MAX = 24;
+    /** Room for a branch's name over its first node. */
+    static final float NAME_H = 7;
     /** What selectedBranch holds while the root or an era perk is the one shown. */
     private static final int ROOT = -1;
     private static final int PERK = -2;
@@ -124,19 +126,92 @@ public final class PathTreeScreen extends Screen {
         };
     }
 
+    /** How many branches fit at once: all of them when their own heights add up, else as many of the tallest as do. */
     private static int visible(MenuData.PathTree tree, float canvasH) {
-        return Math.clamp((int) ((canvasH - ERAS_H) / (lanes(tree) * LANE_MIN)), 1, tree.branches().size());
+        float all = 0;
+        float tallest = 0;
+        for (PathBranchRow branch : tree.branches()) {
+            all += bandMin(branch);
+            tallest = Math.max(tallest, bandMin(branch));
+        }
+        float room = canvasH - ERAS_H;
+        return all <= room ? tree.branches().size() : Math.clamp((int) (room / tallest), 1, tree.branches().size());
     }
 
-    /** Most nodes any branch has side by side in one era. */
-    private static int lanes(MenuData.PathTree tree) {
-        int most = 1;
-        for (PathBranchRow branch : tree.branches()) {
-            for (PathNode node : branch.nodes()) {
-                most = Math.max(most, inColumn(branch, node.column()).size());
+    /** The least height of a branch: a lane for each way it ends, and its name over a branch with only one. */
+    private static float bandMin(PathBranchRow branch) {
+        return Math.max(PILL_H + NAME_H + 1, lanes(branch) * LANE_MIN);
+    }
+
+    /** Ways the branch ends: nodes nothing else grows from. */
+    private static int lanes(PathBranchRow branch) {
+        int ends = 0;
+        for (int i = 0; i < branch.nodes().size(); i++) {
+            ends += children(branch, i).isEmpty() ? 1 : 0;
+        }
+        return Math.max(1, ends);
+    }
+
+    /** Nodes drawn as growing from this one: those that name it first among their parents. */
+    private static List<Integer> children(PathBranchRow branch, int index) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < branch.nodes().size(); i++) {
+            List<Integer> parents = branch.nodes().get(i).parents();
+            if ((parents.isEmpty() ? PathNode.ROOT : parents.getFirst()) == index && i != index) {
+                out.add(i);
             }
         }
-        return most;
+        return out;
+    }
+
+    /** Each node's lane: the ends take one each from the top, and a node sits in the middle of what grows from it. */
+    private static float[] laneOf(PathBranchRow branch) {
+        float[] lane = new float[branch.nodes().size()];
+        int[] next = {0};
+        for (int start : children(branch, PathNode.ROOT)) {
+            place(branch, start, lane, next, 0);
+        }
+        return lane;
+    }
+
+    private static float place(PathBranchRow branch, int index, float[] lane, int[] next, int depth) {
+        List<Integer> children = depth > branch.nodes().size() ? List.of() : children(branch, index);
+        if (children.isEmpty()) {
+            return lane[index] = next[0]++;
+        }
+        float first = 0;
+        float last = 0;
+        for (int i = 0; i < children.size(); i++) {
+            last = place(branch, children.get(i), lane, next, depth + 1);
+            first = i == 0 ? last : first;
+        }
+        return lane[index] = (first + last) / 2;
+    }
+
+    /** Where each node of the branches in view stands, from the top of the canvas; bands are as tall as their branch needs. */
+    private static List<float[]> heights(List<PathBranchRow> shown, float room) {
+        float need = 0;
+        int lanes = 0;
+        for (PathBranchRow branch : shown) {
+            need += bandMin(branch);
+            lanes += lanes(branch);
+        }
+        float spare = Math.max(0, room - need) / lanes;
+        List<float[]> out = new ArrayList<>();
+        float top = ERAS_H;
+        for (PathBranchRow branch : shown) {
+            int count = lanes(branch);
+            float band = Math.max(bandMin(branch), Math.min(bandMin(branch) + spare * count, count * LANE_MAX));
+            float name = count == 1 ? NAME_H : 0;
+            float lane = (band - name) / count;
+            float[] y = laneOf(branch);
+            for (int i = 0; i < y.length; i++) {
+                y[i] = Math.round(top + name + y[i] * lane + (lane - PILL_H) / 2);
+            }
+            out.add(y);
+            top += band;
+        }
+        return out;
     }
 
     // ---- the tree ----
@@ -145,7 +220,6 @@ public final class PathTreeScreen extends Screen {
     private Box canvas(Kit kit, MenuData.PathTree tree, int first, int visible, float w, float h) {
         int columns = Math.max(1, tree.milestones().size());
         float step = columns == 1 ? 0 : (w - PILL_W) / (columns - 1);
-        float bandH = Math.min((h - ERAS_H) / visible, lanes(tree) * LANE_MAX);
         // START on both axes: each wrapper keeps its own size, so its padding is a plain offset.
         Box layer = Box.stack().id("canvas").size(w, h).main(Box.Align.START).cross(Box.Align.START);
         for (int m = 0; m < tree.milestones().size(); m++) {
@@ -154,12 +228,13 @@ public final class PathTreeScreen extends Screen {
                     .width(PILL_W).id("era" + m)));
         }
         int last = Math.min(tree.branches().size(), first + visible);
-        float rootY = Math.round(ERAS_H + visible * bandH / 2 - PILL_H / 2);
+        List<float[]> ys = heights(tree.branches().subList(first, last), h - ERAS_H);
+        // The root stands level with the middle of the branches' first nodes.
+        float rootY = Math.round((ys.getFirst()[0] + ys.getLast()[0]) / 2);
         // Links on the way not taken go under the lit ones, so a taken path reads as one line.
         for (boolean lit : new boolean[] {false, true}) {
             for (int b = first; b < last; b++) {
-                links(layer, kit, tree, tree.branches().get(b), step, ERAS_H + (b - first) * bandH, bandH, rootY,
-                        lit ? 1 + b - first : 0);
+                links(layer, kit, tree, tree.branches().get(b), step, ys.get(b - first), rootY, lit ? 1 + b - first : 0);
             }
         }
         if (tree.root() != null) {
@@ -168,18 +243,17 @@ public final class PathTreeScreen extends Screen {
         }
         for (int b = first; b < last; b++) {
             PathBranchRow branch = tree.branches().get(b);
-            float top = ERAS_H + (b - first) * bandH;
             int color = color(branch.name(), kit.c("success"));
             for (int i = 0; i < branch.nodes().size(); i++) {
                 PathNode node = branch.nodes().get(i);
-                float y = y(branch, i, top, bandH);
+                float y = ys.get(b - first)[i];
                 layer.add(at(node.column() * step, y, pill(kit, node, b, i, color)));
                 if (i == 0) {
                     // The first node stands alone in its column, which leaves room for the branch's name over it.
                     Component name = branch.picks() > 0
                             ? c.t("ui-tree-branch", "branch", FontMetrics.plain(branch.name()), "count", String.valueOf(branch.picks()))
                             : Component.text(FontMetrics.plain(branch.name()));
-                    layer.add(at(node.column() * step, y - 7, Label.of(name).color(color).scale(0.7f).minScale(0.86f)
+                    layer.add(at(node.column() * step, y - NAME_H, Label.of(name).color(color).scale(0.7f).minScale(0.86f)
                             .width(PILL_W).id("b-" + branch.id())));
                 }
             }
@@ -187,8 +261,8 @@ public final class PathTreeScreen extends Screen {
         return layer;
     }
 
-    private static void links(Box layer, Kit kit, MenuData.PathTree tree, PathBranchRow branch, float step, float top,
-                              float bandH, float rootY, int layerUp) {
+    private static void links(Box layer, Kit kit, MenuData.PathTree tree, PathBranchRow branch, float step, float[] ys,
+                              float rootY, int layerUp) {
         int color = color(branch.name(), kit.c("success"));
         for (int i = 0; i < branch.nodes().size(); i++) {
             PathNode node = branch.nodes().get(i);
@@ -200,9 +274,9 @@ public final class PathTreeScreen extends Screen {
                 }
                 int argb = on ? color : kit.c("text-dim");
                 float x1 = parent.column() * step + PILL_W;
-                float y1 = (p == PathNode.ROOT ? rootY : y(branch, p, top, bandH)) + PILL_H / 2;
+                float y1 = (p == PathNode.ROOT ? rootY : ys[p]) + PILL_H / 2;
                 float x2 = node.column() * step;
-                float y2 = y(branch, i, top, bandH) + PILL_H / 2;
+                float y2 = ys[i] + PILL_H / 2;
                 float mid = x1 + Math.min(6, (x2 - x1) / 2);
                 line(layer, x1, y1 - 1, mid - x1 + 1, 2, argb, layerUp);
                 if (y1 != y2) {
@@ -250,22 +324,6 @@ public final class PathTreeScreen extends Screen {
             mixed = Argb.mix(kit.c("surface"), color, share);
         }
         return mixed;
-    }
-
-    private static float y(PathBranchRow branch, int index, float top, float bandH) {
-        List<Integer> here = inColumn(branch, branch.nodes().get(index).column());
-        float lane = bandH / here.size();
-        return Math.round(top + here.indexOf(index) * lane + (lane - PILL_H) / 2);
-    }
-
-    private static List<Integer> inColumn(PathBranchRow branch, int column) {
-        List<Integer> out = new ArrayList<>();
-        for (int i = 0; i < branch.nodes().size(); i++) {
-            if (branch.nodes().get(i).column() == column) {
-                out.add(i);
-            }
-        }
-        return out;
     }
 
     /** First colour set in the component, or the fallback. */
@@ -444,7 +502,10 @@ public final class PathTreeScreen extends Screen {
         }
         for (int m = 0; m < tree.milestones().size(); m++) {
             for (int b = 0; b < tree.branches().size(); b++) {
-                for (int index : inColumn(tree.branches().get(b), m)) {
+                for (int index = 0; index < tree.branches().get(b).nodes().size(); index++) {
+                    if (tree.branches().get(b).nodes().get(index).column() != m) {
+                        continue;
+                    }
                     NodeState state = tree.branches().get(b).nodes().get(index).state();
                     if (state == NodeState.OPEN || state == NodeState.TAKEN) {
                         select(b, index);

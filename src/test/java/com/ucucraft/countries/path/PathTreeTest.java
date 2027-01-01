@@ -43,14 +43,14 @@ class PathTreeTest {
         return order;
     }
 
-    /** Copper to Netherite gives ten points; the root and one branch take seven, which leaves three for another. */
+    /** Seven points for 12 to 14 nodes: a country takes about half its tree. */
     @Test
-    void pointsCoverOneBranchAndAPart() {
-        List<String> order = eraOrder();
-        int from = order.indexOf(PATHS.getString("settings.points-from"));
-        assertTrue(from >= 0, "points-from is a real era");
-        assertEquals(10, order.indexOf("netherite-age") - from + 1);
-        assertEquals(5, PATHS.getInt("settings.title-picks"));
+    void pointsCoverAboutHalfATree() {
+        List<String> at = PATHS.getStringList("settings.points-at");
+        assertEquals(7, at.size());
+        assertTrue(eraOrder().containsAll(at), "points come at real eras");
+        assertTrue(at.containsAll(ROWS), "every column brings a point");
+        assertEquals(3, PATHS.getInt("settings.title-picks"));
     }
 
     /** War saves on eras by raiding: the gains add up to the cap, and never lower what is saved already. */
@@ -94,29 +94,41 @@ class PathTreeTest {
             assertEquals(3, branches.getKeys(false).size(), id);
             Set<String> pathNodes = new HashSet<>(Set.of(rootId));
             Set<String> capstones = new HashSet<>();
+            Set<String> shapes = new HashSet<>();
+            int ends = 0;
             for (String branch : branches.getKeys(false)) {
                 ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
                 String where = id + "/" + branch;
-                int[] perRow = new int[ROWS.size()];
+                assertEquals(nodes.getKeys(false), UK.getConfigurationSection("path." + id + ".branches." + branch + ".nodes").getKeys(false), where);
+                StringBuilder shape = new StringBuilder();
+                Set<String> parents = new HashSet<>();
+                int first = 0;
                 for (String node : nodes.getKeys(false)) {
                     String at = where + "/" + node;
                     assertTrue(pathNodes.add(node), "node id used twice in " + id + ": " + node);
                     int row = ROWS.indexOf(nodes.getString(node + ".era"));
                     assertTrue(row > 0, at + " sits at a tree column after the root");
-                    perRow[row]++;
                     List<String> requires = nodes.getStringList(node + ".requires");
-                    assertEquals(row == 4 ? 2 : 1, requires.size(), at + " parents");
-                    for (String parent : requires) {
-                        assertEquals(row - 1, parent.equals(rootId) ? 0 : ROWS.indexOf(nodes.getString(parent + ".era")),
-                                at + " requires a node in the column before: " + parent);
-                    }
+                    assertEquals(1, requires.size(), at + " grows from one node");
+                    String parent = requires.getFirst();
+                    assertTrue((parent.equals(rootId) ? 0 : ROWS.indexOf(nodes.getString(parent + ".era", ""))) < row
+                            && (parent.equals(rootId) || nodes.contains(parent)), at + " grows from an earlier node: " + parent);
+                    first += parent.equals(rootId) ? 1 : 0;
+                    parents.add(parent);
+                    shape.append(row).append(parent.equals(rootId) ? "r" : ROWS.indexOf(nodes.getString(parent + ".era"))).append(' ');
                     if (row == 4) {
                         capstones.add(node);
                     }
                     described(nodes.getConfigurationSection(node), "path." + id + ".branches." + branch + ".nodes." + node);
                 }
-                assertArrayEquals(new int[] {0, 1, 2, 2, 1}, perRow, where);
+                assertEquals(1, first, where + " starts with one node");
+                ends += (int) nodes.getKeys(false).stream().filter(n -> !parents.contains(n)).count();
+                shapes.add(shape.toString());
             }
+            assertEquals(3, shapes.size(), id + ": every branch has a shape of its own");
+            assertTrue(ends <= 5, id + " fits the menu: " + ends);
+            assertTrue(pathNodes.size() >= 11 && pathNodes.size() <= 14, id + " has " + pathNodes.size() + " nodes");
+            assertEquals(2, capstones.size(), id + " capstones");
             for (String branch : branches.getKeys(false)) {
                 ConfigurationSection nodes = branches.getConfigurationSection(branch + ".nodes");
                 for (String node : nodes.getKeys(false)) {

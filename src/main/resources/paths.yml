@@ -4,7 +4,7 @@
 #   tiers     three era perks that every country on it gets (the strip at the bottom of the menu)
 #   root      the one node its tree grows from
 #   branches  three specialisations that fork off the root
-# The country earns a path point at every era from settings.points-from on, and the leader spends one
+# The country earns a path point at each era in settings.points-at, and the leader spends one
 # per node with /path pick <node>. A node needs its era reached, a point to spend, one of the nodes in
 # its 'requires' list taken, and none of the nodes in its 'excludes' list. The node's buffs go to every
 # citizen, or to the country (chunks, era costs, diplomacy).
@@ -14,7 +14,7 @@
 #     <node-id>:
 #       era: <era-id>                 # the column of the tree; the node opens at this era
 #       requires: [<node-id>, ...]    # any one of these, from anywhere in the path; none for the root
-#       excludes: [<node-id>, ...]    # can't be held together (the three capstones shut each other out)
+#       excludes: [<node-id>, ...]    # can't be held together (the capstones shut each other out)
 #       icon: <item>                  # drawn on the node in the menu; left out, it follows the first effect
 #       display, description, effects
 #
@@ -66,11 +66,11 @@ settings:
   announce-choice: true
   # Tell every member when an ascension unlocks a new tier or pick.
   announce-unlock: true
-  # The first era that gives a path point; every era from it on gives one more
-  # (Copper to Netherite = 10 points for 19 nodes per path).
-  points-from: copper-age
+  # The eras that give a path point each: 7 in all for 12 to 14 nodes per path. Without this list every
+  # era from points-from on gives one.
+  points-at: [copper-age, iron-age, gold-age, gunpowder-age, diamond-age, relic-age, netherite-age]
   # Nodes taken in one branch that earn its title next to the country's name.
-  title-picks: 5
+  title-picks: 3
   # /path respec clears every branch pick: free once after each tree row the country reaches,
   # otherwise it costs these items and waits cooldown-hours. Never while at war.
   respec:
@@ -131,14 +131,6 @@ paths:
             description: ["<gray>+0.15 attack speed"]
             effects:
               - {type: attribute, attribute: ATTACK_SPEED, amount: 0.15, operation: add_number}
-          spearhead:
-            era: gold-age
-            requires: [tempo]
-            icon: iron_spear
-            display: "<red>Spearhead</red>"
-            description: ["<gray>+8% melee damage on enemy land"]
-            effects:
-              - {type: damage, direction: dealt, multiplier: 1.08, causes: [ENTITY_ATTACK, ENTITY_SWEEP_ATTACK], scope: enemy-claims}
           heavy-hand:
             era: gold-age
             requires: [tempo]
@@ -147,34 +139,34 @@ paths:
             description: ["<gray>Charged axe hits weaken the target for 3 seconds"]
             effects:
               - {type: perk, perk: hit-effect, potion: WEAKNESS, seconds: 3, scope: holding-axe}
-          bloodrush:
-            era: diamond-age
-            requires: [spearhead]
-            icon: redstone
-            display: "<red>Bloodrush</red>"
-            description: ["<gray>Strength I for 5 seconds after killing a monster"]
+          spearhead:
+            era: gold-age
+            requires: [tempo]
+            icon: iron_spear
+            display: "<red>Spearhead</red>"
+            description: ["<gray>+8% melee damage on enemy land"]
             effects:
-              - {type: on-kill, potion: STRENGTH, amplifier: 0, seconds: 5, victims: hostile}
-          cleave:
-            era: diamond-age
-            requires: [heavy-hand]
-            icon: diamond_axe
-            display: "<red>Cleave</red>"
-            description: ["<gray>+20% sweep damage with a sword"]
-            effects:
-              - {type: damage, direction: dealt, multiplier: 1.2, causes: [ENTITY_SWEEP_ATTACK], scope: holding-sword}
+              - {type: damage, direction: dealt, multiplier: 1.08, causes: [ENTITY_ATTACK, ENTITY_SWEEP_ATTACK], scope: enemy-claims}
           charge:
             era: netherite-age
-            requires: [bloodrush, cleave]
-            excludes: [hold-the-line, hunt]
+            requires: [spearhead]
+            excludes: [hold-the-line]
             icon: goat_horn
             display: "<red>Charge</red>"
             description: ["<gray>Charge: Speed I and Strength I for 10 seconds (each citizen, every 5 minutes)"]
             effects:
               - {type: ability, id: charge, display: "<#e87070>Charge</#e87070>", target: self, cooldown-seconds: 300, effects: [{potion: SPEED, amplifier: 0, seconds: 10}, {potion: STRENGTH, amplifier: 0, seconds: 10}]}
+          bloodrush:
+            era: diamond-age
+            requires: [tempo]
+            icon: redstone
+            display: "<red>Bloodrush</red>"
+            description: ["<gray>Strength I for 5 seconds after killing a monster"]
+            effects:
+              - {type: on-kill, potion: STRENGTH, amplifier: 0, seconds: 5, victims: hostile}
       bulwark:
         display: "<gold>Bulwark</gold>"
-        description: ["<gray>Defence: the wall the others stand behind."]
+        description: ["<gray>Defense: the wall the others stand behind."]
         nodes:
           hearth:
             era: iron-age
@@ -184,43 +176,28 @@ paths:
             description: ["<gray>+1 heart on your own land"]
             effects:
               - {type: attribute, attribute: MAX_HEALTH, amount: 2.0, operation: add_number, scope: own-claims}
-          shieldwall:
-            era: gold-age
-            requires: [hearth]
-            icon: shield
-            display: "<gold>Shieldwall</gold>"
-            description: ["<gray>-8% damage taken while holding a shield"]
-            effects:
-              - {type: damage, direction: taken, multiplier: 0.92, scope: holding-shield}
           stout:
             era: gold-age
             requires: [hearth]
             icon: iron_chestplate
             display: "<gold>Shield Bash</gold>"
-            description: ["<gray>Whoever hits your raised shield in melee is pushed back"]
+            description: ["<gray>Your raised shield pushes melee attackers back; an archer whose arrow it blocks is slowed and glows for 4 seconds"]
             effects:
               - {type: perk, perk: shield-bash, value: 0.8}
+              - {type: perk, perk: shield-mark, potion: GLOWING, seconds: 4}
+              - {type: perk, perk: shield-mark, potion: SLOWNESS, seconds: 4}
           field-dressing:
             era: diamond-age
-            requires: [shieldwall]
+            requires: [stout]
             icon: glistering_melon_slice
             display: "<gold>Last Stand</gold>"
             description: ["<gray>Last Stand: on your own land a killing blow leaves you on one heart (every 30 minutes)"]
             effects:
               - {type: perk, perk: last-stand, seconds: 1800, scope: own-claims}
-          siegecraft:
-            era: diamond-age
-            requires: [stout]
-            icon: target
-            display: "<gold>Marked Archer</gold>"
-            description: ["<gray>Blocking an arrow slows the archer and makes them glow for 4 seconds"]
-            effects:
-              - {type: perk, perk: shield-mark, potion: GLOWING, seconds: 4}
-              - {type: perk, perk: shield-mark, potion: SLOWNESS, seconds: 4}
           hold-the-line:
             era: netherite-age
-            requires: [field-dressing, siegecraft]
-            excludes: [charge, hunt]
+            requires: [field-dressing]
+            excludes: [charge]
             icon: obsidian
             display: "<gold>Hold the Line</gold>"
             description: ["<gray>Hold the Line: Resistance I to citizens within 12 blocks for 15 seconds (every 10 minutes)"]
@@ -228,7 +205,7 @@ paths:
               - {type: ability, id: hold-the-line, display: "<gold>Hold the Line</gold>", target: nearby, radius: 12, cooldown-seconds: 600, effects: [{potion: RESISTANCE, amplifier: 0, seconds: 15}]}
       skirmisher:
         display: "<yellow>Skirmisher</yellow>"
-        description: ["<gray>Range and pace: bows, crossbows and the officers who rally them."]
+        description: ["<gray>Range and pace: bows that waste no arrow and keep you moving."]
         nodes:
           fletching:
             era: iron-age
@@ -246,39 +223,6 @@ paths:
             description: ["<gray>An arrow that hits gives you Speed I for 3 seconds"]
             effects:
               - {type: perk, perk: arrow-rush, potion: SPEED, seconds: 3}
-          volley:
-            era: gold-age
-            requires: [fletching]
-            icon: arrow
-            display: "<yellow>Volley</yellow>"
-            description: ["<gray>Your arrows make the target glow for 5 seconds"]
-            effects:
-              - {type: perk, perk: arrow-effect, potion: GLOWING, seconds: 5}
-          fall-back:
-            era: diamond-age
-            requires: [light-feet]
-            icon: rabbit_foot
-            display: "<yellow>Fall Back</yellow>"
-            description: ["<gray>Speed I for 4 seconds after killing a monster"]
-            effects:
-              - {type: on-kill, potion: SPEED, amplifier: 0, seconds: 4, victims: hostile}
-          steady-aim:
-            era: diamond-age
-            requires: [volley]
-            icon: target
-            display: "<yellow>Steady Aim</yellow>"
-            description: ["<gray>+8% arrow damage while sneaking"]
-            effects:
-              - {type: damage, direction: dealt, multiplier: 1.08, causes: [PROJECTILE], scope: sneaking}
-          hunt:
-            era: netherite-age
-            requires: [fall-back, steady-aim]
-            excludes: [charge, hold-the-line]
-            icon: spectral_arrow
-            display: "<yellow>Hunt</yellow>"
-            description: ["<gray>Hunt: Speed I and Jump Boost for 15 seconds (each citizen, every 4 minutes)"]
-            effects:
-              - {type: ability, id: hunt, display: "<yellow>Hunt</yellow>", target: self, cooldown-seconds: 240, effects: [{potion: SPEED, amplifier: 0, seconds: 15}, {potion: JUMP_BOOST, amplifier: 0, seconds: 15}]}
   shadows:
     display: "<#b78cff>Path of Shadows</#b78cff>"
     description:
@@ -320,29 +264,14 @@ paths:
             description: ["<gray>The alert on foreign land comes 15 seconds later still"]
             effects:
               - {type: intrusion-stealth, delay-seconds: 15}
-          catfall:
-            era: gold-age
-            requires: [quiet-border]
-            icon: feather
-            display: "<#b78cff>Catfall</#b78cff>"
-            description: ["<gray>You fall 3 blocks further without harm"]
-            effects:
-              - {type: attribute, attribute: SAFE_FALL_DISTANCE, amount: 3.0, operation: add_number}
           spring-step:
             era: gold-age
             requires: [quiet-border]
             icon: slime_ball
             display: "<#b78cff>Unnoticed</#b78cff>"
-            description: ["<gray>While you sneak, ordinary monsters (up to 10 hearts) don't come after you"]
+            description: ["<gray>While you sneak, ordinary monsters (up to 10 hearts) don't come after you. Sculk doesn't hear you at all"]
             effects:
               - {type: perk, perk: mob-truce, value: 20, scope: sneaking}
-          long-silence:
-            era: diamond-age
-            requires: [catfall]
-            icon: sculk_sensor
-            display: "<#b78cff>Deaf Sculk</#b78cff>"
-            description: ["<gray>Sculk doesn't hear you"]
-            effects:
               - {type: perk, perk: sculk-silence}
           smoke-step:
             era: diamond-age
@@ -354,8 +283,8 @@ paths:
               - {type: potion, potion: SPEED, amplifier: 0, scope: [foreign-claims, sneaking]}
           ghost:
             era: netherite-age
-            requires: [long-silence, smoke-step]
-            excludes: [ambush, riptide-run]
+            requires: [smoke-step]
+            excludes: [ambush]
             icon: phantom_membrane
             display: "<#b78cff>Ghost</#b78cff>"
             description: ["<gray>Ghost: Invisibility for 15 seconds (each citizen, every 5 minutes)"]
@@ -381,6 +310,15 @@ paths:
             description: ["<gray>A charged hit on an unhurt target deals 15% more"]
             effects:
               - {type: perk, perk: opener, value: 0.15}
+          ambush:
+            era: netherite-age
+            requires: [backstab]
+            excludes: [ghost]
+            icon: cobweb
+            display: "<#e87070>Ambush</#e87070>"
+            description: ["<gray>Ambush: Strength I for 8 seconds (each citizen, every 3 minutes)"]
+            effects:
+              - {type: ability, id: ambush, display: "<#e87070>Ambush</#e87070>", target: self, cooldown-seconds: 180, effects: [{potion: STRENGTH, amplifier: 0, seconds: 8}]}
           quick-knife:
             era: gold-age
             requires: [night-blade]
@@ -389,31 +327,6 @@ paths:
             description: ["<gray>Charged hits while sneaking poison the target for 3 seconds"]
             effects:
               - {type: perk, perk: hit-effect, potion: POISON, seconds: 3, scope: sneaking}
-          slip-away:
-            era: diamond-age
-            requires: [backstab]
-            icon: ender_pearl
-            display: "<#e87070>Slip Away</#e87070>"
-            description: ["<gray>Speed I for 5 seconds after killing a monster"]
-            effects:
-              - {type: on-kill, potion: SPEED, amplifier: 0, seconds: 5, victims: hostile}
-          dirk:
-            era: diamond-age
-            requires: [quick-knife]
-            icon: diamond_sword
-            display: "<#e87070>Dirk</#e87070>"
-            description: ["<gray>At night a slain monster drops double 20% of the time"]
-            effects:
-              - {type: perk, perk: double-loot, chance: 0.2, scope: night}
-          ambush:
-            era: netherite-age
-            requires: [slip-away, dirk]
-            excludes: [ghost, riptide-run]
-            icon: cobweb
-            display: "<#e87070>Ambush</#e87070>"
-            description: ["<gray>Ambush: Strength I for 8 seconds (each citizen, every 3 minutes)"]
-            effects:
-              - {type: ability, id: ambush, display: "<#e87070>Ambush</#e87070>", target: self, cooldown-seconds: 180, effects: [{potion: STRENGTH, amplifier: 0, seconds: 8}]}
       smuggler:
         display: "<dark_aqua>Smuggler</dark_aqua>"
         description: ["<gray>The sea at night: coves, currents and cargo nobody declared."]
@@ -426,47 +339,32 @@ paths:
             description: ["<gray>You swim faster at night"]
             effects:
               - {type: attribute, attribute: WATER_MOVEMENT_EFFICIENCY, amount: 0.33, operation: add_number, scope: night}
-          deep-lungs:
-            era: gold-age
-            requires: [night-swim]
-            icon: bubble_coral
-            display: "<dark_aqua>Deep Lungs</dark_aqua>"
-            description: ["<gray>You hold your breath much longer"]
-            effects:
-              - {type: attribute, attribute: OXYGEN_BONUS, amount: 2.0, operation: add_number}
           dark-water:
             era: gold-age
             requires: [night-swim]
             icon: glow_ink_sac
             display: "<dark_aqua>Dark Water</dark_aqua>"
-            description: ["<gray>Night Vision in water"]
+            description: ["<gray>Night Vision in water, and you hold your breath much longer"]
             effects:
               - {type: potion, potion: NIGHT_VISION, amplifier: 0, scope: in-water}
-          current-rider:
-            era: diamond-age
-            requires: [deep-lungs]
-            icon: cod
-            display: "<dark_aqua>Current Rider</dark_aqua>"
-            description: ["<gray>Dolphin's Grace in water at night"]
-            effects:
-              - {type: potion, potion: DOLPHINS_GRACE, amplifier: 0, scope: [in-water, night]}
-          black-market:
+              - {type: attribute, attribute: OXYGEN_BONUS, amount: 2.0, operation: add_number}
+          riptide-run:
             era: diamond-age
             requires: [dark-water]
-            icon: chest_minecart
-            display: "<dark_aqua>Black Market</dark_aqua>"
-            description: ["<gray>At night a slain monster drops an emerald 5% of the time"]
-            effects:
-              - {type: perk, perk: bounty, chance: 0.05, scope: night}
-          riptide-run:
-            era: netherite-age
-            requires: [current-rider, black-market]
-            excludes: [ghost, ambush]
             icon: trident
             display: "<dark_aqua>Riptide Run</dark_aqua>"
             description: ["<gray>Riptide Run: Dolphin's Grace and Invisibility for 30 seconds (each citizen, every 10 minutes)"]
             effects:
               - {type: ability, id: riptide-run, display: "<dark_aqua>Riptide Run</dark_aqua>", target: self, cooldown-seconds: 600, effects: [{potion: DOLPHINS_GRACE, amplifier: 0, seconds: 30}, {potion: INVISIBILITY, amplifier: 0, seconds: 30}]}
+          black-market:
+            era: diamond-age
+            requires: [night-swim]
+            icon: chest_minecart
+            display: "<dark_aqua>Black Market</dark_aqua>"
+            description: ["<gray>At night a slain monster drops double 20% of the time, and an emerald 5% of the time"]
+            effects:
+              - {type: perk, perk: bounty, chance: 0.05, scope: night}
+              - {type: perk, perk: double-loot, chance: 0.2, scope: night}
   industry:
     display: "<gold>Path of Industry</gold>"
     description:
@@ -516,14 +414,6 @@ paths:
             description: ["<gray>Mining an ore takes up to 3 more of the same vein"]
             effects:
               - {type: perk, perk: vein, limit: 3}
-          coal-seams:
-            era: gold-age
-            requires: [prospecting]
-            icon: furnace
-            display: "<gray>Hot Picks</gray>"
-            description: ["<gray>Iron, copper and gold ores drop ingots"]
-            effects:
-              - {type: perk, perk: smelt}
           tempered-picks:
             era: diamond-age
             requires: [shaft-work]
@@ -532,6 +422,24 @@ paths:
             description: ["<gray>Sneaking, your pickaxe digs plain stone 3 by 3"]
             effects:
               - {type: perk, perk: tunnel}
+          deep-vein:
+            era: netherite-age
+            requires: [tempered-picks]
+            excludes: [master-builder]
+            icon: diamond_pickaxe
+            display: "<gray>Deep Vein</gray>"
+            description: ["<gray>+15% drops from ores and Haste II underground"]
+            effects:
+              - {type: drops, multiplier: 1.15, materials: [COAL_ORE, DEEPSLATE_COAL_ORE, COPPER_ORE, DEEPSLATE_COPPER_ORE, IRON_ORE, DEEPSLATE_IRON_ORE, GOLD_ORE, DEEPSLATE_GOLD_ORE, REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE, LAPIS_ORE, DEEPSLATE_LAPIS_ORE, DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, EMERALD_ORE, DEEPSLATE_EMERALD_ORE, NETHER_GOLD_ORE, NETHER_QUARTZ_ORE]}
+              - {type: potion, potion: HASTE, amplifier: 1, scope: underground}
+          coal-seams:
+            era: gold-age
+            requires: [prospecting]
+            icon: furnace
+            display: "<gray>Hot Picks</gray>"
+            description: ["<gray>Iron, copper and gold ores drop ingots"]
+            effects:
+              - {type: perk, perk: smelt}
           gem-sense:
             era: diamond-age
             requires: [coal-seams]
@@ -540,55 +448,22 @@ paths:
             description: ["<gray>Mining stone chimes when diamonds or emeralds are within 4 blocks"]
             effects:
               - {type: perk, perk: ore-sense, limit: 4, seconds: 3}
-          deep-vein:
-            era: netherite-age
-            requires: [tempered-picks, gem-sense]
-            excludes: [master-builder, feast]
-            icon: diamond_pickaxe
-            display: "<gray>Deep Vein</gray>"
-            description: ["<gray>+15% drops from ores and Haste II underground"]
-            effects:
-              - {type: drops, multiplier: 1.15, materials: [COAL_ORE, DEEPSLATE_COAL_ORE, COPPER_ORE, DEEPSLATE_COPPER_ORE, IRON_ORE, DEEPSLATE_IRON_ORE, GOLD_ORE, DEEPSLATE_GOLD_ORE, REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE, LAPIS_ORE, DEEPSLATE_LAPIS_ORE, DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, EMERALD_ORE, DEEPSLATE_EMERALD_ORE, NETHER_GOLD_ORE, NETHER_QUARTZ_ORE]}
-              - {type: potion, potion: HASTE, amplifier: 1, scope: underground}
       builder:
         display: "<white>Builder</white>"
-        description: ["<gray>Building: reach further, climb easier, raise walls faster."]
+        description: ["<gray>Building: reach further, climb easier, carry it all home."]
         nodes:
           long-arm:
             era: iron-age
             requires: [quarryman]
             icon: piston
             display: "<white>Long Arm</white>"
-            description: ["<gray>You reach half a block further"]
+            description: ["<gray>You reach half a block further and walk up full blocks"]
             effects:
               - {type: attribute, attribute: BLOCK_INTERACTION_RANGE, amount: 0.5, operation: add_number}
-          scaffold-legs:
-            era: gold-age
-            requires: [long-arm]
-            icon: scaffolding
-            display: "<white>Scaffold Legs</white>"
-            description: ["<gray>You walk up full blocks"]
-            effects:
               - {type: attribute, attribute: STEP_HEIGHT, amount: 0.5, operation: add_number}
-          masonry:
+          deft-hands:
             era: gold-age
             requires: [long-arm]
-            icon: bricks
-            display: "<white>Masonry</white>"
-            description: ["<gray>On your own land, 10% of placed planks, stone and glass aren't used up"]
-            effects:
-              - {type: perk, perk: refund, chance: 0.1, scope: own-claims}
-          steeplejack:
-            era: diamond-age
-            requires: [scaffold-legs]
-            icon: lightning_rod
-            display: "<white>Steeplejack</white>"
-            description: ["<gray>No fall damage on your own land"]
-            effects:
-              - {type: perk, perk: soft-landing, scope: own-claims}
-          deft-hands:
-            era: diamond-age
-            requires: [masonry]
             icon: hopper
             display: "<white>Deft Hands</white>"
             description: ["<gray>Blocks you break go straight into your inventory"]
@@ -596,17 +471,18 @@ paths:
               - {type: perk, perk: magnet}
           master-builder:
             era: netherite-age
-            requires: [steeplejack, deft-hands]
-            excludes: [deep-vein, feast]
+            requires: [deft-hands]
+            excludes: [deep-vein]
             icon: stonecutter
             display: "<white>Master Builder</white>"
-            description: ["<gray>You reach 1.5 blocks further, and +4 chunks for the country"]
+            description: ["<gray>You reach 1.5 blocks further and take no fall damage on your own land, and +4 chunks for the country"]
             effects:
               - {type: attribute, attribute: BLOCK_INTERACTION_RANGE, amount: 1.5, operation: add_number}
               - {type: claim-limit, flat: 4}
+              - {type: perk, perk: soft-landing, scope: own-claims}
       harvester:
         display: "<green>Harvester</green>"
-        description: ["<gray>Farms, forests and nets: the food and timber an era runs on."]
+        description: ["<gray>Farms, forests and herds: the food and timber an era runs on."]
         nodes:
           good-soil:
             era: iron-age
@@ -632,31 +508,15 @@ paths:
             description: ["<gray>Ripe crops are planted again by themselves"]
             effects:
               - {type: perk, perk: replant}
-          full-nets:
-            era: diamond-age
-            requires: [timber]
-            icon: porkchop
-            display: "<green>Butchers</green>"
-            description: ["<gray>A slain animal drops double 25% of the time"]
-            effects:
-              - {type: perk, perk: double-loot, chance: 0.25, victims: animals}
           granaries:
             era: diamond-age
             requires: [woodsman]
             icon: egg
             display: "<green>Breeders</green>"
-            description: ["<gray>Bred animals have twins 25% of the time"]
+            description: ["<gray>A slain animal drops double 25% of the time, and bred animals have twins 25% of the time"]
             effects:
               - {type: perk, perk: twins, chance: 0.25}
-          feast:
-            era: netherite-age
-            requires: [full-nets, granaries]
-            excludes: [deep-vein, master-builder]
-            icon: cake
-            display: "<green>Feast</green>"
-            description: ["<gray>Feast: citizens within 16 blocks are fed and get Regeneration I for 15 seconds (every 15 minutes)"]
-            effects:
-              - {type: ability, id: feast, display: "<green>Feast</green>", target: nearby, radius: 16, cooldown-seconds: 900, effects: [{potion: SATURATION, amplifier: 0, seconds: 3}, {potion: REGENERATION, amplifier: 0, seconds: 15}]}
+              - {type: perk, perk: double-loot, chance: 0.25, victims: animals}
   trade:
     display: "<green>Path of Trade</green>"
     description:
@@ -688,7 +548,7 @@ paths:
     branches:
       settler:
         display: "<green>Settler</green>"
-        description: ["<gray>Land: wider borders and people at home in the wilds."]
+        description: ["<gray>Land: wider borders and safe roads inside them."]
         nodes:
           charter-lands:
             era: iron-age
@@ -706,14 +566,6 @@ paths:
             description: ["<gray>+5 chunks for the country"]
             effects:
               - {type: claim-limit, flat: 5}
-          frontier-folk:
-            era: gold-age
-            requires: [charter-lands]
-            icon: bread
-            display: "<green>Frontier Folk</green>"
-            description: ["<gray>+1 heart in the wilderness"]
-            effects:
-              - {type: attribute, attribute: MAX_HEALTH, amount: 2.0, operation: add_number, scope: wilderness}
           waystations:
             era: diamond-age
             requires: [homesteads]
@@ -722,18 +574,10 @@ paths:
             description: ["<gray>No monsters appear by themselves on your country's land"]
             effects:
               - {type: perk, perk: quiet-land}
-          trailblazers:
-            era: diamond-age
-            requires: [frontier-folk]
-            icon: leather_boots
-            display: "<green>Trailblazers</green>"
-            description: ["<gray>While you sneak in the wilderness, ordinary monsters (up to 10 hearts) don't come after you"]
-            effects:
-              - {type: perk, perk: mob-truce, value: 20, scope: [wilderness, sneaking]}
           royal-charter:
             era: netherite-age
-            requires: [waystations, trailblazers]
-            excludes: [market-day, fair-winds]
+            requires: [waystations]
+            excludes: [market-day]
             icon: golden_helmet
             display: "<green>Royal Charter</green>"
             description: ["<gray>+8 chunks for the country and 1 more for each citizen"]
@@ -751,14 +595,6 @@ paths:
             description: ["<gray>A slain monster drops an emerald 4% of the time"]
             effects:
               - {type: perk, perk: bounty, chance: 0.04}
-          counting-house:
-            era: gold-age
-            requires: [fair-prices]
-            icon: emerald_block
-            display: "<yellow>Counting House</yellow>"
-            description: ["<gray>You keep 30% of your levels when you die"]
-            effects:
-              - {type: perk, perk: keep-levels, value: 0.3}
           guild-dues:
             era: gold-age
             requires: [fair-prices]
@@ -767,32 +603,24 @@ paths:
             description: ["<gray>Eras cost 5% less"]
             effects:
               - {type: era-cost, multiplier: 0.95}
-          provisions:
-            era: diamond-age
-            requires: [counting-house]
-            icon: minecraft:bread
-            display: "<yellow>Provisions</yellow>"
-            description: ["<gray>In the wilderness you get hungry 30% slower"]
-            effects:
-              - {type: perk, perk: thrift, chance: 0.3, scope: wilderness}
-          bulk-goods:
-            era: diamond-age
-            requires: [guild-dues]
-            icon: minecraft:barrel
-            display: "<yellow>Bulk Goods</yellow>"
-            description: ["<gray>A slain monster drops double 15% of the time"]
-            effects:
-              - {type: perk, perk: double-loot, chance: 0.15}
           market-day:
             era: netherite-age
-            requires: [provisions, bulk-goods]
-            excludes: [royal-charter, fair-winds]
+            requires: [guild-dues]
+            excludes: [royal-charter]
             icon: bell
             display: "<yellow>Market Day</yellow>"
             description: ["<gray>Eras cost 7% less, and a slain monster drops an emerald 4% more often"]
             effects:
               - {type: era-cost, multiplier: 0.93}
               - {type: perk, perk: bounty, chance: 0.04}
+          counting-house:
+            era: diamond-age
+            requires: [fair-prices]
+            icon: emerald_block
+            display: "<yellow>Counting House</yellow>"
+            description: ["<gray>You keep 30% of your levels when you die"]
+            effects:
+              - {type: perk, perk: keep-levels, value: 0.3}
       navigator:
         display: "<aqua>Navigator</aqua>"
         description: ["<gray>The sea: an archipelago belongs to whoever crosses it fastest."]
@@ -802,16 +630,9 @@ paths:
             requires: [trade-roads]
             icon: oak_boat
             display: "<aqua>Strong Stroke</aqua>"
-            description: ["<gray>You swim faster"]
+            description: ["<gray>You swim faster and hold your breath much longer"]
             effects:
               - {type: attribute, attribute: WATER_MOVEMENT_EFFICIENCY, amount: 0.33, operation: add_number}
-          pearl-diver:
-            era: gold-age
-            requires: [strong-stroke]
-            icon: turtle_helmet
-            display: "<aqua>Pearl Diver</aqua>"
-            description: ["<gray>You hold your breath much longer"]
-            effects:
               - {type: attribute, attribute: OXYGEN_BONUS, amount: 2.0, operation: add_number}
           sea-eyes:
             era: gold-age
@@ -823,29 +644,13 @@ paths:
               - {type: perk, perk: double-loot, chance: 0.2, scope: in-water}
           dolphin-friend:
             era: diamond-age
-            requires: [pearl-diver]
+            requires: [strong-stroke]
             icon: tropical_fish
             display: "<aqua>Dolphin Friend</aqua>"
-            description: ["<gray>Dolphin's Grace in water"]
+            description: ["<gray>Dolphin's Grace in water, and -15% damage taken there"]
             effects:
               - {type: potion, potion: DOLPHINS_GRACE, amplifier: 0, scope: in-water}
-          weathered:
-            era: diamond-age
-            requires: [sea-eyes]
-            icon: leather_chestplate
-            display: "<aqua>Weathered</aqua>"
-            description: ["<gray>-15% damage taken in water"]
-            effects:
               - {type: damage, direction: taken, multiplier: 0.85, scope: in-water}
-          fair-winds:
-            era: netherite-age
-            requires: [dolphin-friend, weathered]
-            excludes: [royal-charter, market-day]
-            icon: wind_charge
-            display: "<aqua>Fair Winds</aqua>"
-            description: ["<gray>Fair Winds: Dolphin's Grace and Speed I to every online citizen for 2 minutes (every 30 minutes)"]
-            effects:
-              - {type: ability, id: fair-winds, display: "<aqua>Fair Winds</aqua>", target: country, cooldown-seconds: 1800, effects: [{potion: DOLPHINS_GRACE, amplifier: 0, seconds: 120}, {potion: SPEED, amplifier: 0, seconds: 120}]}
   diplomacy:
     display: "<aqua>Path of Diplomacy</aqua>"
     description:
@@ -888,6 +693,23 @@ paths:
             description: ["<gray>+2 chunks for each ally, up to 3 allies"]
             effects:
               - {type: alliance, chunks-per-ally: 2, max-allies: 3}
+          common-market:
+            era: diamond-age
+            requires: [embassies]
+            icon: emerald
+            display: "<aqua>Common Market</aqua>"
+            description: ["<gray>Eras cost 2% less for each ally, up to 3 allies"]
+            effects:
+              - {type: alliance, era-cost-per-ally: 0.02, max-allies: 3}
+          summit:
+            era: netherite-age
+            requires: [common-market]
+            excludes: [neutral-flag]
+            icon: bell
+            display: "<aqua>Summit</aqua>"
+            description: ["<gray>Summit: Speed I for 3 minutes and Regeneration I for 30 seconds to online citizens and allies (every 30 minutes)"]
+            effects:
+              - {type: ability, id: summit, display: "<aqua>Summit</aqua>", target: country, include-allies: true, broadcast: true, cooldown-seconds: 1800, effects: [{potion: SPEED, amplifier: 0, seconds: 180}, {potion: REGENERATION, amplifier: 0, seconds: 30}]}
           hospitality:
             era: gold-age
             requires: [embassies]
@@ -896,40 +718,6 @@ paths:
             description: ["<gray>Allies on your land share your at-peace effects"]
             effects:
               - {type: alliance, share-buffs: true}
-          open-door:
-            era: gold-age
-            requires: [embassies]
-            icon: oak_door
-            display: "<aqua>Open Door</aqua>"
-            description: ["<gray>Your offers stay open for 10 minutes, and treaties give 25% more rating"]
-            effects:
-              - {type: raid-terms, offer-seconds: 600}
-              - {type: standing, treaty-multiplier: 1.25}
-          common-market:
-            era: diamond-age
-            requires: [hospitality]
-            icon: emerald
-            display: "<aqua>Common Market</aqua>"
-            description: ["<gray>Eras cost 2% less for each ally, up to 3 allies"]
-            effects:
-              - {type: alliance, era-cost-per-ally: 0.02, max-allies: 3}
-          peace-dividend:
-            era: diamond-age
-            requires: [open-door]
-            icon: gold_ingot
-            display: "<aqua>Peace Dividend</aqua>"
-            description: ["<gray>At peace your citizens' rating grows 1 more a day"]
-            effects:
-              - {type: standing, daily-bonus: 1.0, scope: at-peace}
-          summit:
-            era: netherite-age
-            requires: [common-market, peace-dividend]
-            excludes: [neutral-flag, amnesty]
-            icon: bell
-            display: "<aqua>Summit</aqua>"
-            description: ["<gray>Summit: Speed I for 3 minutes and Regeneration I for 30 seconds to online citizens and allies (every 30 minutes)"]
-            effects:
-              - {type: ability, id: summit, display: "<aqua>Summit</aqua>", target: country, include-allies: true, broadcast: true, cooldown-seconds: 1800, effects: [{potion: SPEED, amplifier: 0, seconds: 180}, {potion: REGENERATION, amplifier: 0, seconds: 30}]}
       neutral:
         display: "<white>Neutral</white>"
         description: ["<gray>Protection: a country nobody can surprise."]
@@ -950,34 +738,10 @@ paths:
             description: ["<gray>A war on you starts only after 12 hours"]
             effects:
               - {type: raid-terms, war-notice-hours: 12}
-          thick-walls:
-            era: gold-age
-            requires: [watchful]
-            icon: stone_bricks
-            display: "<white>Thick Walls</white>"
-            description: ["<gray>-20% explosion damage on your own land"]
-            effects:
-              - {type: damage, direction: taken, multiplier: 0.8, causes: [ENTITY_EXPLOSION, BLOCK_EXPLOSION], scope: own-claims}
-          long-notice:
-            era: diamond-age
-            requires: [formal-notice]
-            icon: clock
-            display: "<white>Long Notice</white>"
-            description: ["<gray>A war on you starts only after 24 hours"]
-            effects:
-              - {type: raid-terms, war-notice-hours: 24}
-          deterrent:
-            era: diamond-age
-            requires: [thick-walls]
-            icon: cactus
-            display: "<white>Deterrent</white>"
-            description: ["<gray>Raiders of your land lose 50% more rating"]
-            effects:
-              - {type: raid-terms, raider-loss-multiplier: 1.5}
           neutral-flag:
             era: netherite-age
-            requires: [long-notice, deterrent]
-            excludes: [summit, amnesty]
+            requires: [formal-notice]
+            excludes: [summit]
             icon: white_banner
             display: "<white>Neutral Flag</white>"
             description: ["<gray>Only countries at war with you can raid your land"]
@@ -992,45 +756,22 @@ paths:
             requires: [good-name]
             icon: lantern
             display: "<gold>Watchmen</gold>"
-            description: ["<gray>Alerts on your land name the intruder"]
+            description: ["<gray>Alerts on your land name the intruder, and strangers on it glow"]
             effects:
               - {type: standing, named-alerts: true}
-          benefit-of-the-doubt:
-            era: gold-age
-            requires: [watchmen]
-            icon: feather
-            display: "<gold>Benefit of the Doubt</gold>"
-            description: ["<gray>Your citizens' rating never drops below Suspicious (20)"]
-            effects:
-              - {type: standing, floor: 20}
+              - {type: perk, perk: intruder-glow}
           town-crier:
             era: gold-age
             requires: [watchmen]
             icon: bell
             display: "<gold>Town Crier</gold>"
-            description: ["<gray>Your citizens' rating grows 1 more a day"]
+            description: ["<gray>Your citizens' rating grows 1 more a day and never drops below Suspicious (20)"]
             effects:
               - {type: standing, daily-bonus: 1.0}
-          renown:
-            era: diamond-age
-            requires: [benefit-of-the-doubt]
-            icon: golden_helmet
-            display: "<gold>Renown</gold>"
-            description: ["<gray>Your rating tier counts one higher for grace and raid shields"]
-            effects:
-              - {type: standing, tier-bonus: 1}
-          esteem:
+              - {type: standing, floor: 20}
+          amnesty:
             era: diamond-age
             requires: [town-crier]
-            icon: spectral_arrow
-            display: "<gold>Under Watch</gold>"
-            description: ["<gray>Strangers on your land glow"]
-            effects:
-              - {type: perk, perk: intruder-glow}
-          amnesty:
-            era: netherite-age
-            requires: [renown, esteem]
-            excludes: [summit, neutral-flag]
             icon: poppy
             display: "<gold>Amnesty</gold>"
             description: ["<gray>Amnesty: gives back 10 rating to the citizen named in /path use amnesty (every 7 days)"]

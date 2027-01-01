@@ -46,7 +46,8 @@ public final class PathRegistry {
     private final List<Path> paths = new ArrayList<>();
     private final List<PathTier> milestones = new ArrayList<>();
     private FileConfiguration config = new YamlConfiguration();
-    private int pointsFrom;
+    /** Indexes of the eras that give a path point. */
+    private final List<Integer> pointEras = new ArrayList<>();
     private EraRegistry eras;
 
     public PathRegistry(Plugin plugin) {
@@ -109,11 +110,26 @@ public final class PathRegistry {
             }
         }
         milestones.sort(Comparator.comparingInt(PathTier::getEraIndex));
+        pointEras.clear();
+        if (config.isList("settings.points-at")) {
+            for (String id : config.getStringList("settings.points-at")) {
+                Era era = eras.byId(id);
+                if (era == null) {
+                    plugin.getLogger().warning("paths.yml: settings.points-at names an unknown era: " + id);
+                } else if (!pointEras.contains(era.getIndex())) {
+                    pointEras.add(era.getIndex());
+                }
+            }
+            return;
+        }
         Era from = eras.byId(config.getString("settings.points-from", "copper-age"));
         if (from == null) {
             plugin.getLogger().warning("paths.yml: settings.points-from names an unknown era; points start at the first tree row");
         }
-        pointsFrom = from != null ? from.getIndex() : milestones.isEmpty() ? 0 : milestones.getFirst().getEraIndex();
+        int first = from != null ? from.getIndex() : milestones.isEmpty() ? 0 : milestones.getFirst().getEraIndex();
+        for (int i = first; i < eras.size(); i++) {
+            pointEras.add(i);
+        }
     }
 
     private List<PathBranch> branches(ConfigurationSection section, EraRegistry eras,
@@ -346,12 +362,12 @@ public final class PathRegistry {
 
     /** Path points the country has earned: one for every era from settings.points-from on. */
     public int points(Country country) {
-        return Math.max(0, country.getEraIndex() - pointsFrom + 1);
+        return pointsAt(country.getEraIndex());
     }
 
     /** Points earned once the country reaches that era index. */
     public int pointsAt(int eraIndex) {
-        return Math.max(0, eraIndex - pointsFrom + 1);
+        return (int) pointEras.stream().filter(era -> era <= eraIndex).count();
     }
 
     /** Stored node ids that are nodes of the country's path (a node removed from paths.yml is ignored). */
@@ -623,7 +639,7 @@ public final class PathRegistry {
     }
 
     public int titlePicks() {
-        return Math.max(1, config.getInt("settings.title-picks", 5));
+        return Math.max(1, config.getInt("settings.title-picks", 3));
     }
 
     /** "MATERIAL:amount" entries a paid respec takes from whoever runs it. */

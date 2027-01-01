@@ -420,31 +420,31 @@ Nodes the country picked stack with the era perks in exactly the same way.
 
 ## The tree
 
-The shipped trees all have the same shape: a root at the Copper Age, a first node for each of the
-three branches, two routes, and a capstone that either route opens. That is 19 nodes per path.
+The shipped trees are uneven on purpose: 12 to 14 nodes each, and no two branches of a path have the same
+shape. Some run to a capstone, some end early, some skip an era. Each node grows from one other.
 
 ```
 Copper     Iron            Golden         Diamond          Netherite
-                         ┌ Spearhead ──── Bloodrush ─────┐
-         ┌ Tempo ────────┤                               ├─ Charge
-         │               └ Heavy Hand ─── Cleave ────────┘
-         │               ┌ Shieldwall ─── Last Stand ────┐
-Edge ────┼ Hearth ───────┤                               ├─ Hold the Line
-         │               └ Shield Bash ── Marked Archer ─┘
-         │               ┌ Skirmish Step  Fall Back ─────┐
-         └ Fletching ────┤                               ├─ Hunt
-                         └ Volley ─────── Steady Aim ────┘
+                         ┌ Heavy Hand
+         ┌ Tempo ────────┼ Spearhead ────────────────────── Charge
+         │               └─────────────── Bloodrush
+Edge ────┼ Hearth ──────── Shield Bash ── Last Stand ────── Hold the Line
+         └ Fletching ───── Skirmish Step
 ```
+
+The menu lays a tree out by itself: every way a branch ends takes a lane, and a node stands in the middle
+of what grows from it. Three branches with five ends in all fit without scrolling.
 
 Nodes sit at eras, the columns of the tree, and list the nodes they need in `requires`: any one of
 them must be taken first. They may come from anywhere in the path. A file without a `root` still
 works: a node with no `requires` starts its own branch.
 
-**Points.** The country earns one path point at `points-from` and one more at every later era, so
-ten from Copper to Netherite. Picking a node spends one. Ten points fill the root and one branch
-(seven) and go partway into another.
+**Points.** Each era in `points-at` gives one path point, seven in the shipped file: Copper, Iron, Golden,
+Gunpowder, Diamond, Relic and Netherite. Without the list, every era from `points-from` on gives one.
+Picking a node spends one, so a country ends up with about half of its tree.
 
-**One capstone.** The shipped capstones name each other in `excludes`, so a country holds only one.
+**One capstone.** A path has two capstones at the Netherite Age. They name each other in `excludes`, so a
+country holds only one.
 
 **Looking before choosing.** Paths in the Charter Hall opens any path's whole tree, for players
 without a country too (they get a Paths tile). Clicking a node or an era perk shows it in full, and

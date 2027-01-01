@@ -221,6 +221,7 @@ Tried on a local server with a simulated player on 2026-12-31: vein mining, tree
 
 Tried on a local server with a simulated player on 2027-01-01, on copies of the live countries: the four countries with a path got their points back and a free change, and kept everything else; picking from the root to a capstone, the second capstone refused, the change refused at war, used once and then locked, and the charter kept while the change is free. The menu passed the offline renderer in both languages and the in-game self-test, and was not seen in a real client.
 
+- [ ] The uneven trees (2027-01-01: 12 to 14 nodes, 7 points, a title at 3 nodes): links that skip an era, branches that end early
 - [ ] Paths in `/country`: each tree, its icons and links, clicking nodes and the three era perks at the bottom
 - [ ] A player without a country opens Paths and looks through a tree; Choose is off and says why
 - [ ] The leader of an existing country is told about the free change on joining, changes the path once, and the second try asks for a charter

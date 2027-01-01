@@ -486,7 +486,7 @@ class ScreensTest {
     void pathTreeShowsEverythingAtOnce() {
         Run run = new Run(Fixture.Kind.LEADER, new Named("path-tree", c -> new PathTreeScreen(c, "merchant")));
         run.settle();
-        for (String id : List.of("root", "n0-0", "n0-5", "n1-5", "n2-0", "n2-5", "perk0", "perk1", "perk2")) {
+        for (String id : List.of("root", "n0-0", "n0-4", "n1-3", "n2-0", "n2-1", "perk0", "perk1", "perk2")) {
             assertNotNull(run.frame().hitById(id), id);
         }
         click(run, "pick");
@@ -514,7 +514,7 @@ class ScreensTest {
                     writePreview(name, run.frame());
                     List<String> ids = new ArrayList<>(List.of("root", "perk0", "perk1", "perk2"));
                     for (int b = 0; b < 3; b++) {
-                        for (int n = 0; n < 6; n++) {
+                        for (int n = 0; n < run.data.shownTree.branches().get(b).nodes().size(); n++) {
                             ids.add("n" + b + "-" + n);
                         }
                     }
@@ -542,7 +542,7 @@ class ScreensTest {
         run.settle();
         click(run, "p-warlord");
         assertTrue(run.session.top() instanceof PathTreeScreen);
-        click(run, "n2-5");
+        click(run, "n2-1");
         assertTrue(run.frame().hitById("pick") == null, "nothing to pick on a path you don't walk");
         assertTrue(!run.frame().hitById("choose").clickable(), "choosing needs a country");
         assertClean(run.frame(), "explored node");

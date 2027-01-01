@@ -68,7 +68,7 @@ final class PathFixture {
         return new PathTree(card, eras.stream().map(e -> (Component) Component.text(stress ? e + " of the Long Name" : e)).toList(),
                 node(file.getConfigurationSection("root." + rootId), text.getConfigurationSection("root." + rootId), List.of(),
                         taken, reached, left, stress), rows, tiers, reached,
-                taken == null ? null : new OwnTree(null, 5, left, points, pickLock, stress, "8 Diamond",
+                taken == null ? null : new OwnTree(null, 3, left, points, pickLock, stress, "8 Diamond",
                         List.of(new ItemAmount(IconRef.of("minecraft:diamond"), Component.text("diamond"), 8)), 0, null),
                 taken == null ? new PathChoice(chooseLock, true, false) : null);
     }
